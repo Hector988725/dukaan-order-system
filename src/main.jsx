@@ -4,7 +4,10 @@ import App from "./App.jsx";
 import ErrorBoundary from "./components/ErrorBoundary.jsx";
 import BrandSplash from "./components/BrandSplash.jsx";
 import PoweredBy from "./components/PoweredBy.jsx";
+import { initMonitor } from "./lib/monitor.js";
 import "./index.css";
+
+initMonitor();
 
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>

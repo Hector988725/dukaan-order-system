@@ -1,10 +1,11 @@
 import React from "react";
+import { reportError } from "../lib/monitor.js";
 
 // Koi screen crash ho to poora page safed (white) na ho — saaf message + wapas jaane ka button.
 export default class ErrorBoundary extends React.Component {
   constructor(props) { super(props); this.state = { error: null }; }
   static getDerivedStateFromError(error) { return { error }; }
-  componentDidCatch(error, info) { try { console.error("App crash:", error, info && info.componentStack); } catch { /* ignore */ } }
+  componentDidCatch(error, info) { reportError(error, info && info.componentStack); try { console.error("App crash:", error, info && info.componentStack); } catch { /* ignore */ } }
   render() {
     if (!this.state.error) return this.props.children;
     const msg = String((this.state.error && this.state.error.message) || this.state.error);
