@@ -9,6 +9,7 @@ import {
   fetchCatalogProducts, fetchCatalogLinkStatus, updateProductAvailability,
 } from "../lib/api";
 import { slugify } from "./AuthGate";
+import { buildQuickVariant } from "../lib/productForm";
 import DeliveryBoyManager from "./DeliveryBoyManager";
 import ShopStaffManager from "./ShopStaffManager";
 import CsvBulkUploadModal from "./CsvBulkUpload";
@@ -680,8 +681,15 @@ function ProductManager({ store, products, onRefresh }) {
           storeId={store.id}
           businessType={store.business_type}
           onCancel={() => setAdding(false)}
-          onSave={async (form) => {
-            await createProduct(store.id, { ...form, sort_order: products.length + 1 });
+          gstEnabled={store.gst_enabled}
+          onSave={async (form, variant) => {
+            const product = await createProduct(store.id, { ...form, sort_order: products.length + 1 });
+            try {
+              await createVariant(product.id, variant);
+            } catch (e) {
+              try { await deleteProduct(product.id); } catch { /* ignore */ }
+              throw e;
+            }
             setAdding(false);
             onRefresh();
           }}
@@ -780,7 +788,7 @@ function ImagePicker({ currentImage, storeId, onChange }) {
 // ============================================================
 // NEW PRODUCT FORM
 // ============================================================
-function NewProductForm({ storeId, businessType, onCancel, onSave, prefillBarcode }) {
+function NewProductForm({ storeId, businessType, gstEnabled, onCancel, onSave, prefillBarcode }) {
   const [name, setName] = useState("");
   const [category, setCategory] = useState("");
   const [description, setDescription] = useState("");
@@ -792,15 +800,30 @@ function NewProductForm({ storeId, businessType, onCancel, onSave, prefillBarcod
   const [ageGroup, setAgeGroup] = useState("");
   const [hasPresets, setHasPresets] = useState(false);
   const [saving, setSaving] = useState(false);
+  const isBooking = isBookingCategory(businessType);
+  const [price, setPrice] = useState("");
+  const [mrp, setMrp] = useState("");
+  const [unit, setUnit] = useState(getUnitPresets(businessType)[0]);
+  const [stock, setStock] = useState("");
+  const [gstRate, setGstRate] = useState("0");
+  const [formError, setFormError] = useState("");
   const valid = name.trim() && category.trim();
   const isGallery = getShoppingMode(businessType) === "gallery";
+  const discount = getDiscountInfo(mrp, price);
 
   const handleSave = async () => {
+    setFormError("");
+    const q = buildQuickVariant({ price, mrp, unit, stock, gstRate, isBooking });
+    if (q.error) { setFormError(q.error); return; }
     setSaving(true);
-    await onSave({
-      name, category, emoji, description, image_url: isGallery ? undefined : imageUrl, image_urls: isGallery ? images : undefined,
-      ...(hasPresets ? { brand, sub_category: subCategory, age_group: ageGroup } : {}),
-    });
+    try {
+      await onSave({
+        name, category, emoji, description, image_url: isGallery ? undefined : imageUrl, image_urls: isGallery ? images : undefined,
+        ...(hasPresets ? { brand, sub_category: subCategory, age_group: ageGroup } : {}),
+      }, q.variant);
+    } catch (e) {
+      setFormError("Add nahi ho paaya: " + friendlyError(e));
+    }
     setSaving(false);
   };
 
@@ -828,6 +851,33 @@ function NewProductForm({ storeId, businessType, onCancel, onSave, prefillBarcod
           fallback={<Field label="Category" value={category} onChange={setCategory} placeholder="jaise Staples, Hardware, Medical" />}
         />
         <Field label="Description (optional)" value={description} onChange={setDescription} placeholder={isGallery ? "jaise Cotton, Size M-XL available" : "koi khaas jaankari (optional)"} textarea />
+        <div style={{ borderTop: "1px solid #E3DECF", paddingTop: "10px", marginTop: "2px" }}>
+          <div style={{ fontSize: "12px", fontWeight: 700, color: "#1B4332", marginBottom: "8px" }}>
+            {isBooking ? "Service ka rate" : "Rate aur maal"}
+          </div>
+          <div style={{ display: "flex", gap: "8px" }}>
+            <div style={{ flex: 1 }}><Field label={isBooking ? "Rate (₹)" : "Bechne ka Rate (₹)"} value={price} onChange={(v) => { setFormError(""); setPrice(v.replace(/[^\d.]/g, "")); }} placeholder="jaise 50" /></div>
+            <div style={{ flex: 1 }}><Field label="MRP (₹, optional)" value={mrp} onChange={(v) => setMrp(v.replace(/[^\d.]/g, ""))} placeholder="jaise 60" /></div>
+          </div>
+          {discount && (
+            <div style={{ fontSize: "11px", color: "#1B4332", fontWeight: 700, background: "#E7F0EA", borderRadius: "6px", padding: "5px 9px", marginTop: "8px" }}>
+              Customer ko dikhega: <s style={{ color: "#8B8576" }}>₹{discount.mrp}</s> ₹{discount.price} — {discount.pct}% OFF
+            </div>
+          )}
+          <div style={{ display: "flex", gap: "8px", marginTop: "8px" }}>
+            <div style={{ flex: 1 }}><UnitField businessType={businessType} value={unit} onChange={setUnit} label={isBooking ? "Kis hisaab se (Unit)" : "Kis hisaab se bikta hai (Unit)"} /></div>
+            {!isBooking && (
+              <div style={{ flex: 1 }}><Field label="Abhi kitna maal hai? (Stock)" value={stock} onChange={(v) => { setFormError(""); setStock(v.replace(/\D/g, "")); }} placeholder="jaise 50" /></div>
+            )}
+          </div>
+          {!isBooking && (
+            <div style={{ fontSize: "10.5px", color: "#8B8576", marginTop: "5px" }}>
+              Stock = aapke paas abhi kitne {unit || "piece"} maujood hain. 0 likha to customer ko "khatam" dikhega.
+            </div>
+          )}
+          {gstEnabled && <div style={{ marginTop: "8px" }}><GstRateField value={gstRate} onChange={setGstRate} /></div>}
+        </div>
+        {formError && <div style={{ fontSize: "11.5px", color: "#B3261E", background: "#FDECEA", borderRadius: "7px", padding: "7px 10px" }}>{formError}</div>}
       </div>
       <div style={{ display: "flex", gap: "8px", marginTop: "12px" }}>
         <button onClick={onCancel} style={{ flex: 1, background: "white", border: "1px solid #E3DECF", borderRadius: "8px", padding: "9px 0", fontSize: "12.5px", fontWeight: 700, color: "#5C5747", cursor: "pointer" }}>Cancel</button>
@@ -984,7 +1034,7 @@ function ProductRow({ product, storeId, businessType, gstEnabled, expanded, onTo
             />
           ) : (
             <button onClick={() => setAddingVariant(true)} className="ddemo-btn" style={{ display: "flex", alignItems: "center", gap: "6px", background: "white", border: "1px dashed #1B4332", color: "#1B4332", borderRadius: "8px", padding: "8px 12px", fontSize: "12px", fontWeight: 700, cursor: "pointer", marginTop: "6px" }}>
-              <Plus size={13} /> Naya Variant/Brand Add Karein
+              <Plus size={13} /> Alag size / brand / pack jodein
             </button>
           )}
         </div>
@@ -1074,7 +1124,7 @@ function VariantRow({ variant, businessType, gstEnabled, onRefresh }) {
   return (
     <div style={{ display: "flex", alignItems: "center", gap: "10px", padding: "8px 0", borderBottom: "1px solid #E3DECF" }}>
       <div style={{ flex: 1 }}>
-        <div style={{ fontWeight: 600, fontSize: "12.5px" }}>{variant.label}</div>
+        <div style={{ fontWeight: 600, fontSize: "12.5px" }}>{String(variant.label).toLowerCase() === "standard" ? "Rate aur stock" : variant.label}</div>
         <div style={{ fontSize: "10.5px", color: "#8B8576" }}>
           {discount ? <><s>₹{discount.mrp}</s> ₹{discount.price} <span style={{ color: "#1B4332", fontWeight: 700 }}>({discount.pct}% OFF)</span></> : `₹${variant.price}`} / {variant.unit} · Stock: {variant.stock}
         </div>
@@ -1160,12 +1210,12 @@ function EditVariantForm({ variant, businessType, gstEnabled, onCancel, onSave }
   return (
     <div style={{ background: "white", border: "1px solid #E3DECF", borderRadius: "8px", padding: "10px", margin: "6px 0" }}>
       <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-        <Field label="Naam/Brand" value={label} onChange={setLabel} />
+        <Field label="Size / Brand / Pack ka naam" value={label} onChange={setLabel} />
         <div style={{ display: "flex", gap: "6px" }}>
           <div style={{ flex: 1 }}><UnitField businessType={businessType} value={unit} onChange={setUnit} /></div>
           <div style={{ flex: 1 }}><Field label="MRP (₹, optional)" value={mrp} onChange={(v) => setMrp(v.replace(/[^\d.]/g, ""))} placeholder="jaise 100" /></div>
           <div style={{ flex: 1 }}><Field label="Selling Price (₹)" value={price} onChange={(v) => setPrice(v.replace(/[^\d.]/g, ""))} /></div>
-          <div style={{ flex: 1 }}><Field label="Stock" value={stock} onChange={(v) => setStock(v.replace(/\D/g, ""))} /></div>
+          <div style={{ flex: 1 }}><Field label="Abhi kitna maal (Stock)" value={stock} onChange={(v) => setStock(v.replace(/\D/g, ""))} /></div>
         </div>
         {discount && (
           <div style={{ fontSize: "11px", color: "#1B4332", fontWeight: 700, background: "#E7F0EA", borderRadius: "6px", padding: "5px 9px" }}>
@@ -1352,12 +1402,12 @@ function NewVariantForm({ businessType, gstEnabled, onCancel, onSave, prefillBar
         </div>
       )}
       <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-        <Field label="Naam/Brand" value={label} onChange={setLabel} placeholder="jaise Normal, Premium, 1kg" />
+        <Field label="Size / Brand / Pack ka naam" value={label} onChange={setLabel} placeholder="jaise 500g, 1kg, Premium" />
         <div style={{ display: "flex", gap: "6px" }}>
           <div style={{ flex: 1 }}><UnitField businessType={businessType} value={unit} onChange={setUnit} /></div>
           <div style={{ flex: 1 }}><Field label="MRP (₹, optional)" value={mrp} onChange={(v) => setMrp(v.replace(/[^\d.]/g, ""))} placeholder="jaise 100" /></div>
           <div style={{ flex: 1 }}><Field label="Selling Price (₹)" value={price} onChange={(v) => setPrice(v.replace(/[^\d.]/g, ""))} /></div>
-          <div style={{ flex: 1 }}><Field label="Stock" value={stock} onChange={(v) => setStock(v.replace(/\D/g, ""))} /></div>
+          <div style={{ flex: 1 }}><Field label="Abhi kitna maal (Stock)" value={stock} onChange={(v) => setStock(v.replace(/\D/g, ""))} /></div>
         </div>
         {discount && (
           <div style={{ fontSize: "11px", color: "#1B4332", fontWeight: 700, background: "#E7F0EA", borderRadius: "6px", padding: "5px 9px" }}>
@@ -1419,13 +1469,13 @@ function Field({ label, value, onChange, placeholder, textarea }) {
 // business type ke hisaab se ek dropdown milta hai, taaki charge-basis
 // (kg/litre/piece/pair/service/etc) hamesha consistent likha jaaye.
 // "Custom" abhi bhi hai un cheezon ke liye jo list mein nahi hain.
-function UnitField({ businessType, value, onChange }) {
+function UnitField({ businessType, value, onChange, label = "Unit" }) {
   const presets = getUnitPresets(businessType);
   const [customMode, setCustomMode] = useState(value ? !presets.includes(value) : false);
 
   return (
     <div>
-      <div style={{ fontSize: "11px", fontWeight: 600, color: "#5C5747", marginBottom: "4px" }}>Unit</div>
+      <div style={{ fontSize: "11px", fontWeight: 600, color: "#5C5747", marginBottom: "4px" }}>{label}</div>
       {customMode ? (
         <div style={{ display: "flex", gap: "4px" }}>
           <input value={value} onChange={(e) => onChange(e.target.value)} placeholder="jaise quintal, meter" style={inputStyle} />
