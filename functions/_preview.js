@@ -21,8 +21,14 @@ export function buildPreview({ store, product, pageUrl, origin }) {
 <meta name="description" content="${esc(desc)}" />` };
 }
 
-export function injectPreview(html, preview) {
-  return html
+export function injectPreview(html, preview, extra = {}) {
+  let out = html;
+  if (extra.slug) {
+    out = out.replace(/<link rel="manifest"[^>]*>/, `<link rel="manifest" href="/shop-manifest/${esc(extra.slug)}" />`);
+    out = out.replace(/<meta name="apple-mobile-web-app-title"[^>]*>/, `<meta name="apple-mobile-web-app-title" content="${esc(String(extra.name || "Dukaan").slice(0, 14))}" />`);
+    if (extra.icon) out = out.replace(/<link rel="apple-touch-icon"[^>]*>/, `<link rel="apple-touch-icon" href="${esc(extra.icon)}" />`);
+  }
+  return out
     .replace(/<title>[^<]*<\/title>/, `<title>${esc(preview.title)}</title>`)
     .replace("</head>", `${preview.tags}\n</head>`);
 }

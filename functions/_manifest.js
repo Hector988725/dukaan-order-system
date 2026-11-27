@@ -1,0 +1,34 @@
+// Har dukaan ka apna installable-app manifest (naam + logo). Helper — route nahi banta.
+const mime = (u) => {
+  const m = /\.(png|jpe?g|webp|svg)(\?|$)/i.exec(u || "");
+  if (!m) return undefined;
+  const e = m[1].toLowerCase();
+  return e === "jpg" || e === "jpeg" ? "image/jpeg" : e === "svg" ? "image/svg+xml" : `image/${e}`;
+};
+
+export function buildManifest(store, slug) {
+  const logo = store.logo_url && /^https:\/\//.test(store.logo_url) ? store.logo_url : null;
+  const t = logo ? mime(logo) : undefined;
+  const icons = logo
+    ? [
+        { src: logo, sizes: "192x192", ...(t ? { type: t } : {}), purpose: "any" },
+        { src: logo, sizes: "512x512", ...(t ? { type: t } : {}), purpose: "any" },
+      ]
+    : [
+        { src: "/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
+        { src: "/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
+      ];
+  return {
+    id: `/${slug}`,
+    name: store.name,
+    short_name: String(store.name).slice(0, 12),
+    description: store.tagline || `${store.name} — ghar baithe order karein`,
+    start_url: `/${slug}?source=app`,
+    scope: "/",
+    display: "standalone",
+    orientation: "portrait",
+    background_color: "#F7F5F0",
+    theme_color: "#1B4332",
+    icons,
+  };
+}

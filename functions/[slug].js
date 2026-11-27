@@ -32,7 +32,7 @@ export async function onRequestGet({ request, env, params, next }) {
     const headers = new Headers(res.headers);
     headers.set("content-type", "text/html; charset=utf-8");
     headers.delete("content-length");
-    return new Response(injectPreview(html, preview), { status: 200, headers });
+    return new Response(injectPreview(html, preview, { slug: slug.toLowerCase(), name: store.name, icon: store.logo_url && /^https:\/\//.test(store.logo_url) ? store.logo_url : null }), { status: 200, headers });
   } catch {
     return next();
   }

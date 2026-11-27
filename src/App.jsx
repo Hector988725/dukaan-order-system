@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
+import InstallAppButton from "./components/InstallAppButton";
 import { Store, ShoppingCart, LayoutGrid, Loader2, AlertTriangle, ShieldCheck, LogOut, Pill, Wrench, Smartphone, Shirt, BookOpen, Cake, Scissors, UtensilsCrossed, Footprints, Plus, BookText, Zap, Eye, Menu, Truck, Sparkles, Gift, ChefHat } from "lucide-react";
 import { getTheme, getHeaderBackground, isBookingCategory } from "./lib/theme";
 
@@ -383,6 +384,7 @@ function CustomerStorefrontPage({ slug }) {
         </div>
       )}
       <StoreHeader store={store} onCartClick={() => customerViewRef.current?.openCart()} />
+      <InstallAppButton role="customer" appName={store.name} label={`📲 ${store.name} ka app install karein`} helpTitle={`${store.name} ka app`} color="#1B4332" compact />
       {store.banner_images && store.banner_images.length > 0 ? (
         <PromoBannerCarousel images={store.banner_images} />
       ) : (

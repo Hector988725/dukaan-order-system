@@ -21,3 +21,21 @@ describe("link preview", () => {
     expect(out).toContain("<title>Rich &quot;Mart&quot;</title>"); expect(out).toContain("og:title");
   });
 });
+
+import { buildManifest } from "../functions/_manifest.js";
+describe("shop manifest + inject", () => {
+  it("manifest uses shop name, logo, own start_url", () => {
+    const m = buildManifest({ name: "Rich Mart Anuppur", logo_url: "https://x/l.png" }, "rich-mart");
+    expect(m.start_url).toBe("/rich-mart?source=app"); expect(m.short_name).toBe("Rich Mart An");
+    expect(m.icons[0].src).toBe("https://x/l.png"); expect(m.icons[0].type).toBe("image/png");
+  });
+  it("falls back to app icons without logo", () => {
+    expect(buildManifest({ name: "A" }, "a").icons[0].src).toBe("/icon-192.png");
+  });
+  it("swaps manifest link in html", () => {
+    const html = '<head><link rel="manifest" href="/manifest.json" /><meta name="apple-mobile-web-app-title" content="Dukaan" /><link rel="apple-touch-icon" href="/apple-touch-icon.png" /><title>x</title></head>';
+    const out = injectPreview(html, buildPreview({ store: { name: "Rich" }, pageUrl: "u", origin: "o" }), { slug: "rich", name: "Rich", icon: "https://i/l.png" });
+    expect(out).toContain('href="/shop-manifest/rich"'); expect(out).toContain('content="Rich"'); expect(out).toContain("https://i/l.png");
+    expect(out).not.toContain("/manifest.json");
+  });
+});
