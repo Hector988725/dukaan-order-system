@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from "react";
-import { Eye, EyeOff, Settings, Package, Plus, Trash2, Edit2, X, Check, ChevronDown, ChevronUp, Save, Upload, Image, CreditCard, AlertCircle, Store, Star, ArrowUp, ArrowDown, Bike, FileSpreadsheet, UserCircle, Gift, Users } from "lucide-react";
+import { productLink, productShareText } from "../lib/shareLinks";
+import { Eye, EyeOff, Settings, Package, Plus, Trash2, Edit2, X, Check, ChevronDown, ChevronUp, Save, Upload, Image, CreditCard, AlertCircle, Store, Star, ArrowUp, ArrowDown, Bike, FileSpreadsheet, UserCircle, Gift, Users, Share2 } from "lucide-react";
 import {
   updateStoreSettings,
   createProduct, updateProduct, deleteProduct, updateProductFeatured, updateProductOrder,
@@ -720,6 +721,8 @@ function ProductManager({ store, products, onRefresh }) {
             key={p.id}
             product={p}
             storeId={store.id}
+            storeSlug={store.slug}
+            storeName={store.name}
             businessType={store.business_type}
             gstEnabled={store.gst_enabled}
             expanded={expandedId === p.id}
@@ -947,7 +950,7 @@ function MultiImagePicker({ images, storeId, onChange }) {
 // ============================================================
 // PRODUCT ROW
 // ============================================================
-function ProductRow({ product, storeId, businessType, gstEnabled, expanded, onToggle, onRefresh, onMoveUp, onMoveDown, reordering, catalogGone }) {
+function ProductRow({ product, storeId, storeSlug, storeName, businessType, gstEnabled, expanded, onToggle, onRefresh, onMoveUp, onMoveDown, reordering, catalogGone }) {
   const [editing, setEditing] = useState(false);
   const [addingVariant, setAddingVariant] = useState(false);
   const [togglingFeatured, setTogglingFeatured] = useState(false);
@@ -974,6 +977,13 @@ function ProductRow({ product, storeId, businessType, gstEnabled, expanded, onTo
     try { await updateProductAvailability(product.id, !isAvailable); onRefresh(); }
     catch (err) { alert("Availability badal nahi payi: " + friendlyError(err)); }
     finally { setTogglingAvail(false); }
+  };
+
+  // Product ka link customer ko bhejna (WhatsApp) — link kholte hi wahi product khulta hai
+  const handleShareProduct = (e) => {
+    e.stopPropagation();
+    const url = productLink(window.location.origin, storeSlug, product.id);
+    window.open(`https://wa.me/?text=${encodeURIComponent(productShareText(storeName, product, url))}`, "_blank");
   };
 
   // Display: photo > emoji
@@ -1005,6 +1015,7 @@ function ProductRow({ product, storeId, businessType, gstEnabled, expanded, onTo
         <button onClick={handleToggleFeatured} disabled={togglingFeatured} title="Customer ko badi photo ke saath dikhayein" style={{ ...iconBtnStyle, color: product.featured ? "#D4A24C" : "#B7AF9B" }}>
           <Star size={15} fill={product.featured ? "#D4A24C" : "none"} />
         </button>
+        <button onClick={handleShareProduct} title="Is product ka link WhatsApp par customer ko bhejein" style={{ ...iconBtnStyle, color: "#25A244" }}><Share2 size={14} /></button>
         <button onClick={(e) => { e.stopPropagation(); setEditing(!editing); }} style={iconBtnStyle}><Edit2 size={14} /></button>
         <button onClick={(e) => { e.stopPropagation(); handleDeleteProduct(); }} style={{ ...iconBtnStyle, color: "#B3261E" }}><Trash2 size={14} /></button>
         {expanded ? <ChevronUp size={16} color="#8B8576" /> : <ChevronDown size={16} color="#8B8576" />}

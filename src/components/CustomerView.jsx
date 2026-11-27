@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef, forwardRef, useImperativeHandle } from "react";
+import { readProductParam, findLinkedProduct } from "../lib/shareLinks";
 import { Search, ChevronRight, X, Check, MessageCircle, Plus, Minus, Trash2, Loader2, Star, LayoutGrid, Facebook, Instagram, Youtube, MapPin } from "lucide-react";
 import { createOrder, fetchCustomerByPhone, upsertCustomerDetails, fetchServerTime, fetchCombos } from "../lib/api";
 import { calculateOrderGST, INDIAN_STATES } from "../lib/gst";
@@ -120,6 +121,17 @@ const CustomerView = forwardRef(function CustomerView({ store, products, onOrder
       .then((serverTime) => setServerOffsetMs(serverTime.getTime() - Date.now()))
       .catch(() => {}); // fail ho to bhi app chalti rahe, bas timer thoda local-clock par depend karega
   }, []);
+
+  // Product ka seedha link (?product=<id>): dukaan khulte hi wahi product khul jaye (sirf ek baar)
+  const linkedOpened = useRef(false);
+  useEffect(() => {
+    if (linkedOpened.current || bookingMode) return;
+    const id = readProductParam(window.location.search);
+    if (!id) { linkedOpened.current = true; return; }
+    const p = findLinkedProduct(products, id);
+    if (p) { linkedOpened.current = true; setDetailProduct(p); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [products, bookingMode]);
 
   useEffect(() => {
     fetchCombos(store.id).then(setCombos).catch(() => {}); // fail ho to bhi dukaan chalti rahe, bas combo section nahi dikhega

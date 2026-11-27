@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import ShareAppButton from "./ShareAppButton";
 import RateCalculator from "./RateCalculator";
+import ShopQR from "./ShopQR";
 
 // ============================================================
 // Orders page ke upar EK patti: 3 chhote buttons. Dabane par hi neeche ka card khulta hai,
@@ -35,11 +36,13 @@ export default function OwnerToolsBar({ store, onGoStaff }) {
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
         {chip("calc", "🧮 Calculator")}
         {chip("store", "🔗 Dukaan link")}
+        {chip("qr", "📱 Dukaan QR")}
         {chip("app", "📣 App share")}
         {chip("staff", "👥 Staff app")}
       </div>
       {open === "calc" && <div style={{ marginTop: 10 }}><RateCalculator /></div>}
       {open === "store" && <div style={{ marginTop: 10 }}><ShareAppButton audience="store" store={store} bare /></div>}
+      {open === "qr" && <div style={{ marginTop: 10 }}><ShopQR store={store} /></div>}
       {open === "app" && <div style={{ marginTop: 10 }}><ShareAppButton audience="owner" bare /></div>}
       {open === "staff" && (
         <div style={{ marginTop: 10, background: "#F1F6F3", border: "1px solid #CFE0D5", borderRadius: 12, padding: "12px 14px" }}>
