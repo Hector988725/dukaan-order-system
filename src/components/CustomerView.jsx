@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef, forwardRef, useImperativeHandle } from "react";
-import { readProductParam, findLinkedProduct } from "../lib/shareLinks";
-import { Search, ChevronRight, X, Check, MessageCircle, Plus, Minus, Trash2, Loader2, Star, LayoutGrid, Facebook, Instagram, Youtube, MapPin } from "lucide-react";
+import { readProductParam, findLinkedProduct, productLink, productShareText } from "../lib/shareLinks";
+import { Search, ChevronRight, X, Check, MessageCircle, Plus, Minus, Trash2, Loader2, Star, LayoutGrid, Facebook, Instagram, Youtube, MapPin, Share2 } from "lucide-react";
 import { createOrder, fetchCustomerByPhone, upsertCustomerDetails, fetchServerTime, fetchCombos } from "../lib/api";
 import { calculateOrderGST, INDIAN_STATES } from "../lib/gst";
 import { getTheme, getShoppingMode, isBookingCategory, getDiscountInfo, getVariantPricing, getQuantityDealPrice, getBestQuantityDealBadge, formatOfferExpiry, getCountdownParts } from "../lib/theme";
@@ -731,7 +731,7 @@ const CustomerView = forwardRef(function CustomerView({ store, products, onOrder
       )}
 
       {detailProduct && !bookingMode && (
-        <ProductDetailModal product={detailProduct} cart={cart} addToCart={addToCart} decFromCart={decFromCart} onBuyNow={(vid) => { setDetailProduct(null); buyNow(vid); }} theme={theme} onClose={() => setDetailProduct(null)} triggerFlyToCart={triggerFlyToCart} cartCount={cartCount} cartTotal={cartTotal} onGoToCart={() => { setDetailProduct(null); setVariantPicker(null); setCartOpen(true); }} />
+        <ProductDetailModal shopSlug={store.slug} shopName={store.name} product={detailProduct} cart={cart} addToCart={addToCart} decFromCart={decFromCart} onBuyNow={(vid) => { setDetailProduct(null); buyNow(vid); }} theme={theme} onClose={() => setDetailProduct(null)} triggerFlyToCart={triggerFlyToCart} cartCount={cartCount} cartTotal={cartTotal} onGoToCart={() => { setDetailProduct(null); setVariantPicker(null); setCartOpen(true); }} />
       )}
 
       {/* Salon/Beauty Parlour — cart/checkout ki jagah seedha Appointment
@@ -1334,7 +1334,7 @@ function QtyStepper({ qty, onInc, onDec }) {
 // Gallery-mode products (Kapde/Footwear/Mobile) mein poora card isse
 // kholta hai. Quick-mode products (Kirana/Medical/etc) mein sirf photo
 // par tap karne se yeh khulta hai — Add/Buy buttons alag hi rehte hain.
-function ProductDetailModal({ product, cart, addToCart, decFromCart, onBuyNow, theme, onClose, triggerFlyToCart, cartCount, cartTotal, onGoToCart }) {
+function ProductDetailModal({ shopSlug, shopName, product, cart, addToCart, decFromCart, onBuyNow, theme, onClose, triggerFlyToCart, cartCount, cartTotal, onGoToCart }) {
   const { t, lang } = useLang();
   const [activePhoto, setActivePhoto] = useState(0);
   const photos = product.image_urls && product.image_urls.length > 0
@@ -1367,6 +1367,18 @@ function ProductDetailModal({ product, cart, addToCart, decFromCart, onBuyNow, t
               ))}
             </div>
           )}
+          <button
+            onClick={async () => {
+              const url = productLink(window.location.origin, shopSlug, product.id);
+              const text = productShareText(shopName, product, url);
+              try {
+                if (navigator.share) await navigator.share({ title: product.name, text });
+                else window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank");
+              } catch { /* share cancel — koi error nahi */ }
+            }}
+            aria-label="Share"
+            style={{ position: "absolute", top: "10px", right: "48px", width: 30, height: 30, borderRadius: "50%", background: "rgba(0,0,0,0.5)", border: "none", color: "white", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }}
+          ><Share2 size={15} /></button>
           <button onClick={onClose} style={{ position: "absolute", top: "10px", right: "10px", width: 30, height: 30, borderRadius: "50%", background: "rgba(0,0,0,0.5)", border: "none", color: "white", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }}>
             <X size={16} />
           </button>
