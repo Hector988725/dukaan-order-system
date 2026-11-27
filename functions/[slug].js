@@ -6,11 +6,14 @@ import { buildPreview, injectPreview } from "./_preview.js";
 export async function onRequestGet({ request, env, params, next }) {
   try {
     const slug = String(params.slug || "");
-    if (!/^[a-z0-9-]{2,60}$/i.test(slug) || !env.SUPABASE_URL || !env.SUPABASE_ANON_KEY) return next();
+    // Dono naam chalte hain: SUPABASE_URL ya wahi purana VITE_SUPABASE_URL (jo pehle se Cloudflare mein hai)
+    const SB_URL = env.SUPABASE_URL || env.VITE_SUPABASE_URL;
+    const SB_KEY = env.SUPABASE_ANON_KEY || env.VITE_SUPABASE_ANON_KEY;
+    if (!/^[a-z0-9-]{2,60}$/i.test(slug) || !SB_URL || !SB_KEY) return next();
 
     const url = new URL(request.url);
-    const h = { apikey: env.SUPABASE_ANON_KEY, Authorization: `Bearer ${env.SUPABASE_ANON_KEY}` };
-    const api = (path) => fetch(`${env.SUPABASE_URL}/rest/v1/${path}`, { headers: h, cf: { cacheTtl: 300, cacheEverything: true } }).then((r) => (r.ok ? r.json() : []));
+    const h = { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}` };
+    const api = (path) => fetch(`${SB_URL}/rest/v1/${path}`, { headers: h, cf: { cacheTtl: 300, cacheEverything: true } }).then((r) => (r.ok ? r.json() : []));
 
     const stores = await api(`public_stores?slug=eq.${encodeURIComponent(slug.toLowerCase())}&select=*&limit=1`);
     const store = stores[0];
