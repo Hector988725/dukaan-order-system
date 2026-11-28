@@ -63,6 +63,9 @@ export default function OwnerToolsBar({ store, onGoStaff }) {
                 👉 Apna app wala page kholein
               </a>
             )}
+          <div style={{ fontSize: 11, color: "#8B8576", fontFamily: "monospace", marginTop: 8, wordBreak: "break-all" }}>
+            Address: {window.location.pathname} · Mode: {isStandalone() ? "app" : "browser"}
+          </div>
           <div style={{ fontSize: 11.5, color: "#8B8576", lineHeight: 1.5, marginTop: 8 }}>
             Page khulne par install button neeche apne aap dikhega. Purana "Dukaan Order System" app ho to use hata dein.
           </div>
