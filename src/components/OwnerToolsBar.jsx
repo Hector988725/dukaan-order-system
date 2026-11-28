@@ -57,7 +57,7 @@ export default function OwnerToolsBar({ store, onGoStaff }) {
           {onOwnerPath() && isStandalone()
             ? <div style={{ background: "#E7F5EA", border: "1px solid #BFE0C8", color: "#1B5E3A", borderRadius: 10, padding: "11px 14px", fontWeight: 700, fontSize: 13 }}>✅ Aap apne {store.name} app mein hi hain.</div>
             : onOwnerPath()
-            ? <InstallAppButton role="owner" appName={store.name} label={`📲 ${store.name} app install karein`} helpTitle={`${store.name} app`} color="#1B4332" />
+            ? <InstallAppButton role="shop-owner" appName={store.name} label={`📲 ${store.name} app install karein`} helpTitle={`${store.name} app`} color="#1B4332" />
             : (
               <a href={`/${store.slug}/owner`} style={{ display: "block", textAlign: "center", background: "#1B4332", color: "#fff", textDecoration: "none", borderRadius: 10, padding: "12px 14px", fontWeight: 800, fontSize: 13.5 }}>
                 👉 Apna app wala page kholein
