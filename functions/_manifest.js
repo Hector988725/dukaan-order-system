@@ -8,11 +8,11 @@ const mime = (u) => {
 
 export function buildManifest(store, slug, owner = false) {
   const logo = store.logo_url && /^https:\/\//.test(store.logo_url) ? store.logo_url : null;
-  const t = logo ? mime(logo) : undefined;
+  // Logo apne domain ke /shop-icon/<slug> se (same-origin proxy) — Chrome ko icon pakka mile
   const icons = logo
     ? [
-        { src: logo, sizes: "192x192", ...(t ? { type: t } : {}), purpose: "any" },
-        { src: logo, sizes: "512x512", ...(t ? { type: t } : {}), purpose: "any" },
+        { src: `/shop-icon/${slug}`, sizes: "192x192", purpose: "any" },
+        { src: `/shop-icon/${slug}`, sizes: "512x512", purpose: "any" },
       ]
     : [
         { src: "/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },

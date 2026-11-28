@@ -30,6 +30,7 @@ export async function renderShopPage({ request, env, slug, owner, next }) {
     const out = injectPreview(html, preview, {
       slug: lower, owner: !!owner, name: store.name,
       icon: store.logo_url && /^https:\/\//.test(store.logo_url) ? store.logo_url : null,
+      appleIcon: store.logo_url && /^https:\/\//.test(store.logo_url) ? `/shop-icon/${lower}` : null,
     });
     const headers = new Headers(res.headers);
     headers.set("content-type", "text/html; charset=utf-8");

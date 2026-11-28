@@ -26,7 +26,7 @@ export function injectPreview(html, preview, extra = {}) {
   if (extra.slug) {
     out = out.replace(/<link rel="manifest"[^>]*>/, `<link rel="manifest" href="/shop-manifest/${esc(extra.slug)}${extra.owner ? "?role=owner" : ""}" />`);
     out = out.replace(/<meta name="apple-mobile-web-app-title"[^>]*>/, `<meta name="apple-mobile-web-app-title" content="${esc(String(extra.name || "Dukaan").slice(0, 14))}" />`);
-    if (extra.icon) out = out.replace(/<link rel="apple-touch-icon"[^>]*>/, `<link rel="apple-touch-icon" href="${esc(extra.icon)}" />`);
+    if (extra.appleIcon || extra.icon) out = out.replace(/<link rel="apple-touch-icon"[^>]*>/, `<link rel="apple-touch-icon" href="${esc(extra.appleIcon || extra.icon)}" />`);
   }
   if (extra.slug) {
     // Splash screen ko dukaan ka naam/logo turant (store load hone se pehle) pata ho

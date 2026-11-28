@@ -27,7 +27,7 @@ describe("shop manifest + inject", () => {
   it("manifest uses shop name, logo, own start_url", () => {
     const m = buildManifest({ name: "Rich Mart Anuppur", logo_url: "https://x/l.png" }, "rich-mart");
     expect(m.start_url).toBe("/rich-mart?source=app"); expect(m.short_name).toBe("Rich Mart An");
-    expect(m.icons[0].src).toBe("https://x/l.png"); expect(m.icons[0].type).toBe("image/png");
+    expect(m.icons[0].src).toBe("/shop-icon/rich-mart");
   });
   it("falls back to app icons without logo", () => {
     expect(buildManifest({ name: "A" }, "a").icons[0].src).toBe("/icon-192.png");
