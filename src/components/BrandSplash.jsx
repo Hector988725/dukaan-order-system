@@ -22,6 +22,15 @@ function shade(i) {
   return `rgb(${c(88, 224)}, ${c(64, 184)}, ${c(20, 100)})`;
 }
 
+// Dukaan ke apne app (customer/owner) mein server <head> mein window.__SHOP__ daalta hai
+export function readShop() {
+  try {
+    const s = typeof window !== "undefined" ? window.__SHOP__ : null;
+    if (s && s.name) return { name: String(s.name), logo: /^https:\/\//.test(s.logo || "") ? s.logo : null };
+  } catch { /* ignore */ }
+  return null;
+}
+
 export default function BrandSplash({
   letter = "D",
   name = "Dukaan Order System",
@@ -30,6 +39,8 @@ export default function BrandSplash({
 }) {
   const [show, setShow] = useState(false);
   const [leaving, setLeaving] = useState(false);
+  const shop = readShop();
+  if (shop) { name = shop.name; letter = (Array.from(shop.name.trim())[0] || "D").toUpperCase(); }
 
   useEffect(() => {
     let seen = false, reduced = false, standalone = false;
@@ -62,9 +73,15 @@ export default function BrandSplash({
     >
       <style>{`
         @keyframes bsSpin { 0% { transform: rotateY(0deg) rotateX(-8deg); } 100% { transform: rotateY(540deg) rotateX(-8deg); } }
+        @keyframes bsFlip { 0% { transform: rotateY(0deg); } 100% { transform: rotateY(360deg); } }
         @keyframes bsIn { 0% { opacity: 0; transform: scale(.7); } 100% { opacity: 1; transform: scale(1); } }
         @keyframes bsText { 0%, 70% { opacity: 0; transform: translateY(8px); } 100% { opacity: 1; transform: translateY(0); } }
       `}</style>
+      {shop && shop.logo ? (
+        <div style={{ perspective: 700, width: 130, height: 130, animation: "bsIn .35s ease-out both" }}>
+          <img src={shop.logo} alt="" style={{ width: 130, height: 130, objectFit: "cover", borderRadius: 28, background: "#fff", animation: "bsFlip 1.6s cubic-bezier(.45,.05,.25,1) .25s both" }} />
+        </div>
+      ) : (
       <div style={{ perspective: 700, width: 130, height: 130, animation: "bsIn .35s ease-out both" }}>
         <div style={{ position: "relative", width: "100%", height: "100%", transformStyle: "preserve-3d", animation: "bsSpin 2s cubic-bezier(.45,.05,.25,1) .25s both" }}>
           {layers.map((i) => (
@@ -75,6 +92,7 @@ export default function BrandSplash({
           ))}
         </div>
       </div>
+      )}
       <div style={{ textAlign: "center", animation: "bsText 2.3s ease-out both" }}>
         <div style={{ color: "white", fontFamily: "'Fraunces', Georgia, serif", fontWeight: 700, fontSize: 22 }}>{name}</div>
         <div style={{ color: accent, fontSize: 12, letterSpacing: 1.2, marginTop: 5, fontWeight: 700 }}>BY HECTOR365</div>

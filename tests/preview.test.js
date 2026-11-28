@@ -50,3 +50,12 @@ describe("owner app manifest", () => {
     expect(out).toContain("/shop-manifest/r?role=owner");
   });
 });
+
+describe("splash shop data", () => {
+  it("injects safe window.__SHOP__", () => {
+    const out = injectPreview("<head></head>", buildPreview({ store: { name: "A" }, pageUrl: "u", origin: "o" }), { slug: "a", name: "</script><b>X", icon: "https://i/l.png" });
+    expect(out).toContain("window.__SHOP__=");
+    expect(out).not.toContain("</script><b>");
+    expect(out).toContain("\\u003c/script>");
+  });
+});

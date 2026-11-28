@@ -28,6 +28,11 @@ export function injectPreview(html, preview, extra = {}) {
     out = out.replace(/<meta name="apple-mobile-web-app-title"[^>]*>/, `<meta name="apple-mobile-web-app-title" content="${esc(String(extra.name || "Dukaan").slice(0, 14))}" />`);
     if (extra.icon) out = out.replace(/<link rel="apple-touch-icon"[^>]*>/, `<link rel="apple-touch-icon" href="${esc(extra.icon)}" />`);
   }
+  if (extra.slug) {
+    // Splash screen ko dukaan ka naam/logo turant (store load hone se pehle) pata ho
+    const shop = JSON.stringify({ name: String(extra.name || ""), logo: extra.icon || null }).replace(/</g, "\\u003c");
+    out = out.replace("</head>", `<script>window.__SHOP__=${shop};</script>\n</head>`);
+  }
   return out
     .replace(/<title>[^<]*<\/title>/, `<title>${esc(preview.title)}</title>`)
     .replace("</head>", `${preview.tags}\n</head>`);

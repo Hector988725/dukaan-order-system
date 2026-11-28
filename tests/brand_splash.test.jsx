@@ -13,3 +13,16 @@ describe("shouldShowSplash", () => {
   it("only once per session", () => expect(shouldShowSplash({ ...base, seen: true })).toBe(false));
   it("respects reduced motion", () => expect(shouldShowSplash({ ...base, reducedMotion: true })).toBe(false));
 });
+
+import { readShop } from "../src/components/BrandSplash.jsx";
+describe("readShop", () => {
+  it("returns shop from window.__SHOP__, rejects non-https logo", () => {
+    globalThis.window = { __SHOP__: { name: "Rich Mart", logo: "https://x/l.png" } };
+    expect(readShop()).toEqual({ name: "Rich Mart", logo: "https://x/l.png" });
+    globalThis.window = { __SHOP__: { name: "A", logo: "http://x" } };
+    expect(readShop().logo).toBe(null);
+    globalThis.window = {};
+    expect(readShop()).toBe(null);
+    delete globalThis.window;
+  });
+});
