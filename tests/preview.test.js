@@ -59,3 +59,11 @@ describe("splash shop data", () => {
     expect(out).toContain("\\u003c/script>");
   });
 });
+
+describe("favicon swap", () => {
+  it("replaces favicon and apple icon with shop icon", () => {
+    const html = '<head><link rel="icon" href="/icon-192.png" type="image/png" /><link rel="apple-touch-icon" href="/apple-touch-icon.png" /></head>';
+    const out = injectPreview(html, buildPreview({ store: { name: "R" }, pageUrl: "u", origin: "o" }), { slug: "r", name: "R", appleIcon: "/shop-icon/r" });
+    expect(out).not.toContain("/icon-192.png"); expect(out.match(/\/shop-icon\/r/g).length).toBe(2);
+  });
+});

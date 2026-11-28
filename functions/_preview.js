@@ -26,6 +26,8 @@ export function injectPreview(html, preview, extra = {}) {
   if (extra.slug) {
     out = out.replace(/<link rel="manifest"[^>]*>/, `<link rel="manifest" href="/shop-manifest/${esc(extra.slug)}${extra.owner ? "?role=owner" : ""}" />`);
     out = out.replace(/<meta name="apple-mobile-web-app-title"[^>]*>/, `<meta name="apple-mobile-web-app-title" content="${esc(String(extra.name || "Dukaan").slice(0, 14))}" />`);
+    // Tab/favicon bhi dukaan ka (kuch browsers "Add to Home screen" mein yahi icon uthate hain)
+    if (extra.appleIcon) out = out.replace(/<link rel="icon"[^>]*>/, `<link rel="icon" href="${esc(extra.appleIcon)}" />`);
     if (extra.appleIcon || extra.icon) out = out.replace(/<link rel="apple-touch-icon"[^>]*>/, `<link rel="apple-touch-icon" href="${esc(extra.appleIcon || extra.icon)}" />`);
   }
   if (extra.slug) {
