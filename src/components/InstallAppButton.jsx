@@ -23,7 +23,13 @@ export default function InstallAppButton({
   const [showInstalled, setShowInstalled] = useState(false);
   const [busy, setBusy] = useState(false);
 
-  useEffect(() => subscribeInstall(() => force((n) => n + 1)), []);
+  // Chrome install popup (beforeinstallprompt) sirf tab deta hai jab app install NAHI hai.
+  // Agar "install ho chuka" yaad hai par popup mil raha hai, to app hata diya gaya hai — yaad bhula do.
+  useEffect(() => {
+    const sync = () => { if (canPromptInstall() && wasInstalled(myRole)) clearInstalled(myRole); force((n) => n + 1); };
+    sync();
+    return subscribeInstall(sync);
+  }, [myRole]);
   // Chrome se pooch lete hain: kya ye app is phone par pehle se install hai?
   useEffect(() => {
     let alive = true;
