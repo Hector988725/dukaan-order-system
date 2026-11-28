@@ -22,11 +22,11 @@ export default function OwnerToolsBar({ store, onGoStaff }) {
 
   const TOOLS = [
     ["calc", "🧮", "Calculator"],
-    ["store", "🔗", "Dukaan link"],
-    ["qr", "📱", "Dukaan QR"],
-    ["myapp", "📲", "Mera app"],
-    ["app", "📣", "App share"],
-    ["staff", "👥", "Staff app"],
+    ["store", "🔗", "Shop Link"],
+    ["qr", "📱", "Shop QR"],
+    ["myapp", "📲", "My App"],
+    ["app", "📣", "Share App"],
+    ["staff", "👥", "Staff App"],
   ];
   const cur = TOOLS.find((t) => t[0] === open);
   const green = "#1B4332";
@@ -43,9 +43,9 @@ export default function OwnerToolsBar({ store, onGoStaff }) {
           border: `1.5px solid ${green}`, background: open ? green : "#FFFFFF", color: open ? "#FFFFFF" : green,
         }}
       >
-        <span>{cur ? `${cur[1]} ${cur[2]}` : "🧰 Dukaan ke tools"}</span>
+        <span>{cur ? `${cur[1]} ${cur[2]}` : "🧰 Tools"}</span>
         <span style={{ fontSize: 11.5, fontWeight: 700, opacity: 0.85 }}>
-          {open ? "✕ Band karein" : (grid ? "▲" : "Calculator · QR · Link · App ▼")}
+          {open ? "✕ Close" : (grid ? "▲" : "QR · Link · App ▼")}
         </span>
       </button>
 
@@ -70,24 +70,24 @@ export default function OwnerToolsBar({ store, onGoStaff }) {
       {open === "store" && <div style={{ marginTop: 10 }}><ShareAppButton audience="store" store={store} bare /></div>}
       {open === "myapp" && (
         <div style={{ marginTop: 10, background: "#FFFFFF", border: "1px solid #E3DECF", borderRadius: 14, padding: 14 }}>
-          <div style={{ fontWeight: 800, fontSize: 14, color: "#1B4332", marginBottom: 4 }}>📲 Apni dukaan ka apna app</div>
+          <div style={{ fontWeight: 800, fontSize: 14, color: "#1B4332", marginBottom: 4 }}>📲 Your shop's own app</div>
           <div style={{ fontSize: 12.5, color: "#5C5747", lineHeight: 1.55, marginBottom: 10 }}>
-            Isse aapke phone mein <b>{store.name}</b> ke naam aur logo ke saath app ban jayega. Isi app se orders dekhein.
+            Install <b>{store.name}</b> on your phone with your own name and logo. Manage orders from it.
           </div>
           {onOwnerPath() && isStandalone()
-            ? <div style={{ background: "#E7F5EA", border: "1px solid #BFE0C8", color: "#1B5E3A", borderRadius: 10, padding: "11px 14px", fontWeight: 700, fontSize: 13 }}>✅ Aap apne {store.name} app mein hi hain.</div>
+            ? <div style={{ background: "#E7F5EA", border: "1px solid #BFE0C8", color: "#1B5E3A", borderRadius: 10, padding: "11px 14px", fontWeight: 700, fontSize: 13 }}>✅ You are already in your {store.name} app.</div>
             : onOwnerPath()
-            ? <InstallAppButton role="shop-owner" appName={store.name} label={`📲 ${store.name} app install karein`} helpTitle={`${store.name} app`} color="#1B4332" />
+            ? <InstallAppButton role="shop-owner" appName={store.name} label="📲 Install app" helpTitle={`${store.name} app`} color="#1B4332" />
             : (
               <a href={`/${store.slug}/owner`} style={{ display: "block", textAlign: "center", background: "#1B4332", color: "#fff", textDecoration: "none", borderRadius: 10, padding: "12px 14px", fontWeight: 800, fontSize: 13.5 }}>
-                👉 Apna app wala page kholein
+                👉 Open app page
               </a>
             )}
           <div style={{ fontSize: 11, color: "#8B8576", fontFamily: "monospace", marginTop: 8, wordBreak: "break-all" }}>
             Address: {window.location.pathname} · Mode: {isStandalone() ? "app" : "browser"}
           </div>
           <div style={{ fontSize: 11.5, color: "#8B8576", lineHeight: 1.5, marginTop: 8 }}>
-            Page khulne par install button neeche apne aap dikhega. Purana "Dukaan Order System" app ho to use hata dein.
+            If the old "Dukaan Order System" app is installed, remove it first.
           </div>
         </div>
       )}
