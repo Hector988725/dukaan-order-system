@@ -39,3 +39,14 @@ describe("shop manifest + inject", () => {
     expect(out).not.toContain("/manifest.json");
   });
 });
+
+describe("owner app manifest", () => {
+  it("owner manifest starts at /<slug>/owner with own id", () => {
+    const m = buildManifest({ name: "Rich Mart", logo_url: "https://x/l.png" }, "rich-mart", true);
+    expect(m.id).toBe("/rich-mart/owner"); expect(m.start_url).toBe("/rich-mart/owner");
+  });
+  it("owner html points to role=owner manifest", () => {
+    const out = injectPreview('<head><link rel="manifest" href="/manifest.json" /></head>', buildPreview({ store: { name: "R" }, pageUrl: "u", origin: "o" }), { slug: "r", owner: true, name: "R" });
+    expect(out).toContain("/shop-manifest/r?role=owner");
+  });
+});

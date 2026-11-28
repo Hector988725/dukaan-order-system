@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import ShareAppButton from "./ShareAppButton";
 import RateCalculator from "./RateCalculator";
 import ShopQR from "./ShopQR";
+import InstallAppButton from "./InstallAppButton";
 
 // ============================================================
 // Orders page ke upar EK patti: 3 chhote buttons. Dabane par hi neeche ka card khulta hai,
@@ -37,11 +38,30 @@ export default function OwnerToolsBar({ store, onGoStaff }) {
         {chip("calc", "🧮 Calculator")}
         {chip("store", "🔗 Dukaan link")}
         {chip("qr", "📱 Dukaan QR")}
+        {chip("myapp", "📲 Mera app")}
         {chip("app", "📣 App share")}
         {chip("staff", "👥 Staff app")}
       </div>
       {open === "calc" && <div style={{ marginTop: 10 }}><RateCalculator /></div>}
       {open === "store" && <div style={{ marginTop: 10 }}><ShareAppButton audience="store" store={store} bare /></div>}
+      {open === "myapp" && (
+        <div style={{ marginTop: 10, background: "#FFFFFF", border: "1px solid #E3DECF", borderRadius: 14, padding: 14 }}>
+          <div style={{ fontWeight: 800, fontSize: 14, color: "#1B4332", marginBottom: 4 }}>📲 Apni dukaan ka apna app</div>
+          <div style={{ fontSize: 12.5, color: "#5C5747", lineHeight: 1.55, marginBottom: 10 }}>
+            Isse aapke phone mein <b>{store.name}</b> ke naam aur logo ke saath app ban jayega. Isi app se orders dekhein.
+          </div>
+          {/^[^/]+\/owner\/?$/.test(window.location.pathname)
+            ? <InstallAppButton role="owner" appName={store.name} label={`📲 ${store.name} app install karein`} helpTitle={`${store.name} app`} color="#1B4332" />
+            : (
+              <a href={`/${store.slug}/owner`} style={{ display: "block", textAlign: "center", background: "#1B4332", color: "#fff", textDecoration: "none", borderRadius: 10, padding: "12px 14px", fontWeight: 800, fontSize: 13.5 }}>
+                👉 Apna app wala page kholein
+              </a>
+            )}
+          <div style={{ fontSize: 11.5, color: "#8B8576", lineHeight: 1.5, marginTop: 8 }}>
+            Page khulne par yahi "📲 Mera app" dobara dabayein aur install karein. Purana "Dukaan Order System" app ho to use hata dein.
+          </div>
+        </div>
+      )}
       {open === "qr" && <div style={{ marginTop: 10 }}><ShopQR store={store} /></div>}
       {open === "app" && <div style={{ marginTop: 10 }}><ShareAppButton audience="owner" bare /></div>}
       {open === "staff" && (

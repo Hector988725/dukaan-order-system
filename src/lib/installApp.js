@@ -27,7 +27,7 @@ export function roleFromPath() {
   if (p.startsWith("/distributor")) return "distributor";
   // /<dukaan-slug> (ek hi hissa, app ka koi khaas raasta nahi) = customer ka storefront
   const seg = p.split("/").filter(Boolean);
-  const NOT_SHOP = ["superadmin", "signup", "login", "create-store", "admin", "api", "order", "delivery", "dop-partner", "demo", "demos", "aao", "terms", "privacy", "refund-policy"];
+  const NOT_SHOP = ["superadmin", "signup", "login", "create-store", "admin", "api", "order", "delivery", "dop-partner", "demo", "demos", "aao", "terms", "privacy", "refund-policy", "contact"];
   if (seg.length === 1 && !NOT_SHOP.includes(seg[0])) return "customer";
   return "owner";
 }

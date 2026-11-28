@@ -164,6 +164,9 @@ export default function App() {
     );
   }
 
+  // /<dukaan-slug>/owner — dukaandar ka apna (branded) app: wahi OwnerArea, bas address dukaan ka
+  if (/^[^/]+\/owner$/.test(path)) return <OwnerArea />;
+
   const slug = getSlugFromUrl();
 
   // Agar URL mein koi store slug hai (jaise /sharma-kirana), toh seedha customer storefront dikhao

@@ -6,7 +6,7 @@ const mime = (u) => {
   return e === "jpg" || e === "jpeg" ? "image/jpeg" : e === "svg" ? "image/svg+xml" : `image/${e}`;
 };
 
-export function buildManifest(store, slug) {
+export function buildManifest(store, slug, owner = false) {
   const logo = store.logo_url && /^https:\/\//.test(store.logo_url) ? store.logo_url : null;
   const t = logo ? mime(logo) : undefined;
   const icons = logo
@@ -19,11 +19,11 @@ export function buildManifest(store, slug) {
         { src: "/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
       ];
   return {
-    id: `/${slug}`,
+    id: owner ? `/${slug}/owner` : `/${slug}`,
     name: store.name,
     short_name: String(store.name).slice(0, 12),
-    description: store.tagline || `${store.name} — ghar baithe order karein`,
-    start_url: `/${slug}?source=app`,
+    description: owner ? `${store.name} — dukaan ka order manager` : store.tagline || `${store.name} — ghar baithe order karein`,
+    start_url: owner ? `/${slug}/owner` : `/${slug}?source=app`,
     scope: "/",
     display: "standalone",
     orientation: "portrait",

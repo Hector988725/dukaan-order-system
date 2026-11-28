@@ -1,6 +1,6 @@
 import { buildManifest } from "../_manifest.js";
 
-export async function onRequestGet({ env, params }) {
+export async function onRequestGet({ request, env, params }) {
   try {
     const slug = String(params.slug || "").toLowerCase();
     const SB_URL = env.SUPABASE_URL || env.VITE_SUPABASE_URL;
@@ -11,7 +11,7 @@ export async function onRequestGet({ env, params }) {
     });
     const store = r.ok ? (await r.json())[0] : null;
     if (!store || !store.name) return new Response("{}", { status: 404 });
-    return new Response(JSON.stringify(buildManifest(store, slug)), {
+    return new Response(JSON.stringify(buildManifest(store, slug, new URL(request.url).searchParams.get("role") === "owner")), {
       headers: { "content-type": "application/manifest+json; charset=utf-8", "cache-control": "public, max-age=300" },
     });
   } catch {
