@@ -5,7 +5,7 @@ import ShopQR from "./ShopQR";
 import InstallAppButton from "./InstallAppButton";
 import { isStandalone } from "../lib/installApp";
 
-const onOwnerPath = () => /^[^/]+\/owner\/?$/.test(window.location.pathname);
+const onOwnerPath = () => /^\/?[^/]+\/owner\/?$/.test(window.location.pathname);
 
 // ============================================================
 // Orders page ke upar EK patti: 3 chhote buttons. Dabane par hi neeche ka card khulta hai,
