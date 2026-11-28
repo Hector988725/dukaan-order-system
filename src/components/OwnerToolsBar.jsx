@@ -18,34 +18,54 @@ const onOwnerPath = () => /^\/?[^/]+\/owner\/?$/.test(window.location.pathname);
 export default function OwnerToolsBar({ store, onGoStaff }) {
   // /<dukaan>/owner par aate hi "Mera app" panel apne aap khula rahe (install button seedha dikhe)
   const [open, setOpen] = useState(() => (onOwnerPath() && !isStandalone() ? "myapp" : null)); // null | "store" | "app" | "staff" | "myapp"
-  const toggle = (k) => setOpen((cur) => (cur === k ? null : k));
+  const [grid, setGrid] = useState(false);
 
-  const chip = (key, label) => {
-    const on = open === key;
-    return (
-      <button
-        key={key} type="button" onClick={() => toggle(key)} aria-expanded={on}
-        style={{
-          display: "inline-flex", alignItems: "center", gap: 6, cursor: "pointer", fontFamily: "inherit",
-          borderRadius: 999, padding: "7px 12px", fontSize: 12, fontWeight: 800,
-          border: "1.5px solid #1B4332", background: on ? "#1B4332" : "#FFFFFF", color: on ? "#FFFFFF" : "#1B4332",
-        }}
-      >
-        {label} <span style={{ fontSize: 9 }}>{on ? "▲" : "▼"}</span>
-      </button>
-    );
-  };
+  const TOOLS = [
+    ["calc", "🧮", "Calculator"],
+    ["store", "🔗", "Dukaan link"],
+    ["qr", "📱", "Dukaan QR"],
+    ["myapp", "📲", "Mera app"],
+    ["app", "📣", "App share"],
+    ["staff", "👥", "Staff app"],
+  ];
+  const cur = TOOLS.find((t) => t[0] === open);
+  const green = "#1B4332";
 
   return (
     <div style={{ maxWidth: 900, margin: "0 auto", padding: "10px 18px 0" }}>
-      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-        {chip("calc", "🧮 Calculator")}
-        {chip("store", "🔗 Dukaan link")}
-        {chip("qr", "📱 Dukaan QR")}
-        {chip("myapp", "📲 Mera app")}
-        {chip("app", "📣 App share")}
-        {chip("staff", "👥 Staff app")}
-      </div>
+      {/* Ek hi patti — orders turant dikhein; dabane par tools ka grid khulta hai */}
+      <button
+        type="button" aria-expanded={!!open || grid}
+        onClick={() => { if (open) { setOpen(null); } else { setGrid((g) => !g); } }}
+        style={{
+          width: "100%", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8,
+          cursor: "pointer", fontFamily: "inherit", borderRadius: 12, padding: "10px 14px", fontSize: 13.5, fontWeight: 800,
+          border: `1.5px solid ${green}`, background: open ? green : "#FFFFFF", color: open ? "#FFFFFF" : green,
+        }}
+      >
+        <span>{cur ? `${cur[1]} ${cur[2]}` : "🧰 Dukaan ke tools"}</span>
+        <span style={{ fontSize: 11.5, fontWeight: 700, opacity: 0.85 }}>
+          {open ? "✕ Band karein" : (grid ? "▲" : "Calculator · QR · Link · App ▼")}
+        </span>
+      </button>
+
+      {grid && !open && (
+        <div style={{ marginTop: 8, display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(96px, 1fr))", gap: 8 }}>
+          {TOOLS.map(([key, icon, label]) => (
+            <button
+              key={key} type="button" onClick={() => { setOpen(key); setGrid(false); }}
+              style={{
+                display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 5,
+                minHeight: 74, cursor: "pointer", fontFamily: "inherit", borderRadius: 12, padding: "10px 6px",
+                border: "1px solid #E3DECF", background: "#FFFFFF", color: green, fontSize: 12, fontWeight: 800,
+              }}
+            >
+              <span style={{ fontSize: 24, lineHeight: 1 }}>{icon}</span>
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
       {open === "calc" && <div style={{ marginTop: 10 }}><RateCalculator /></div>}
       {open === "store" && <div style={{ marginTop: 10 }}><ShareAppButton audience="store" store={store} bare /></div>}
       {open === "myapp" && (
