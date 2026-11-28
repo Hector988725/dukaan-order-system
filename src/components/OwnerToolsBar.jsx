@@ -3,6 +3,9 @@ import ShareAppButton from "./ShareAppButton";
 import RateCalculator from "./RateCalculator";
 import ShopQR from "./ShopQR";
 import InstallAppButton from "./InstallAppButton";
+import { isStandalone } from "../lib/installApp";
+
+const onOwnerPath = () => /^[^/]+\/owner\/?$/.test(window.location.pathname);
 
 // ============================================================
 // Orders page ke upar EK patti: 3 chhote buttons. Dabane par hi neeche ka card khulta hai,
@@ -13,7 +16,8 @@ import InstallAppButton from "./InstallAppButton";
 //  3. Staff ko app dein
 // ============================================================
 export default function OwnerToolsBar({ store, onGoStaff }) {
-  const [open, setOpen] = useState(null); // null | "store" | "app" | "staff"
+  // /<dukaan>/owner par aate hi "Mera app" panel apne aap khula rahe (install button seedha dikhe)
+  const [open, setOpen] = useState(() => (onOwnerPath() && !isStandalone() ? "myapp" : null)); // null | "store" | "app" | "staff" | "myapp"
   const toggle = (k) => setOpen((cur) => (cur === k ? null : k));
 
   const chip = (key, label) => {
@@ -50,7 +54,9 @@ export default function OwnerToolsBar({ store, onGoStaff }) {
           <div style={{ fontSize: 12.5, color: "#5C5747", lineHeight: 1.55, marginBottom: 10 }}>
             Isse aapke phone mein <b>{store.name}</b> ke naam aur logo ke saath app ban jayega. Isi app se orders dekhein.
           </div>
-          {/^[^/]+\/owner\/?$/.test(window.location.pathname)
+          {onOwnerPath() && isStandalone()
+            ? <div style={{ background: "#E7F5EA", border: "1px solid #BFE0C8", color: "#1B5E3A", borderRadius: 10, padding: "11px 14px", fontWeight: 700, fontSize: 13 }}>✅ Aap apne {store.name} app mein hi hain.</div>
+            : onOwnerPath()
             ? <InstallAppButton role="owner" appName={store.name} label={`📲 ${store.name} app install karein`} helpTitle={`${store.name} app`} color="#1B4332" />
             : (
               <a href={`/${store.slug}/owner`} style={{ display: "block", textAlign: "center", background: "#1B4332", color: "#fff", textDecoration: "none", borderRadius: 10, padding: "12px 14px", fontWeight: 800, fontSize: 13.5 }}>
@@ -58,7 +64,7 @@ export default function OwnerToolsBar({ store, onGoStaff }) {
               </a>
             )}
           <div style={{ fontSize: 11.5, color: "#8B8576", lineHeight: 1.5, marginTop: 8 }}>
-            Page khulne par yahi "📲 Mera app" dobara dabayein aur install karein. Purana "Dukaan Order System" app ho to use hata dein.
+            Page khulne par install button neeche apne aap dikhega. Purana "Dukaan Order System" app ho to use hata dein.
           </div>
         </div>
       )}
