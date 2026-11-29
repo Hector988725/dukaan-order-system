@@ -13,12 +13,16 @@ import { friendlyError } from "../lib/errors";
 function DeliveryDashboard({ store }) {
   const [d, setD] = useState(null);
   const [methods, setMethods] = useState([]);
+  const [boys, setBoys] = useState([]);
   const load = useCallback(async () => {
-    try { setD(await fetchDeliveryDashboard(store.id)); setMethods(await fetchStoreDeliveryMethods(store.id)); } catch (e) { console.error(e); }
+    try { setD(await fetchDeliveryDashboard(store.id)); setMethods(await fetchStoreDeliveryMethods(store.id)); setBoys(await fetchDeliveryBoys(store.id)); } catch (e) { console.error(e); }
   }, [store.id]);
   useEffect(() => { load(); const t = setInterval(load, 30000); return () => clearInterval(t); }, [load]);
   if (!d) return <div style={{ textAlign: "center", padding: "30px", color: "#8B8576" }}>Loading…</div>;
-  const cards = [["Delivery boys", d.total_staff, "#1B4332", "#E7F0EA"], ["Active", d.active_staff, "#1B4332", "#E7F0EA"], ["To do", d.pending, "#9A6B00", "#FFF4DB"], ["On the way", d.out_for_delivery, "#1F5FA8", "#E4EEF9"], ["Done today", d.delivered_today, "#1B4332", "#D5EBDD"]];
+  // Hata diye gaye / band staff ke purane records yahan nahi dikhte (unki history safe rehti hai)
+  const activeIds = new Set(boys.filter((b) => b.is_active).map((b) => b.id));
+  const shownBoys = (d.per_boy || []).filter((b) => activeIds.has(b.delivery_boy_id));
+  const cards = [["Delivery boys", activeIds.size, "#1B4332", "#E7F0EA"], ["Active", d.active_staff, "#1B4332", "#E7F0EA"], ["To do", d.pending, "#9A6B00", "#FFF4DB"], ["On the way", d.out_for_delivery, "#1F5FA8", "#E4EEF9"], ["Done today", d.delivered_today, "#1B4332", "#D5EBDD"]];
   const available = methods.filter((m) => DELIVERY_METHODS[m.method]?.implemented);
   return (
     <div>
@@ -32,8 +36,8 @@ function DeliveryDashboard({ store }) {
       </div>
       <div style={{ fontWeight: 700, fontSize: "13px", marginBottom: "6px" }}>Your delivery boys</div>
       <div style={{ display: "flex", flexDirection: "column", gap: "6px", marginBottom: "16px" }}>
-        {(d.per_boy || []).length === 0 && <div style={{ fontSize: "12px", color: "#8B8576" }}>No delivery boy yet. Tap "Add delivery boy" above.</div>}
-        {(d.per_boy || []).map((b) => (
+        {shownBoys.length === 0 && <div style={{ fontSize: "12px", color: "#8B8576" }}>No delivery boy yet. Tap "Add delivery boy" above. Already added staff? Open Staff → Permissions and tick Delivery.</div>}
+        {shownBoys.map((b) => (
           <div key={b.delivery_boy_id} style={{ display: "flex", justifyContent: "space-between", background: "white", border: "1px solid #E3DECF", borderRadius: "10px", padding: "9px 12px", fontSize: "12.5px" }}>
             <b>{b.name}</b>
             <span style={{ color: "#5C5747" }}>Now {b.assigned} · Today {b.completed_today} · Total {b.completed_total}</span>
