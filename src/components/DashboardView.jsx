@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { TrendingUp, Bell, Package, Receipt, MessageCircle, AlertCircle, Minus, Plus, BookText, X, Trash2 } from "lucide-react";
+import { TrendingUp, Bell, Package, Receipt, MessageCircle, AlertCircle, Minus, Plus, BookText, X, Trash2, Phone } from "lucide-react";
 import { updateOrderStatus, updatePaymentStatus, adjustVariantStock, assignDeliveryBoy, cancelOrder, fetchTodaysKhataCollection, deleteOrder,
   fetchCentralDeliveryAllowed, requestCentralDelivery, cancelCentralDelivery, fetchStoreCentralDeliveries } from "../lib/api";
 
@@ -509,6 +509,22 @@ function OrderCard({ order, store, deliveryBoys, centralAllowed, centralRow, onA
           )}
           {(deliveryBoys || []).filter((b) => b.is_active).length === 0 && (
             <div style={{ fontSize: "10.5px", color: "#B3261E", marginTop: "4px" }}>No delivery boy yet. Go to Admin → Delivery → "Add delivery boy".</div>
+          )}
+        </div>
+      )}
+
+      {/* Seedha call: customer ko aur (agar assign hai) apne delivery boy ko */}
+      {order.status !== "Cancelled" && (order.customer_phone || (assignedBoy && assignedBoy.phone)) && (
+        <div style={{ display: "flex", gap: "8px", marginBottom: "8px" }}>
+          {order.customer_phone && (
+            <a href={`tel:${order.customer_phone}`} style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: "6px", border: "1.5px solid #D9D3C0", color: "#1B4332", textDecoration: "none", fontSize: "12.5px", fontWeight: 700, borderRadius: "9px", padding: "8px 0", background: "white" }}>
+              <Phone size={14} /> Call customer
+            </a>
+          )}
+          {assignedBoy && assignedBoy.phone && order.status !== "Delivered" && (
+            <a href={`tel:${assignedBoy.phone}`} style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: "6px", border: "1.5px solid #D9D3C0", color: "#1B4332", textDecoration: "none", fontSize: "12.5px", fontWeight: 700, borderRadius: "9px", padding: "8px 0", background: "white" }}>
+              <Phone size={14} /> Call {String(assignedBoy.name || "boy").split(" ")[0]}
+            </a>
           )}
         </div>
       )}

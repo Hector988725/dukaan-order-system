@@ -822,6 +822,12 @@ export async function fetchMyDeliveries(scope = "active", from = null, to = null
   if (error) throw error;
   return data || [];
 }
+// Delivery boy ko apni dukaan ka number (Call shop button ke liye). RPC na ho to null.
+export async function fetchMyStoreContact() {
+  const { data, error } = await supabase.rpc("get_my_store_contact");
+  if (error) return null;
+  return Array.isArray(data) ? data[0] || null : data;
+}
 export async function updateDeliveryStatus(assignmentId, newStatus) {
   const { data, error } = await supabase.rpc("delivery_update_status", { p_assignment_id: assignmentId, p_new_status: newStatus });
   if (error) throw error;

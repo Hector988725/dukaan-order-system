@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import { Bell, Package, CheckCircle2, Clock, MapPin, Phone, ChevronDown, ChevronUp, Navigation } from "lucide-react";
 import {
-  fetchMyDeliveries,
+  fetchMyDeliveries, fetchMyStoreContact,
   fetchMyDeliveryNotifications, markDeliveryNotificationsRead, subscribeToMyDeliveryNotifications,
   updateDeliveryStatus,
 } from "../lib/api";
@@ -35,6 +35,8 @@ export function DeliveryHome({ profile }) {
   const [active, setActive] = useState([]);
   const [deliveredToday, setDeliveredToday] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [shopPhone, setShopPhone] = useState("");
+  useEffect(() => { fetchMyStoreContact().then((c) => setShopPhone((c && c.phone) || "")).catch(() => {}); }, []);
   const [notifs, setNotifs] = useState([]);
   const [showNotifs, setShowNotifs] = useState(false);
   const [toast, setToast] = useState("");
@@ -115,7 +117,7 @@ export function DeliveryHome({ profile }) {
             {loading ? <div style={{ color: MUTED, fontSize: 13 }}>Loading…</div> :
               active.length === 0 && deliveredToday.length === 0 ? <Empty text="No delivery assigned yet" /> : (
                 <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                  {active.map((d) => <DeliveryCard key={d.assignment_id} d={d} onChanged={refresh} />)}
+                  {active.map((d) => <DeliveryCard key={d.assignment_id} d={d} shopPhone={shopPhone} onChanged={refresh} />)}
                   {deliveredToday.map((d) => <DeliveryCard key={d.assignment_id} d={d} onChanged={refresh} />)}
                 </div>
               )}
@@ -140,7 +142,7 @@ function Empty({ text }) {
   return <div style={{ textAlign: "center", padding: "36px 16px", color: MUTED, fontSize: 13 }}><div style={{ fontSize: 30, marginBottom: 6 }}>🏍️</div>{text}</div>;
 }
 
-function DeliveryCard({ d, onChanged }) {
+function DeliveryCard({ d, onChanged, shopPhone }) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const meta = DELIVERY_STATUS_META[d.status];
@@ -168,8 +170,9 @@ function DeliveryCard({ d, onChanged }) {
         <div style={{ fontFamily: "'Fraunces', serif", fontWeight: 800, fontSize: 16, color: cod ? "#7A5400" : G }}>₹{cod ? d.amount_to_collect : 0}</div>
       </div>
       <div style={{ display: "flex", gap: 8, marginBottom: 8 }}>
-        <a href={`tel:${d.customer_phone}`} style={linkBtn}><Phone size={14} /> Call</a>
-        <a href={mapsUrl(d)} target="_blank" rel="noreferrer" style={linkBtn}><Navigation size={14} /> Navigate</a>
+        <a href={`tel:${d.customer_phone}`} style={linkBtn}><Phone size={14} /> Customer</a>
+        {shopPhone && <a href={`tel:${shopPhone}`} style={linkBtn}><Phone size={14} /> Shop</a>}
+        <a href={mapsUrl(d)} target="_blank" rel="noreferrer" style={linkBtn}><Navigation size={14} /> Map</a>
         <button onClick={() => setOpen((o) => !o)} style={{ ...linkBtn, background: "white", cursor: "pointer" }}>{open ? <ChevronUp size={14} /> : <ChevronDown size={14} />} Detail</button>
       </div>
       {open && (
