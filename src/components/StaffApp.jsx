@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import { Users, LogOut, Package, ShoppingBag, Phone, MapPin, Bike } from "lucide-react";
+import SyncButton from "./SyncButton";
 import { DeliveryHome } from "./DeliveryHome";
 import { friendlyError } from "../lib/errors";
 import {
@@ -170,6 +171,7 @@ function Home({ ctx }) {
   const canProducts = !!(perms.stock_update || perms.price_update);
   const canDelivery = !!perms.delivery;
   // Delivery wala staff seedha Delivery tab par khulta hai (uska asli kaam wahi hai)
+  const [syncKey, setSyncKey] = useState(0);   // badalte hi tab dobara load hota hai (fresh start)
   const [tab, setTab] = useState(canDelivery ? "delivery" : canOrders ? "orders" : "products");
   const tabs = [
     canOrders && ["orders", "Orders", <ShoppingBag size={18} key="o" />],
@@ -185,14 +187,17 @@ function Home({ ctx }) {
           <div style={{ fontWeight: 700, fontSize: 14 }}>{ctx.staff_name}</div>
           <div style={{ fontSize: 11, opacity: 0.8 }}>{ctx.store_name}</div>
         </div>
+        <SyncButton variant="light" label="" onSync={async () => { setSyncKey((k) => k + 1); }} style={{ width: 36, height: 36, padding: 0 }} />
         <button onClick={() => signOut()} aria-label="Logout" style={{ background: "rgba(255,255,255,0.12)", border: "none", borderRadius: 8, width: 36, height: 36, color: "white", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}><LogOut size={16} /></button>
       </div>
       <div style={{ padding: "14px 14px 0" }}>
         <div style={{ marginBottom: 10 }}><PushToggle role="staff" color={G} compact /></div>
         {tabs.length === 0 && <div style={{ textAlign: "center", padding: 40, color: MUTED, fontSize: 13 }}>Abhi aapko koi kaam allow nahi hai. Dukaandar se baat karein.</div>}
+        <div key={syncKey}>
         {tab === "orders" && canOrders && <OrdersTab ctx={ctx} canPay={!!perms.payment_verify} />}
         {tab === "delivery" && canDelivery && <DeliveryTab />}
         {tab === "products" && canProducts && <ProductsTab ctx={ctx} canStock={!!perms.stock_update} canPrice={!!perms.price_update} />}
+        </div>
       </div>
       {tabs.length > 1 && (
         <div style={{ position: "fixed", bottom: 0, left: 0, right: 0, background: "white", borderTop: `1px solid ${BORDER}`, display: "flex", justifyContent: "center", zIndex: 6 }}>

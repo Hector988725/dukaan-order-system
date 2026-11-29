@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { TrendingUp, Bell, Package, Receipt, MessageCircle, AlertCircle, Minus, Plus, BookText, X, Trash2, Phone } from "lucide-react";
+import SyncButton from "./SyncButton";
 import { updateOrderStatus, updatePaymentStatus, adjustVariantStock, assignDeliveryBoy, cancelOrder, fetchTodaysKhataCollection, deleteOrder,
   fetchCentralDeliveryAllowed, requestCentralDelivery, cancelCentralDelivery, fetchStoreCentralDeliveries } from "../lib/api";
 
@@ -257,6 +258,7 @@ export default function DashboardView({ store, products, orders, deliveryBoys, h
       <div style={{ padding: "14px 18px 18px" }}>
         {tab === "orders" ? (
           <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
+            <div style={{ display: "flex", justifyContent: "flex-end" }}><SyncButton onSync={async () => { await onRefresh(); }} label="Sync orders" /></div>
             {statusFilter && (
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", background: "#F0EEE6", borderRadius: "9px", padding: "8px 12px" }}>
                 <span style={{ fontSize: "11.5px", fontWeight: 600, color: "#5C5747" }}>Filter: <b>{statusMeta[statusFilter]?.label}</b> ({visibleOrders.length})</span>

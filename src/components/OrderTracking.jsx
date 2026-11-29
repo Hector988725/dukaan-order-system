@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { PackageSearch, X, Loader2, Phone, MessageCircle, Check } from "lucide-react";
+import SyncButton from "./SyncButton";
 import { fetchOrderTracking } from "../lib/api";
 import { getRecentOrders, getTrackPhone, saveTrackPhone } from "./CustomerView";
 import { useLang } from "../lib/i18n";
@@ -136,7 +137,10 @@ export function OrderTrackingModal({ store, onClose, initialOrderNumber }) {
           </>
         ) : (
           <>
-            <div style={{ fontSize: "12px", color: "#8B8576", marginBottom: "16px" }}>{t("Order")} <b>{order.order_number}</b> · ₹{order.total}</div>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, marginBottom: "16px" }}>
+              <div style={{ fontSize: "12px", color: "#8B8576" }}>{t("Order")} <b>{order.order_number}</b> · ₹{order.total}</div>
+              <SyncButton onSync={() => handleCheck(order.order_number)} label={t("Refresh")} />
+            </div>
 
             {order.status === "Cancelled" && (
               <div style={{ background: "#FDECEA", color: "#B3261E", borderRadius: "10px", padding: "12px 14px", fontSize: "13px", fontWeight: 700, marginBottom: "16px" }}>

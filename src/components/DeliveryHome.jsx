@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import { Bell, Package, CheckCircle2, Clock, MapPin, Phone, ChevronDown, ChevronUp, Navigation } from "lucide-react";
+import SyncButton from "./SyncButton";
 import {
   fetchMyDeliveries, fetchMyStoreContact,
   fetchMyDeliveryNotifications, markDeliveryNotificationsRead, subscribeToMyDeliveryNotifications,
@@ -85,6 +86,7 @@ export function DeliveryHome({ profile }) {
             <button key={k} onClick={() => setTab(k)} style={{ border: `1px solid ${tab === k ? G : BORDER}`, background: tab === k ? G : "white", color: tab === k ? "white" : "#5C5747", borderRadius: 999, padding: "6px 14px", fontSize: 12, fontWeight: 700, cursor: "pointer" }}>{l}</button>
           ))}
           <div style={{ flex: 1 }} />
+          <SyncButton onSync={refresh} label="Sync" />
           <button onClick={openNotifs} aria-label="Notifications" style={{ position: "relative", background: "white", border: `1px solid ${BORDER}`, borderRadius: 8, width: 34, height: 34, color: G, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}>
             <Bell size={15} />
             {unread > 0 && <span style={{ position: "absolute", top: -4, right: -4, background: "#E5484D", color: "white", borderRadius: 999, fontSize: 10, fontWeight: 800, minWidth: 16, height: 16, display: "flex", alignItems: "center", justifyContent: "center" }}>{unread}</span>}
