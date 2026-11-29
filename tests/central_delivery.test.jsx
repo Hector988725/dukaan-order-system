@@ -40,22 +40,22 @@ describe("Rider app privacy", () => {
   });
   it("accepted (before pickup): pickup from store first, customer address not shown", () => {
     const h = renderToStaticMarkup(<DeliveryCard d={mine()} onChanged={() => {}} />);
-    expect(h).toContain("Pehle dukaan se saman uthayein");
-    expect(h).toContain("Order Pick Kar Liya");
+    expect(h).toContain("First pick up from the shop");
+    expect(h).toContain("Picked up the order");
     expect(h).not.toContain("12 Gandhi Road");
-    expect(h).toContain("Wapas Pool Mein Bhejein");
+    expect(h).toContain("Send back to pool");
   });
   it("out for delivery: customer details + COD + Delivered action, no release", () => {
     const h = renderToStaticMarkup(<DeliveryCard d={mine({ status: "OUT_FOR_DELIVERY" })} onChanged={() => {}} />);
     expect(h).toContain("Cust One");
     expect(h).toContain("12 Gandhi Road");
-    expect(h).toContain("Delivered Mark Karein");
-    expect(h).not.toContain("Wapas Pool Mein Bhejein");
-    expect(h).toContain("Amount to Collect (COD)");
+    expect(h).toContain("Mark delivered");
+    expect(h).not.toContain("Send back to pool");
+    expect(h).toContain("Collect cash (COD)");
   });
-  it("paid online order shows PAID ONLINE", () => {
+  it("paid online order shows Already paid", () => {
     const h = renderToStaticMarkup(<DeliveryCard d={mine({ status: "PICKED_UP", payment_method: "UPI", amount_to_collect: 0 })} onChanged={() => {}} />);
-    expect(h).toContain("PAID ONLINE");
+    expect(h).toContain("Already paid");
   });
 });
 

@@ -12,14 +12,14 @@ const PERMS = [
   { key: "orders_status", label: "Orders dekhna + status badalna", hint: "Naya → Accepted → … → Delivered (peeche nahi)" },
   { key: "stock_update", label: "Stock + Available/Unavailable badalna", hint: "Product add/delete nahi kar sakta" },
   { key: "price_update", label: "Price badalna", hint: "Sirf selling price" },
-  { key: "delivery", label: "Delivery karna", hint: "Aapke diye hue orders deliver karega (delivery boy ki tarah, usi login se)" },
+  { key: "delivery", label: "Delivery", hint: "Can deliver the orders you assign (acts as a delivery boy)" },
   { key: "payment_verify", label: "UPI payment verify karna", hint: "Sirf 'Pending Verification' → 'Confirmed'" },
 ];
 const border = "#E3DECF";
 
-export default function ShopStaffManager({ store }) {
+export default function ShopStaffManager({ store, preset, onPresetDone }) {
   const [rows, setRows] = useState(null);
-  const [adding, setAdding] = useState(false);
+  const [adding, setAdding] = useState(preset === "delivery"); // Delivery tab se aaye to form seedha khula
   const [codeInfo, setCodeInfo] = useState(null);
   const [loginFor, setLoginFor] = useState(null); // { staff, mode: "create" | "reset" }
   const [err, setErr] = useState("");
@@ -52,7 +52,7 @@ export default function ShopStaffManager({ store }) {
       </div>
       {err && <div style={{ background: "#FDECEA", color: "#B3261E", borderRadius: 8, padding: "9px 12px", fontSize: 12, marginBottom: 10 }}>{err}</div>}
 
-      {adding && <AddForm store={store} onCancel={() => setAdding(false)} onAdded={() => { setAdding(false); load(); }} />}
+      {adding && <AddForm store={store} asDelivery={preset === "delivery"} onCancel={() => { setAdding(false); onPresetDone && onPresetDone(); }} onAdded={() => { setAdding(false); onPresetDone && onPresetDone(); load(); }} />}
 
       {rows === null ? <div style={{ textAlign: "center", padding: 30, color: "#8B8576" }}>Load ho raha hai...</div>
         : rows.length === 0 && !adding ? (
@@ -71,20 +71,26 @@ export default function ShopStaffManager({ store }) {
   );
 }
 
-function AddForm({ store, onCancel, onAdded }) {
+function AddForm({ store, asDelivery, onCancel, onAdded }) {
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [busy, setBusy] = useState(false);
   const save = async () => {
     setBusy(true);
-    try { await addShopStaff(store.id, name.trim(), phone.trim()); onAdded(); }
+    try {
+      const id = await addShopStaff(store.id, name.trim(), phone.trim());
+      // Delivery boy ke roop mein add: sirf "Delivery karna" permission, baaki sab band
+      if (asDelivery && id) await updateShopStaff(id, name.trim(), { delivery: true }, true);
+      onAdded();
+    }
     catch (e) { alert(friendlyError(e)); setBusy(false); }
   };
   const inp = { width: "100%", border: `1px solid ${border}`, borderRadius: 7, padding: "8px 10px", fontSize: 12.5, fontFamily: "inherit", outline: "none", boxSizing: "border-box" };
   return (
     <div style={{ background: "#F7F5F0", border: `1px solid ${border}`, borderRadius: 12, padding: 14, marginBottom: 10 }}>
+      {asDelivery && <div style={{ fontSize: 12, color: "#1B4332", fontWeight: 700, marginBottom: 8 }}>🏍️ New delivery boy — only delivery access. After adding, make a login code for the phone.</div>}
       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-        <input style={inp} placeholder="Staff ka naam" value={name} onChange={(e) => setName(e.target.value)} />
+        <input style={inp} placeholder={asDelivery ? "Delivery boy name" : "Staff ka naam"} value={name} onChange={(e) => setName(e.target.value)} />
         <input style={inp} placeholder="Mobile (optional)" value={phone} onChange={(e) => setPhone(e.target.value.replace(/\D/g, "").slice(0, 10))} />
       </div>
       <div style={{ display: "flex", gap: 8, marginTop: 10 }}>

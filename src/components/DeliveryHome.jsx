@@ -28,7 +28,7 @@ function rangeFor(key) {
   if (key === "week") { const w = new Date(today); w.setDate(w.getDate() - ((w.getDay() + 6) % 7)); return [w, new Date(today.getTime() + day)]; }
   return [new Date(today.getFullYear(), today.getMonth(), 1), new Date(today.getTime() + day)];
 }
-const FILTERS = [["today", "Aaj"], ["yesterday", "Kal"], ["week", "Is Hafte"], ["month", "Is Mahine"]];
+const FILTERS = [["today", "Today"], ["yesterday", "Yesterday"], ["week", "This week"], ["month", "This month"]];
 
 export function DeliveryHome({ profile }) {
   const [tab, setTab] = useState("today");
@@ -79,7 +79,7 @@ export function DeliveryHome({ profile }) {
     <div>
       {(
         <div style={{ display: "flex", gap: 6, marginBottom: 12, alignItems: "center" }}>
-          {[["today", "Deliveries"], ["history", "History"]].map(([k, l]) => (
+          {[["today", "Today"], ["history", "History"]].map(([k, l]) => (
             <button key={k} onClick={() => setTab(k)} style={{ border: `1px solid ${tab === k ? G : BORDER}`, background: tab === k ? G : "white", color: tab === k ? "white" : "#5C5747", borderRadius: 999, padding: "6px 14px", fontSize: 12, fontWeight: 700, cursor: "pointer" }}>{l}</button>
           ))}
           <div style={{ flex: 1 }} />
@@ -93,7 +93,7 @@ export function DeliveryHome({ profile }) {
       {toast && <div style={{ background: "#FFF4DB", color: "#7A5400", padding: "10px 16px", fontSize: 12.5, fontWeight: 600 }}>🔔 {toast}</div>}
       {showNotifs && (
         <div style={{ background: "white", borderBottom: `1px solid ${BORDER}`, maxHeight: 260, overflowY: "auto" }}>
-          {notifs.length === 0 ? <div style={{ padding: 16, fontSize: 12.5, color: MUTED }}>Koi notification nahi</div> : notifs.map((n) => (
+          {notifs.length === 0 ? <div style={{ padding: 16, fontSize: 12.5, color: MUTED }}>No notifications</div> : notifs.map((n) => (
             <div key={n.id} style={{ padding: "10px 16px", borderBottom: `1px solid ${BORDER}`, background: n.read_at ? "white" : "#FFFBF0" }}>
               <div style={{ fontSize: 12.5, fontWeight: 700 }}>{n.title}</div>
               <div style={{ fontSize: 11.5, color: MUTED }}>{n.body} · {new Date(n.created_at).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</div>
@@ -107,13 +107,13 @@ export function DeliveryHome({ profile }) {
         {tab === "today" && (
           <>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8, marginBottom: 14 }}>
-              <Stat label="New / Assigned" value={fresh.length} color="#9A6B00" bg="#FFF4DB" />
-              <Stat label="Out for Delivery" value={out.length} color={G} bg="#E4EEF9" />
-              <Stat label="Delivered Aaj" value={deliveredToday.length} color="#1F5FA8" bg="#E4EEF9" />
+              <Stat label="To do" value={fresh.length} color="#9A6B00" bg="#FFF4DB" />
+              <Stat label="On the way" value={out.length} color={G} bg="#E4EEF9" />
+              <Stat label="Done today" value={deliveredToday.length} color="#1F5FA8" bg="#E4EEF9" />
             </div>
-            <div style={{ fontFamily: "'Fraunces', serif", fontWeight: 700, fontSize: 15, marginBottom: 8 }}>Aaj ki Deliveries</div>
-            {loading ? <div style={{ color: MUTED, fontSize: 13 }}>Load ho raha hai...</div> :
-              active.length === 0 && deliveredToday.length === 0 ? <Empty text="Abhi koi delivery assign nahi hai" /> : (
+            <div style={{ fontFamily: "'Fraunces', serif", fontWeight: 700, fontSize: 15, marginBottom: 8 }}>Today's deliveries</div>
+            {loading ? <div style={{ color: MUTED, fontSize: 13 }}>Loading…</div> :
+              active.length === 0 && deliveredToday.length === 0 ? <Empty text="No delivery assigned yet" /> : (
                 <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
                   {active.map((d) => <DeliveryCard key={d.assignment_id} d={d} onChanged={refresh} />)}
                   {deliveredToday.map((d) => <DeliveryCard key={d.assignment_id} d={d} onChanged={refresh} />)}
@@ -147,7 +147,7 @@ function DeliveryCard({ d, onChanged }) {
   const next = NEXT_DELIVERY_ACTION[d.status];
   const cod = Number(d.amount_to_collect) > 0;
   const act = async () => {
-    if (d.status === "OUT_FOR_DELIVERY" && cod && !confirm(`Kya aapne ₹${d.amount_to_collect} customer se le liye? Delivered mark karein?`)) return;
+    if (d.status === "OUT_FOR_DELIVERY" && cod && !confirm(`Did you collect ₹${d.amount_to_collect} from the customer? Mark as delivered?`)) return;
     setBusy(true);
     try { await updateDeliveryStatus(d.assignment_id, next.to); await onChanged(); }
     catch (e) { alert(friendlyError(e)); }
@@ -158,13 +158,13 @@ function DeliveryCard({ d, onChanged }) {
       <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
         <div style={{ minWidth: 0 }}>
           <div style={{ fontWeight: 700, fontSize: 14.5 }}>{d.customer_name}</div>
-          <div style={{ fontSize: 11, color: MUTED }}>{d.order_number} · Assigned {new Date(d.assigned_at).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}</div>
+          <div style={{ fontSize: 11, color: MUTED }}>{d.order_number} · Assigned at {new Date(d.assigned_at).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}</div>
         </div>
         <span style={{ alignSelf: "flex-start", background: meta.bg, color: meta.color, fontSize: 10.5, fontWeight: 700, padding: "4px 9px", borderRadius: 999, whiteSpace: "nowrap" }}>{meta.label}</span>
       </div>
       <div style={{ fontSize: 12, color: "#5C5747", margin: "8px 0", display: "flex", gap: 5 }}><MapPin size={13} style={{ flexShrink: 0, marginTop: 2 }} />{d.address}{d.landmark && String(d.landmark).trim().toLowerCase() !== String(d.address || "").trim().toLowerCase() ? ` (${d.landmark})` : ""} – {d.pincode}</div>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", background: cod ? "#FFF4DB" : "#E4EEF9", borderRadius: 9, padding: "8px 11px", marginBottom: 10 }}>
-        <div style={{ fontSize: 11.5, fontWeight: 700, color: cod ? "#7A5400" : G }}>{cod ? "Amount to Collect (COD)" : "PAID ONLINE"}</div>
+        <div style={{ fontSize: 11.5, fontWeight: 700, color: cod ? "#7A5400" : G }}>{cod ? "Collect cash (COD)" : "Already paid"}</div>
         <div style={{ fontFamily: "'Fraunces', serif", fontWeight: 800, fontSize: 16, color: cod ? "#7A5400" : G }}>₹{cod ? d.amount_to_collect : 0}</div>
       </div>
       <div style={{ display: "flex", gap: 8, marginBottom: 8 }}>
@@ -181,7 +181,7 @@ function DeliveryCard({ d, onChanged }) {
       )}
       {d.status === "DELIVERED"
         ? <div style={{ fontSize: 11.5, color: G, fontWeight: 700, display: "flex", alignItems: "center", gap: 5 }}><CheckCircle2 size={14} /> Delivered {new Date(d.delivered_at).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}</div>
-        : next && <button disabled={busy} onClick={act} style={btn(true, busy)}>{busy ? "Ruko..." : next.label}</button>}
+        : next && <button disabled={busy} onClick={act} style={btn(true, busy)}>{busy ? "Wait…" : next.label}</button>}
     </div>
   );
 }
@@ -202,7 +202,7 @@ function HistoryTab() {
           <button key={k} onClick={() => setF(k)} style={{ border: `1px solid ${f === k ? G : BORDER}`, background: f === k ? G : "white", color: f === k ? "white" : "#5C5747", borderRadius: 999, padding: "6px 13px", fontSize: 12, fontWeight: 700, whiteSpace: "nowrap", cursor: "pointer" }}>{l}</button>
         ))}
       </div>
-      {rows === null ? <div style={{ color: MUTED, fontSize: 13 }}>Load ho raha hai...</div> : rows.length === 0 ? <Empty text="Is period mein koi delivery nahi" /> : (
+      {rows === null ? <div style={{ color: MUTED, fontSize: 13 }}>Loading…</div> : rows.length === 0 ? <Empty text="No deliveries in this period" /> : (
         <>
           <div style={{ fontSize: 12, color: MUTED, marginBottom: 8 }}><Clock size={12} style={{ verticalAlign: "-2px" }} /> {rows.length} deliveries</div>
           <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>

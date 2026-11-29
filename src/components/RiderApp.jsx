@@ -38,7 +38,7 @@ export default function RiderApp() {
   }, []);
   useEffect(() => { if (user) { setProfile(undefined); loadProfile(); } else setProfile(undefined); }, [user, loadProfile]);
 
-  if (user === undefined || (user && profile === undefined)) return <Centered><div style={{ color: MUTED }}>Load ho raha hai...</div></Centered>;
+  if (user === undefined || (user && profile === undefined)) return <Centered><div style={{ color: MUTED }}>Loading…</div></Centered>;
   if (!user) return <LoginCard />;
   if (!profile) return <ClaimCard onDone={loadProfile} />;
   if (!profile.login_enabled || !profile.is_active) {
@@ -163,7 +163,7 @@ function Home({ profile }) {
     return () => clearInterval(id);
   }, [refresh]);
 
-  const tabs = [["pool", "Naye Orders", Inbox, pool.length], ["mine", "Meri Deliveries", ListChecks, active.length], ["history", "History", History, 0]];
+  const tabs = [["pool", "New orders", Inbox, pool.length], ["mine", "My deliveries", ListChecks, active.length], ["history", "History", History, 0]];
   return (
     <div style={{ maxWidth: 520, margin: "0 auto", minHeight: "100vh", background: "#F7F5F0" }}>
       <div style={{ background: G, color: "white", padding: "12px 16px", display: "flex", alignItems: "center", gap: 10 }}>
@@ -187,14 +187,14 @@ function Home({ profile }) {
       </div>
       {err && <div style={{ background: "#FDECEA", color: "#B3261E", padding: "10px 16px", fontSize: 12.5, margin: "10px 14px 0", borderRadius: 8 }}>{err}</div>}
       <div style={{ padding: 14 }}>
-        {loading ? <div style={{ color: MUTED, fontSize: 13 }}>Load ho raha hai...</div> : (
+        {loading ? <div style={{ color: MUTED, fontSize: 13 }}>Loading…</div> : (
           <>
-            {tab === "pool" && (pool.length === 0 ? <Empty text="Abhi koi naya order nahi hai. Yeh screen apne aap refresh hoti rehti hai." /> :
+            {tab === "pool" && (pool.length === 0 ? <Empty text="No new orders right now. This screen refreshes by itself." /> :
               <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>{pool.map((p) => <PoolCard key={p.assignment_id} p={p} onChanged={refresh} onAccepted={() => setTab("mine")} />)}</div>)}
             {tab === "mine" && (
               <>
-                <div style={{ fontSize: 12, color: MUTED, marginBottom: 8 }}>Aaj delivered: <b>{today.length}</b></div>
-                {active.length === 0 ? <Empty text="Aapke paas abhi koi delivery nahi hai" /> :
+                <div style={{ fontSize: 12, color: MUTED, marginBottom: 8 }}>Delivered today: <b>{today.length}</b></div>
+                {active.length === 0 ? <Empty text="You have no deliveries right now" /> :
                   <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>{active.map((d) => <DeliveryCard key={d.assignment_id} d={d} onChanged={refresh} />)}</div>}
               </>
             )}
@@ -230,12 +230,12 @@ export function PoolCard({ p, onChanged, onAccepted }) {
         <span style={{ background: ready ? "#D5EBDD" : "#FFF4DB", color: ready ? "#1B4332" : "#9A6B00", fontSize: 10.5, fontWeight: 700, padding: "4px 9px", borderRadius: 999, whiteSpace: "nowrap" }}>{ready ? "Ready" : "Taiyaar ho raha hai"}</span>
       </div>
       <div style={{ fontSize: 12, color: "#5C5747", margin: "8px 0", display: "flex", gap: 5 }}><MapPin size={13} style={{ flexShrink: 0, marginTop: 2 }} />Pickup: {p.store_address || "—"}{p.store_city ? `, ${p.store_city}` : ""}</div>
-      <div style={{ fontSize: 12, color: "#5C5747", marginBottom: 8 }}>Drop ilaka (pincode): <b>{p.drop_pincode || "—"}</b></div>
+      <div style={{ fontSize: 12, color: "#5C5747", marginBottom: 8 }}>Drop area (pincode): <b>{p.drop_pincode || "—"}</b></div>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", background: cod ? "#FFF4DB" : "#E6F2E9", borderRadius: 9, padding: "8px 11px", marginBottom: 10 }}>
-        <div style={{ fontSize: 11.5, fontWeight: 700, color: cod ? "#7A5400" : "#1B4332" }}>{cod ? "COD — Customer se lena hai" : "PAID ONLINE"}</div>
+        <div style={{ fontSize: 11.5, fontWeight: 700, color: cod ? "#7A5400" : "#1B4332" }}>{cod ? "Collect cash (COD)" : "Already paid"}</div>
         <div style={{ fontFamily: "'Fraunces', serif", fontWeight: 800, fontSize: 16, color: cod ? "#7A5400" : "#1B4332" }}>₹{cod ? p.amount_to_collect : 0}</div>
       </div>
-      <button disabled={busy} onClick={accept} style={btn(true, busy)}>{busy ? "Ruko..." : "Yeh Delivery Lein (Accept)"}</button>
+      <button disabled={busy} onClick={accept} style={btn(true, busy)}>{busy ? "Wait…" : "Accept this delivery"}</button>
     </div>
   );
 }
@@ -247,14 +247,14 @@ export function DeliveryCard({ d, onChanged }) {
   const next = NEXT_DELIVERY_ACTION[d.status === "ACCEPTED" ? "ACCEPTED" : d.status];
   const cod = Number(d.amount_to_collect) > 0;
   const act = async () => {
-    if (d.status === "OUT_FOR_DELIVERY" && cod && !confirm(`Kya aapne ₹${d.amount_to_collect} customer se le liye? Delivered mark karein?`)) return;
+    if (d.status === "OUT_FOR_DELIVERY" && cod && !confirm(`Did you collect ₹${d.amount_to_collect} from the customer? Mark as delivered?`)) return;
     setBusy(true);
     try { await centralUpdateStatus(d.assignment_id, next.to); await onChanged(); }
     catch (e) { alert(friendlyError(e)); }
     setBusy(false);
   };
   const release = async () => {
-    if (!confirm("Yeh delivery wapas pool mein bhej dein?")) return;
+    if (!confirm("Send this delivery back to the pool?")) return;
     setBusy(true);
     try { await centralRelease(d.assignment_id); await onChanged(); }
     catch (e) { alert(friendlyError(e)); }
@@ -273,9 +273,9 @@ export function DeliveryCard({ d, onChanged }) {
 
       {beforePickup ? (
         <>
-          <div style={{ fontSize: 12, color: "#5C5747", margin: "8px 0", display: "flex", gap: 5 }}><MapPin size={13} style={{ flexShrink: 0, marginTop: 2 }} />Pehle dukaan se saman uthayein: {d.store_address || "—"}</div>
+          <div style={{ fontSize: 12, color: "#5C5747", margin: "8px 0", display: "flex", gap: 5 }}><MapPin size={13} style={{ flexShrink: 0, marginTop: 2 }} />First pick up from the shop: {d.store_address || "—"}</div>
           <div style={{ display: "flex", gap: 8, marginBottom: 8 }}>
-            {d.store_phone && <a href={`tel:${d.store_phone}`} style={linkBtn}><Phone size={14} /> Dukaan Call</a>}
+            {d.store_phone && <a href={`tel:${d.store_phone}`} style={linkBtn}><Phone size={14} /> Call shop</a>}
             <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(d.store_address || d.store_name)}`} target="_blank" rel="noreferrer" style={linkBtn}><Navigation size={14} /> Navigate</a>
           </div>
         </>
@@ -283,7 +283,7 @@ export function DeliveryCard({ d, onChanged }) {
         <>
           <div style={{ fontSize: 12, color: "#5C5747", margin: "8px 0", display: "flex", gap: 5 }}><MapPin size={13} style={{ flexShrink: 0, marginTop: 2 }} />{d.address}{d.landmark && String(d.landmark).trim().toLowerCase() !== String(d.address || "").trim().toLowerCase() ? ` (${d.landmark})` : ""} – {d.pincode}</div>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", background: cod ? "#FFF4DB" : "#E6F2E9", borderRadius: 9, padding: "8px 11px", marginBottom: 10 }}>
-            <div style={{ fontSize: 11.5, fontWeight: 700, color: cod ? "#7A5400" : "#1B4332" }}>{cod ? "Amount to Collect (COD)" : "PAID ONLINE"}</div>
+            <div style={{ fontSize: 11.5, fontWeight: 700, color: cod ? "#7A5400" : "#1B4332" }}>{cod ? "Collect cash (COD)" : "Already paid"}</div>
             <div style={{ fontFamily: "'Fraunces', serif", fontWeight: 800, fontSize: 16, color: cod ? "#7A5400" : "#1B4332" }}>₹{cod ? d.amount_to_collect : 0}</div>
           </div>
           <div style={{ display: "flex", gap: 8, marginBottom: 8 }}>
@@ -299,8 +299,8 @@ export function DeliveryCard({ d, onChanged }) {
           )}
         </>
       )}
-      {next && <button disabled={busy} onClick={act} style={btn(true, busy)}>{busy ? "Ruko..." : next.label}</button>}
-      {beforePickup && <button disabled={busy} onClick={release} style={{ ...btn(false), marginTop: 8 }}>Wapas Pool Mein Bhejein</button>}
+      {next && <button disabled={busy} onClick={act} style={btn(true, busy)}>{busy ? "Wait…" : next.label}</button>}
+      {beforePickup && <button disabled={busy} onClick={release} style={{ ...btn(false), marginTop: 8 }}>Send back to pool</button>}
     </div>
   );
 }
@@ -322,11 +322,11 @@ function HistoryTab() {
   return (
     <>
       <div style={{ display: "flex", gap: 6, overflowX: "auto", marginBottom: 12 }}>
-        {[["today", "Aaj"], ["yesterday", "Kal"], ["week", "Is Hafte"], ["month", "Is Mahine"]].map(([k, l]) => (
+        {[["today", "Today"], ["yesterday", "Yesterday"], ["week", "This week"], ["month", "This month"]].map(([k, l]) => (
           <button key={k} onClick={() => setF(k)} style={{ border: `1px solid ${f === k ? G : BORDER}`, background: f === k ? G : "white", color: f === k ? "white" : "#5C5747", borderRadius: 999, padding: "6px 13px", fontSize: 12, fontWeight: 700, whiteSpace: "nowrap", cursor: "pointer" }}>{l}</button>
         ))}
       </div>
-      {rows === null ? <div style={{ color: MUTED, fontSize: 13 }}>Load ho raha hai...</div> : rows.length === 0 ? <Empty text="Is period mein koi delivery nahi" /> : (
+      {rows === null ? <div style={{ color: MUTED, fontSize: 13 }}>Loading…</div> : rows.length === 0 ? <Empty text="No deliveries in this period" /> : (
         <>
           <div style={{ fontSize: 12, color: MUTED, marginBottom: 8 }}>{rows.length} deliveries · COD collected ₹{cod}</div>
           <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>

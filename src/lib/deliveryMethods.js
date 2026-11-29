@@ -13,7 +13,7 @@ export const DELIVERY_METHODS = {
   SHOP_DELIVERY: {
     id: "SHOP_DELIVERY",
     label: "Shop Delivery",
-    description: "Apne delivery boys se delivery",
+    description: "Your own delivery boys",
     implemented: true,
   },
   LOCAL_PARTNER: {
@@ -33,19 +33,19 @@ export const DELIVERY_METHODS = {
 export const DELIVERY_STATUS_FLOW = ["ASSIGNED", "ACCEPTED", "PICKED_UP", "OUT_FOR_DELIVERY", "DELIVERED"];
 
 export const DELIVERY_STATUS_META = {
-  ASSIGNED: { label: "Assigned", color: "#9A6B00", bg: "#FFF4DB" },
+  ASSIGNED: { label: "New", color: "#9A6B00", bg: "#FFF4DB" },
   ACCEPTED: { label: "Accepted", color: "#1F5FA8", bg: "#E4EEF9" },
   PICKED_UP: { label: "Picked Up", color: "#5B2A5E", bg: "#F3E6F0" },
-  OUT_FOR_DELIVERY: { label: "Out for Delivery", color: "#1B4332", bg: "#E7F0EA" },
+  OUT_FOR_DELIVERY: { label: "On the way", color: "#1B4332", bg: "#E7F0EA" },
   DELIVERED: { label: "Delivered", color: "#1B4332", bg: "#D5EBDD" },
 };
 
 // Sirf agla valid action (skip nahi hota)
 export const NEXT_DELIVERY_ACTION = {
-  ASSIGNED: { to: "ACCEPTED", label: "Accept Karein" },
-  ACCEPTED: { to: "PICKED_UP", label: "Order Pick Kar Liya" },
-  PICKED_UP: { to: "OUT_FOR_DELIVERY", label: "Delivery Ke Liye Nikla" },
-  OUT_FOR_DELIVERY: { to: "DELIVERED", label: "Delivered Mark Karein" },
+  ASSIGNED: { to: "ACCEPTED", label: "Accept" },
+  ACCEPTED: { to: "PICKED_UP", label: "Picked up the order" },
+  PICKED_UP: { to: "OUT_FOR_DELIVERY", label: "Start delivery" },
+  OUT_FOR_DELIVERY: { to: "DELIVERED", label: "Mark delivered" },
 };
 
 // Orders mein lat/lng store nahi hota — address se device ki map app khulti hai

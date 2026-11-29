@@ -121,11 +121,11 @@ export default function DashboardView({ store, products, orders, deliveryBoys, h
     const centralRow = central.byOrder[order.id];
     if (order.status === "Ready" && !noDeliveryNeeded(order) && !order.delivery_boy_id) {
       if (!centralRow) {
-        alert("Pehle Delivery Boy ya Central Delivery chunein, phir 'Out for Delivery' mark karein.");
+        alert("First choose who will deliver (your delivery boy or a central rider), then mark Out for Delivery.");
         return;
       }
       if (centralRow.status === "REQUESTED") {
-        alert("Central Delivery ke liye abhi koi rider ne order accept nahi kiya. Rider ke accept karne ka wait karein.");
+        alert("No central rider has accepted this order yet. Please wait for a rider to accept.");
         return;
       }
     }
@@ -480,20 +480,23 @@ function OrderCard({ order, store, deliveryBoys, centralAllowed, centralRow, onA
 
       {showAssignDeliveryBoy && (
         <div style={{ marginBottom: "10px" }}>
-          <div style={{ fontSize: "11px", fontWeight: 700, color: "#5C5747", marginBottom: "5px" }}>Assign Delivery</div>
+          <div style={{ fontSize: "11px", fontWeight: 700, color: "#5C5747", marginBottom: "5px" }}>Who will deliver?</div>
           <select
             value={centralRow && centralRow.status !== "REASSIGNED" && centralRow.status !== "DELIVERED" ? CENTRAL_OPTION : (order.delivery_boy_id || "")}
             onChange={(e) => onAssignDeliveryBoy(e.target.value || null)}
             style={{ width: "100%", border: "1px solid #E3DECF", borderRadius: "8px", padding: "9px 10px", fontSize: "12.5px", fontFamily: "inherit", background: "white" }}
           >
-            <option value="">— Chunein —</option>
-            {centralAllowed && <option value={CENTRAL_OPTION}>🚚 Central Delivery (rider pool)</option>}
+            <option value="">Select…</option>
+            {centralAllowed && <option value={CENTRAL_OPTION}>🚚 Central rider (we send a rider)</option>}
             {(deliveryBoys || []).filter((b) => b.is_active).map((b) => (
-              <option key={b.id} value={b.id}>{b.name} ({b.phone})</option>
+              <option key={b.id} value={b.id}>🏍️ My boy: {b.name} ({b.phone})</option>
             ))}
           </select>
+          {centralRow && centralRow.status === "REQUESTED" && (
+            <div style={{ fontSize: "11px", color: "#9A6B00", marginTop: "4px" }}>⏳ Waiting for a central rider to accept. You can switch to your own boy anytime before pickup.</div>
+          )}
           {(deliveryBoys || []).filter((b) => b.is_active).length === 0 && (
-            <div style={{ fontSize: "10.5px", color: "#B3261E", marginTop: "4px" }}>Koi active delivery boy nahi hai — Admin → Staff mein "Delivery karna" permission ke saath add karein.</div>
+            <div style={{ fontSize: "10.5px", color: "#B3261E", marginTop: "4px" }}>No delivery boy yet. Go to Admin → Delivery → "Add delivery boy".</div>
           )}
         </div>
       )}

@@ -26,6 +26,7 @@ export default function AdminPanel({ store, products, user, onRefresh, initialTa
 
 function AdminContent({ store, products, user, onRefresh, initialTab }) {
   const [tab, setTab] = useState(initialTab || "products");
+  const [staffPreset, setStaffPreset] = useState(null); // "delivery" => Staff tab par naya staff delivery permission ke saath
   // Tab-strip: jab aur tabs side mein chhupe hon to right edge par fade+arrow dikhao
   const tabStripRef = useRef(null);
   const [moreRight, setMoreRight] = useState(false);
@@ -85,8 +86,8 @@ function AdminContent({ store, products, user, onRefresh, initialTab }) {
 
       {tab === "products" && <ProductManager store={store} products={products} onRefresh={onRefresh} />}
       {tab === "combos" && <ComboManager store={store} products={products} />}
-      {tab === "delivery" && <DeliveryBoyManager store={store} />}
-      {tab === "staff" && <ShopStaffManager store={store} />}
+      {tab === "delivery" && <DeliveryBoyManager store={store} onAddBoy={() => { setStaffPreset("delivery"); setTab("staff"); }} />}
+      {tab === "staff" && <ShopStaffManager store={store} preset={staffPreset} onPresetDone={() => setStaffPreset(null)} />}
       {tab === "tableqr" && <TableQR store={store} />}
       {tab === "settings" && <StoreSettingsForm store={store} onRefresh={onRefresh} />}
       {tab === "account" && <AccountSettings user={user} />}
