@@ -169,7 +169,8 @@ function Home({ ctx }) {
   const canOrders = !!perms.orders_status;
   const canProducts = !!(perms.stock_update || perms.price_update);
   const canDelivery = !!perms.delivery;
-  const [tab, setTab] = useState(canOrders ? "orders" : canProducts ? "products" : "delivery");
+  // Delivery wala staff seedha Delivery tab par khulta hai (uska asli kaam wahi hai)
+  const [tab, setTab] = useState(canDelivery ? "delivery" : canOrders ? "orders" : "products");
   const tabs = [
     canOrders && ["orders", "Orders", <ShoppingBag size={18} key="o" />],
     canProducts && ["products", "Products", <Package size={18} key="p" />],
@@ -236,7 +237,9 @@ function OrdersTab({ ctx, canPay }) {
 function OrderCard({ o, canPay, onChanged }) {
   const [busy, setBusy] = useState(false);
   const [c, bg] = COLOR[o.status] || COLOR.New;
-  const next = nextStatus(o);
+  // Delivery boy assign ho chuka hai: Out for Delivery / Delivered woh Delivery tab se karta hai
+  const riderHandles = o.order_type === "Delivery" && !!o.delivery_boy_id && ["Ready", "Out for Delivery"].includes(o.status);
+  const next = riderHandles ? null : nextStatus(o);
   const needsPay = canPay && o.payment_method === "UPI" && o.payment_status === "Pending Verification";
   const run = async (fn) => { setBusy(true); try { await fn(); await onChanged(); } catch (e) { alert(friendlyError(e)); } setBusy(false); };
   const items = Array.isArray(o.items) ? o.items : [];
@@ -257,6 +260,7 @@ function OrderCard({ o, canPay, onChanged }) {
       <div style={{ fontSize: 11, color: MUTED, marginBottom: 8 }}>Payment: {o.payment_status}</div>
       {o.customer_phone && <a href={`tel:${o.customer_phone}`} style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 12.5, fontWeight: 700, color: G, textDecoration: "none", marginBottom: 8 }}><Phone size={14} /> {o.customer_phone}</a>}
       {needsPay && <button disabled={busy} onClick={() => run(() => confirmOrderPaymentRpc(o.id))} style={{ ...btn(false), marginBottom: 8, borderColor: GOLD, color: "#7A5400", background: "#FFF4DB" }}>UPI Payment Aa Gaya — Confirm Karein</button>}
+      {riderHandles && <div style={{ background: "#F3F7F4", border: "1px solid #D5E5DA", color: G, fontSize: 12, fontWeight: 700, borderRadius: 9, padding: "10px 8px", textAlign: "center" }}>🏍️ Delivery boy updates this from the Delivery tab</div>}
       {next && <button disabled={busy} onClick={() => run(() => setOrderStatusRpc(o.id, next))} style={btn(true, busy)}>{busy ? "Ruko..." : NEXT_LABEL[next]}</button>}
     </div>
   );
