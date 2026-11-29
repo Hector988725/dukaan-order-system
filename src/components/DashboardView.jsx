@@ -392,6 +392,11 @@ function OrderCard({ order, store, deliveryBoys, centralAllowed, centralRow, onA
   // ka option dikhta hai (Pickup orders ko delivery boy ki zaroorat nahi).
   const showAssignDeliveryBoy = !isPickup && !isAppointment && !isDineIn && ["Accepted", "Preparing", "Ready"].includes(order.status);
   const assignedBoy = order.delivery_boy_id ? (deliveryBoys || []).find((b) => b.id === order.delivery_boy_id) : null;
+  // Delivery boy / central rider assign hai: status woh khud badlata hai (Out for Delivery, Delivered).
+  // Dukaandar ka button yahan chhupa dete hain, taaki galti se customer ko "nikal gaya/pahunch gaya" na dikhe.
+  const activeCentral = centralRow && !["REASSIGNED", "REQUESTED", "CANCELLED"].includes(centralRow.status);
+  const riderHandles = !noDeliveryNeeded(order) && ["Ready", "Out for Delivery"].includes(order.status) && !!(assignedBoy || activeCentral);
+  const riderName = assignedBoy ? assignedBoy.name : (centralRow && centralRow.rider_name) || "The rider";
 
   const handleDelete = () => {
     if (!confirm(`Order ${order.order_number} (${order.customer_name}) delete karein? Yeh wapas nahi hoga.`)) return;
@@ -539,12 +544,24 @@ function OrderCard({ order, store, deliveryBoys, centralAllowed, centralRow, onA
           <button onClick={onPaymentConfirm} className="ddemo-btn" style={{ flex: 1.5, background: "#9A6B00", color: "white", border: "none", fontSize: "12.5px", fontWeight: 700, borderRadius: "9px", padding: "10px 0", cursor: "pointer" }}>
             Payment Confirm Karein
           </button>
+        ) : riderHandles ? (
+          <div style={{ flex: 1.5, background: "#F3F7F4", border: "1px solid #D5E5DA", color: "#1B4332", fontSize: "12px", fontWeight: 700, borderRadius: "9px", padding: "10px 8px", textAlign: "center", lineHeight: 1.35 }}>
+            🏍️ {riderName} will update the status
+          </div>
         ) : nextLabel ? (
           <button onClick={onAdvance} className="ddemo-btn" style={{ flex: 1.5, background: "#1B4332", color: "white", border: "none", fontSize: "12.5px", fontWeight: 700, borderRadius: "9px", padding: "10px 0", cursor: "pointer" }}>
             {nextLabel}
           </button>
         ) : null}
       </div>
+      {riderHandles && (
+        <button
+          onClick={() => { if (confirm(order.status === "Ready" ? "Mark as Out for Delivery yourself? Do this only if the rider is not using the app." : "Mark as delivered yourself? Do this only if the rider forgot to update.")) onAdvance(); }}
+          style={{ width: "100%", marginTop: "6px", background: "transparent", color: "#8B8576", border: "none", fontSize: "11.5px", textDecoration: "underline", cursor: "pointer", padding: "4px 0" }}
+        >
+          {order.status === "Ready" ? "Rider not on the app? Mark Out for Delivery manually" : "Rider forgot? Mark delivered manually"}
+        </button>
+      )}
       {["New", "Accepted", "Preparing", "Ready"].includes(order.status) && (
         <button
           onClick={() => {
