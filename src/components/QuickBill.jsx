@@ -108,10 +108,10 @@ export default function QuickBill({ store, products, onOrderPlaced }) {
     }
     setSubmitting(true);
     try {
-      const orderNumber = "ORD" + Math.floor(1000 + Math.random() * 9000);
+      const tempNumber = "ORD" + Math.floor(1000 + Math.random() * 9000);   // server isse dukaan ka apna number (OD-0042) bana deta hai
       const payload = {
         store_id: store.id,
-        order_number: orderNumber,
+        order_number: tempNumber,
         customer_name: customerName.trim() || "Walk-in Customer",
         customer_phone: customerPhone.trim() || "",
         address: "",
@@ -125,7 +125,8 @@ export default function QuickBill({ store, products, onOrderPlaced }) {
         items: cartItems.map((it) => ({ variant_id: it.id, name: it.productName, variant: it.label, qty: it.qty, unit: it.unit, price: it.price })),
         total: cartTotal,
       };
-      await createOrder(payload);
+      const saved = await createOrder(payload);
+      const orderNumber = (saved && saved.order_number) || tempNumber;
 
       if (remaining > 0) {
         const phone = customerPhone.trim();
@@ -153,10 +154,10 @@ export default function QuickBill({ store, products, onOrderPlaced }) {
     if (!table) { setError("Table number likhna zaroori hai."); return; }
     setSubmitting(true);
     try {
-      const orderNumber = "ORD" + Math.floor(1000 + Math.random() * 9000);
-      await createOrder({
+      const tempNumber = "ORD" + Math.floor(1000 + Math.random() * 9000);
+      const saved = await createOrder({
         store_id: store.id,
-        order_number: orderNumber,
+        order_number: tempNumber,
         customer_name: customerName.trim() || `Table ${table}`,
         customer_phone: customerPhone.trim() || "",
         address: "",
@@ -170,7 +171,7 @@ export default function QuickBill({ store, products, onOrderPlaced }) {
         items: cartItems.map((it) => ({ variant_id: it.id, name: it.productName, variant: it.label, qty: it.qty, unit: it.unit, price: it.price })),
         total: cartTotal,
       });
-      setLastOrder({ orderNumber, items: cartItems, total: cartTotal, table });
+      setLastOrder({ orderNumber: (saved && saved.order_number) || tempNumber, items: cartItems, total: cartTotal, table });
       setStage("kitchenSent");
       onOrderPlaced?.();
     } catch (e) {

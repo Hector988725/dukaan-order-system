@@ -114,11 +114,11 @@ export function OrderTrackingModal({ store, onClose, initialOrderNumber }) {
                 </div>
               </div>
             )}
-            <div style={{ fontSize: "12px", color: "#8B8576", marginBottom: "10px" }}>{t("Or enter your Order Number (e.g. ORD1234) — you got this when you placed the order.")}</div>
+            <div style={{ fontSize: "12px", color: "#8B8576", marginBottom: "10px" }}>{t("Or enter your Order Number (e.g. OD-0042) — you got this when you placed the order.")}</div>
             <input
               value={orderNumber}
               onChange={(e) => setOrderNumber(e.target.value.toUpperCase())}
-              placeholder={t("e.g. ORD1234")}
+              placeholder={t("e.g. OD-0042")}
               style={{ width: "100%", border: "1px solid #E3DECF", borderRadius: "8px", padding: "10px 12px", fontSize: "14px", outline: "none", marginBottom: "8px", fontFamily: "inherit" }}
               autoFocus
             />
@@ -138,8 +138,13 @@ export function OrderTrackingModal({ store, onClose, initialOrderNumber }) {
           <>
             <div style={{ fontSize: "12px", color: "#8B8576", marginBottom: "16px" }}>{t("Order")} <b>{order.order_number}</b> · ₹{order.total}</div>
 
+            {order.status === "Cancelled" && (
+              <div style={{ background: "#FDECEA", color: "#B3261E", borderRadius: "10px", padding: "12px 14px", fontSize: "13px", fontWeight: 700, marginBottom: "16px" }}>
+                ❌ {t("This order was cancelled by the shop. Please contact the shop if you have paid.")}
+              </div>
+            )}
             {/* Visual stepper */}
-            <div style={{ marginBottom: "18px" }}>
+            <div style={{ marginBottom: "18px", display: order.status === "Cancelled" ? "none" : "block" }}>
               {steps.map((s, i) => {
                 const done = i <= currentIdx;
                 const isLast = i === steps.length - 1;

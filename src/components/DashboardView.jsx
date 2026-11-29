@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { TrendingUp, Bell, Package, Receipt, MessageCircle, AlertCircle, Minus, Plus, BookText, X, Trash2 } from "lucide-react";
-import { updateOrderStatus, updatePaymentStatus, adjustVariantStock, assignDeliveryBoy, fetchTodaysKhataCollection, deleteOrder,
+import { updateOrderStatus, updatePaymentStatus, adjustVariantStock, assignDeliveryBoy, cancelOrder, fetchTodaysKhataCollection, deleteOrder,
   fetchCentralDeliveryAllowed, requestCentralDelivery, cancelCentralDelivery, fetchStoreCentralDeliveries } from "../lib/api";
 
 import { friendlyError } from "../lib/errors";
@@ -17,6 +17,7 @@ const statusMeta = {
   Ready: { label: "Ready", color: "#1B4332", bg: "#E7F0EA" },
   "Out for Delivery": { label: "Out for Delivery", color: "#1B4332", bg: "#E7F0EA" },
   Delivered: { label: "Delivered", color: "#1B4332", bg: "#E7F0EA" },
+  Cancelled: { label: "Cancelled", color: "#B3261E", bg: "#FDECEA" },
 };
 
 // Dashboard "Control Center" pipeline strip ke liye stage order —
@@ -153,6 +154,16 @@ export default function DashboardView({ store, products, orders, deliveryBoys, h
     }
   };
 
+  // Cancel: stock wapas aata hai, customer ko "Order cancelled" notification jaati hai
+  const handleCancelOrder = async (order) => {
+    try {
+      await cancelOrder(order.id);
+      onRefresh();
+    } catch (e) {
+      alert("Could not cancel the order: " + friendlyError(e));
+    }
+  };
+
   const handleDeleteOrder = async (order) => {
     try {
       await deleteOrder(order.id);
@@ -267,6 +278,7 @@ export default function DashboardView({ store, products, orders, deliveryBoys, h
                 onPaymentConfirm={() => handlePaymentConfirm(o)}
                 onAssignDeliveryBoy={(id) => handleAssignDeliveryBoy(o, id)}
                 onDelete={() => handleDeleteOrder(o)}
+                onCancel={() => handleCancelOrder(o)}
               />
             ))}
             {/* Purane orders history mahino/saalon lambi ho sakti hai — sab
@@ -337,7 +349,7 @@ function StatCard({ icon, label, value, highlight }) {
   );
 }
 
-function OrderCard({ order, store, deliveryBoys, centralAllowed, centralRow, onAdvance, onPaymentConfirm, onAssignDeliveryBoy, onDelete }) {
+function OrderCard({ order, store, deliveryBoys, centralAllowed, centralRow, onAdvance, onPaymentConfirm, onAssignDeliveryBoy, onDelete, onCancel }) {
   const meta = statusMeta[order.status] || statusMeta.New;
   const payMeta = paymentStatusMeta[order.payment_status] || paymentStatusMeta["Cash on Delivery"];
   const needsPaymentVerification = order.payment_method === "UPI" && order.payment_status === "Pending Verification";
@@ -517,6 +529,18 @@ function OrderCard({ order, store, deliveryBoys, centralAllowed, centralRow, onA
           </button>
         ) : null}
       </div>
+      {["New", "Accepted", "Preparing", "Ready"].includes(order.status) && (
+        <button
+          onClick={() => {
+            const paid = order.payment_status === "Payment Confirmed";
+            const msg = `Cancel order ${order.order_number}? Stock will be added back and the customer will be told.` + (paid ? "\n\nThe customer already paid online — you must refund them yourself." : "");
+            if (confirm(msg)) onCancel();
+          }}
+          style={{ width: "100%", marginTop: "8px", background: "white", color: "#B3261E", border: "1px solid #E5B5B0", fontSize: "12px", fontWeight: 700, borderRadius: "9px", padding: "8px 0", cursor: "pointer" }}
+        >
+          Cancel order
+        </button>
+      )}
       {needsTablePayment && (
         <button onClick={onPaymentConfirm} className="ddemo-btn" style={{ width: "100%", marginTop: "8px", background: "#9A6B00", color: "white", border: "none", fontSize: "12.5px", fontWeight: 700, borderRadius: "9px", padding: "10px 0", cursor: "pointer" }}>
           💵 Payment mil gaya (₹{order.total})

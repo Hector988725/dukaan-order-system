@@ -528,6 +528,12 @@ export async function createOrder(orderPayload) {
   return Array.isArray(data) ? data[0] : data;
 }
 
+// Order cancel — stock wapas aata hai (server par). Sirf dukaan ka owner kar sakta hai.
+export async function cancelOrder(orderId, reason = null) {
+  const { error } = await supabase.rpc("cancel_order", { p_order_id: orderId, p_reason: reason });
+  if (error) throw error;
+}
+
 export async function updateOrderStatus(orderId, status) {
   const { error } = await supabase
     .from("orders")
