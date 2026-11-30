@@ -32,3 +32,35 @@ export function qrImageUrl(data, size = 400) {
 export function productShareText(shopName, product, url) {
   return `${product.emoji || "🛍️"} *${product.name}* — ${shopName}\nYahan dekhein aur order karein 👇\n${url}`;
 }
+
+// ============================================================
+// Delivered order ka "Thank you" WhatsApp message (dukaandar -> customer).
+// Items mein `mrp` ho (naye orders) to "You saved ₹X (Y%)" bhi dikhta hai.
+// ============================================================
+export function orderSavings(items) {
+  let mrpTotal = 0, paidTotal = 0;
+  for (const it of items || []) {
+    const mrp = Number(it.mrp), price = Number(it.price), qty = Number(it.qty) || 0;
+    if (mrp > price && price > 0 && qty > 0) { mrpTotal += mrp * qty; paidTotal += price * qty; }
+  }
+  const saved = Math.round((mrpTotal - paidTotal) * 100) / 100;
+  if (saved <= 0) return null;
+  return { saved, percent: Math.round((saved / mrpTotal) * 100) };
+}
+
+export function thankYouText({ storeName, order, shopUrl, delivered = true }) {
+  const items = order.items || [];
+  const lines = [
+    delivered ? `🙏 Thank you for shopping with ${storeName}!` : `🧾 ${storeName}`,
+    `Order ${order.order_number}`,
+    ``,
+    ...items.map((it) => `• ${it.qty}${it.unit || ""} × ${it.name}${it.variant ? " (" + it.variant + ")" : ""}`),
+    ``,
+    `Total: ₹${order.total}`,
+  ];
+  const s = orderSavings(items);
+  if (s) lines.push(`🎉 You saved ₹${s.saved} (${s.percent}% off MRP)`);
+  lines.push(``, `Thank you for using our service. We hope to see you again! 😊`);
+  if (shopUrl) lines.push(``, `📱 Order again anytime, or install our app:`, shopUrl);
+  return lines.join("\n");
+}

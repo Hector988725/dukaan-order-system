@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { TrendingUp, Bell, Package, Receipt, MessageCircle, AlertCircle, Minus, Plus, BookText, X, Trash2, Phone } from "lucide-react";
+import { shopLink, thankYouText } from "../lib/shareLinks";
 import SyncButton from "./SyncButton";
 import { updateOrderStatus, updatePaymentStatus, adjustVariantStock, assignDeliveryBoy, cancelOrder, fetchTodaysKhataCollection, deleteOrder,
   fetchCentralDeliveryAllowed, requestCentralDelivery, cancelCentralDelivery, fetchStoreCentralDeliveries } from "../lib/api";
@@ -376,18 +377,11 @@ function OrderCard({ order, store, deliveryBoys, centralAllowed, centralRow, onA
   const toggleChecklistItem = (idx) => setChecklist((c) => c.map((v, i) => (i === idx ? !v : v)));
   const checkedCount = checklist.filter(Boolean).length;
 
+  // Thank-you message: naam, total, bachat (agar MRP ho) aur dukaan/app ka link
+  const shopUrl = store.slug && typeof window !== "undefined" ? shopLink(window.location.origin, store.slug) : "";
+  const thanksText = encodeURIComponent(thankYouText({ storeName: store.name, order, shopUrl, delivered: order.status === "Delivered" }));
   const sendBillOnWhatsapp = () => {
-    const lines = [
-      `🧾 ${store.name}`,
-      `Order: ${order.order_number}`,
-      ``,
-      ...order.items.map((it, i) => `${checklist[i] ? "✅" : "▫️"} ${it.qty}${it.unit} × ${it.name}${it.variant ? " (" + it.variant + ")" : ""}`),
-      ``,
-      `Total: ₹${order.total}`,
-      order.status === "Delivered" ? `Deliver ho gaya hai — Dhanyawad! 🙏` : `Dhanyawad! 🙏`,
-    ];
-    const text = encodeURIComponent(lines.join("\n"));
-    window.open(`https://wa.me/91${order.customer_phone}?text=${text}`, "_blank");
+    window.open(`https://wa.me/91${order.customer_phone}?text=${thanksText}`, "_blank");
   };
 
   // Delivery order jab "Ready" ho jaaye, tabhi delivery boy assign karne
@@ -538,7 +532,7 @@ function OrderCard({ order, store, deliveryBoys, centralAllowed, centralRow, onA
 
       <div style={{ display: "flex", gap: "8px" }}>
         {order.customer_phone ? (
-          <a href={`https://wa.me/91${order.customer_phone}`} target="_blank" rel="noreferrer" className="ddemo-btn" style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: "6px", border: "1.5px solid #25D366", color: "#178C42", textDecoration: "none", fontSize: "12.5px", fontWeight: 700, borderRadius: "9px", padding: "10px 0" }}>
+          <a href={order.status === "Delivered" ? `https://wa.me/91${order.customer_phone}?text=${thanksText}` : `https://wa.me/91${order.customer_phone}`} target="_blank" rel="noreferrer" className="ddemo-btn" style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: "6px", border: "1.5px solid #25D366", color: "#178C42", textDecoration: "none", fontSize: "12.5px", fontWeight: 700, borderRadius: "9px", padding: "10px 0" }}>
           <MessageCircle size={15} /> WhatsApp
         </a>
         ) : <div style={{ flex: 1 }} />}
