@@ -30,11 +30,12 @@ export function qrImageUrl(data, size = 400) {
 }
 
 export function productShareText(shopName, product, url) {
-  return `${product.emoji || "🛍️"} *${product.name}* — ${shopName}\nYahan dekhein aur order karein 👇\n${url}`;
+  return `■ *${product.name}* — ${shopName}\nYahan dekhein aur order karein ➡\n${url}`;
 }
 
 // ============================================================
 // Delivered order ka "Thank you" WhatsApp message (dukaandar -> customer).
+// Sirf BMP symbols (✅ ✨ ☺) — WhatsApp Web ke wa.me redirect mein astral jaise emoji ? ban jaate hain.
 // Items mein `mrp` ho (naye orders) to "You saved ₹X (Y%)" bhi dikhta hai.
 // ============================================================
 export function orderSavings(items) {
@@ -51,7 +52,7 @@ export function orderSavings(items) {
 export function thankYouText({ storeName, order, shopUrl, delivered = true }) {
   const items = order.items || [];
   const lines = [
-    delivered ? `🙏 Thank you for shopping with ${storeName}!` : `🧾 ${storeName}`,
+    delivered ? `✅ Thank you for shopping with ${storeName}!` : `■ ${storeName}`,
     `Order ${order.order_number}`,
     ``,
     ...items.map((it) => `• ${it.qty}${it.unit || ""} × ${it.name}${it.variant ? " (" + it.variant + ")" : ""}`),
@@ -59,8 +60,8 @@ export function thankYouText({ storeName, order, shopUrl, delivered = true }) {
     `Total: ₹${order.total}`,
   ];
   const s = orderSavings(items);
-  if (s) lines.push(`🎉 You saved ₹${s.saved} (${s.percent}% off MRP)`);
-  lines.push(``, `Thank you for using our service. We hope to see you again! 😊`);
-  if (shopUrl) lines.push(``, `📱 Order again anytime, or install our app:`, shopUrl);
+  if (s) lines.push(`✨ You saved ₹${s.saved} (${s.percent}% off MRP)`);
+  lines.push(``, `Thank you for using our service. We hope to see you again! ☺`);
+  if (shopUrl) lines.push(``, `➡ Order again anytime, or install our app:`, shopUrl);
   return lines.join("\n");
 }
