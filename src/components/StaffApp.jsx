@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
-import { Users, LogOut, Package, ShoppingBag, Phone, MapPin, Bike } from "lucide-react";
+import { Users, LogOut, Package, ShoppingBag, Phone, MapPin, Bike, Eye, EyeOff } from "lucide-react";
 import SyncButton from "./SyncButton";
 import { DeliveryHome } from "./DeliveryHome";
 import { friendlyError } from "../lib/errors";
@@ -57,6 +57,20 @@ function Blocked({ title, text }) {
   return <Centered><Logo /><div style={{ fontWeight: 700, marginTop: 14 }}>{title}</div><div style={{ fontSize: 12.5, color: MUTED, margin: "6px 0 16px" }}>{text}</div><div style={{ width: 200 }}><button onClick={() => signOut()} style={btn(false)}>Logout</button></div></Centered>;
 }
 
+// Password box + aankh (show/hide) — taaki staff dekh sake ki sahi likha hai
+function PwInput({ upper, ...props }) {
+  const [show, setShow] = useState(false);
+  return (
+    <div style={{ position: "relative" }}>
+      <input {...props} type={show ? "text" : "password"} style={{ ...input, paddingRight: 44, ...(upper && show ? { textTransform: "uppercase", letterSpacing: 1 } : {}) }} />
+      <button type="button" onClick={() => setShow((v) => !v)} aria-label={show ? "Hide password" : "Show password"}
+        style={{ position: "absolute", right: 6, top: "50%", transform: "translateY(-50%)", background: "none", border: "none", cursor: "pointer", color: MUTED, padding: 8, display: "flex" }}>
+        {show ? <EyeOff size={17} /> : <Eye size={17} />}
+      </button>
+    </div>
+  );
+}
+
 function LoginCard() {
   // Default: mobile + password (dukaandar ne diya). Email wala tareeka neeche se.
   const [method, setMethod] = useState("mobile"); // mobile | email
@@ -78,7 +92,7 @@ function LoginCard() {
       else { { const pe = passwordError(password, { email }); if (pe) { setMsg(pe); setBusy(false); return; } } const r = await signUp(email.trim(), password, "/staff"); if (!r.session) setSent(true); }
     } catch (e) {
       const m = String(e.message || "");
-      setMsg(isMobile && /invalid login/i.test(m) ? "Mobile number ya password galat hai. Dukaandar se poochein." : friendlyError(e));
+      setMsg(isMobile && /invalid login/i.test(m) ? "Mobile number ya password galat hai. Agar aapne Gmail/email se account banaya tha to \"Email se login karna hai?\" dabayein. Ya dukaandar se \"Mobile Login\" banwayein." : friendlyError(e));
     }
     setBusy(false);
   };
@@ -112,12 +126,12 @@ function LoginCard() {
           {isMobile ? (
             <>
               <input style={input} type="tel" inputMode="numeric" placeholder="Mobile number (10 digit)" value={phone} onChange={(e) => setPhone(e.target.value.replace(/\D/g, "").slice(0, 10))} autoComplete="username" />
-              <input style={{ ...input, textTransform: "uppercase", letterSpacing: 1 }} type="text" autoCapitalize="characters" autoCorrect="off" spellCheck={false} placeholder="Password (jaise K7M2-9QXP)" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" />
+              <PwInput upper autoCapitalize="characters" autoCorrect="off" spellCheck={false} placeholder="Password (jaise K7M2-9QXP)" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" />
             </>
           ) : (
             <>
               <input style={input} type="email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
-              <input style={input} type="password" placeholder={mode === "signup" ? "Create a strong password" : "Password"} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={mode === "login" ? "current-password" : "new-password"} />
+              <PwInput placeholder={mode === "signup" ? "Create a strong password" : "Password"} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={mode === "login" ? "current-password" : "new-password"} />
               {mode === "signup" && <PasswordMeter password={password} email={email} />}
             </>
           )}
