@@ -72,5 +72,23 @@ export async function enableCustomerPush({ storeId, orderNumber, phone }) {
   if (error) throw error;
 }
 
+// Customer: is dukaan ke offers / messages ke alerts (order ke bina)
+export async function enableStorePush(storeId) {
+  await ask();
+  const s = await getSubscription();
+  const { error } = await supabase.rpc("save_store_push", { p_store_id: storeId, p_endpoint: s.endpoint, p_p256dh: s.p256dh, p_auth: s.auth });
+  if (error) throw error;
+  try { localStorage.setItem(`store_push_${storeId}`, "1"); } catch { /* ignore */ }
+}
+export async function disableStorePush(storeId) {
+  try {
+    const reg = await navigator.serviceWorker.getRegistration();
+    const sub = reg && (await reg.pushManager.getSubscription());
+    if (sub) await supabase.rpc("remove_store_push", { p_store_id: storeId, p_endpoint: sub.endpoint });
+  } catch { /* ignore */ }
+  try { localStorage.removeItem(`store_push_${storeId}`); } catch { /* ignore */ }
+}
+export const storePushWasOn = (storeId) => { try { return localStorage.getItem(`store_push_${storeId}`) === "1"; } catch { return false; } };
+
 // Logout par: is device se push hatao (agla user apne naam se dobara on karega)
 export function pushOnLogout() { return disablePush(); }

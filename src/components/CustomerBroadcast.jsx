@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Users, Search, Send, Copy, Check, RefreshCw, MessageCircle } from "lucide-react";
-import { fetchOrders, fetchCombos, fetchStoreMessages, postStoreMessage, deleteStoreMessage } from "../lib/api";
+import { fetchOrders, fetchCombos, fetchStoreMessages, postStoreMessage, deleteStoreMessage, fetchStorePushCount } from "../lib/api";
 import MessageComposer from "./MessageComposer";
 import { buildCustomers, composeBroadcast } from "../lib/broadcast";
 import { shopLink } from "../lib/shareLinks";
@@ -30,6 +30,8 @@ export default function CustomerBroadcast({ store, products }) {
   const [note, setNote] = useState("");
   const [sent, setSent] = useState(() => loadSent(store.id));
   const [copied, setCopied] = useState(false);
+  const [pushCount, setPushCount] = useState(null);
+  useEffect(() => { fetchStorePushCount(store.id).then(setPushCount).catch(() => setPushCount(null)); }, [store.id]);
 
   const load = async () => {
     setErr("");
@@ -82,7 +84,7 @@ export default function CustomerBroadcast({ store, products }) {
       {/* Customers ke app ke "Messages" box mein post karein */}
       <MessageComposer
         heading="Message box (in your customers' app)"
-        hint="Yahan post kiya message har customer ko dukaan app ke 🔔 Messages mein dikhta hai. Sirf aap post/delete kar sakte ho."
+        hint={`Post karte hi message customers ke app ke Messages mein dikhta hai, aur jin customers ne notifications on kiye hain (${pushCount == null ? "?" : pushCount}) unke phone par notification bhi jaati hai. Sirf aap post/delete kar sakte ho.`}
         load={() => fetchStoreMessages(store.id)}
         post={(t, b) => postStoreMessage(store.id, t, b)}
         remove={deleteStoreMessage}

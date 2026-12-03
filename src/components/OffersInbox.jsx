@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Bell, X } from "lucide-react";
 import { offerEntries } from "../lib/broadcast";
 import { fetchStoreMessages } from "../lib/api";
+import { pushState, enableStorePush, disableStorePush, storePushWasOn } from "../lib/push";
 
 // ============================================================
 // Customer ke liye "Offers" inbox: dukaan ke chalu offers + combos ki list.
@@ -15,11 +16,21 @@ const loadSeen = (id) => { try { return new Set(JSON.parse(localStorage.getItem(
 export default function OffersInbox({ store, products, combos, onOpenCombo, onOpenProduct }) {
   const offers = useMemo(() => offerEntries(products, combos), [products, combos]);
   const [msgs, setMsgs] = useState([]);
+  const [alerts, setAlerts] = useState("na"); // off | on | busy | blocked | na
+  useEffect(() => {
+    pushState().then((s) => setAlerts(s === "unavailable" || s === "unsupported" || s === "needs-install" ? "na" : s === "denied" ? "blocked" : (s === "on" && storePushWasOn(store.id)) ? "on" : "off"));
+  }, [store.id]);
+  const toggleAlerts = async () => {
+    if (alerts === "busy") return;
+    const was = alerts; setAlerts("busy");
+    try { if (was === "on") { await disableStorePush(store.id); setAlerts("off"); } else { await enableStorePush(store.id); setAlerts("on"); } }
+    catch { setAlerts(was === "on" ? "on" : (typeof Notification !== "undefined" && Notification.permission === "denied" ? "blocked" : "off")); }
+  };
   useEffect(() => { fetchStoreMessages(store.id).then(setMsgs).catch(() => {}); }, [store.id]);
   const entries = useMemo(() => [...msgs.map((m) => ({ id: `m:${m.id}`, kind: "msg", title: m.title, detail: m.body, at: m.created_at })), ...offers], [msgs, offers]);
   const [open, setOpen] = useState(false);
   const [seen, setSeen] = useState(() => loadSeen(store.id));
-  if (!entries.length) return null;
+  if (!entries.length && alerts === "na") return null;
   const fresh = entries.filter((e) => !seen.has(e.id)).length;
 
   const show = () => {
@@ -34,7 +45,7 @@ export default function OffersInbox({ store, products, combos, onOpenCombo, onOp
     <>
       <button onClick={show} data-testid="offers-inbox-btn"
         style={{ display: "flex", alignItems: "center", gap: 8, width: "100%", border: "none", borderBottom: "1px solid #E3DECF", background: "#FFF8E6", padding: "9px 14px", cursor: "pointer", fontFamily: "inherit", fontSize: 12.5, fontWeight: 700, color: "#8A4B00", textAlign: "left" }}>
-        <Bell size={15} /> <span style={{ flex: 1 }}>Messages &amp; offers ({entries.length})</span>
+        <Bell size={15} /> <span style={{ flex: 1 }}>{entries.length ? `Messages & offers (${entries.length})` : "Get offer notifications"}</span>
         {fresh > 0 && <span style={{ background: "#B3261E", color: "white", borderRadius: 999, fontSize: 11, padding: "2px 8px" }}>{fresh} new</span>}
       </button>
       {open && (
@@ -44,6 +55,13 @@ export default function OffersInbox({ store, products, combos, onOpenCombo, onOp
               <div style={{ fontWeight: 800, fontSize: 16, flex: 1 }}>Messages from {store.name}</div>
               <button onClick={() => setOpen(false)} aria-label="Close" style={{ border: "none", background: "none", cursor: "pointer" }}><X size={20} /></button>
             </div>
+            {alerts !== "na" && (
+              <div style={{ display: "flex", alignItems: "center", gap: 8, background: "#F1F8E9", border: "1px solid #DCE8C8", borderRadius: 12, padding: 10, marginBottom: 12 }}>
+                <div style={{ flex: 1, fontSize: 12.5 }}>{alerts === "blocked" ? "Notifications are blocked in your browser settings." : alerts === "on" ? "You will get notified about new offers." : "Get notified when this shop posts a new offer."}</div>
+                {alerts !== "blocked" && <button onClick={toggleAlerts} disabled={alerts === "busy"} style={{ border: "none", background: "#1B4332", color: "white", borderRadius: 8, padding: "8px 12px", fontSize: 12, fontWeight: 700, cursor: "pointer", fontFamily: "inherit" }}>{alerts === "busy" ? "..." : alerts === "on" ? "Turn off" : "Turn on"}</button>}
+              </div>
+            )}
+            {!entries.length && <div style={{ fontSize: 13, color: "#8B8576", marginBottom: 8 }}>No offers right now.</div>}
             {entries.map((e) => (
               e.kind === "msg" ? (
               <div key={e.id} style={{ border: "1px solid #E3DECF", borderRadius: 12, padding: 12, marginBottom: 10 }}>

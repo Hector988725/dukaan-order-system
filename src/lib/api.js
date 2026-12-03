@@ -1414,6 +1414,11 @@ export async function postStoreMessage(storeId, title, body) {
   if (error) throw error;
   return data;
 }
+export async function fetchStorePushCount(storeId) {
+  const { data, error } = await supabase.rpc("get_store_push_count", { p_store_id: storeId });
+  if (error) throw error;
+  return data || 0;
+}
 export async function deleteStoreMessage(id) {
   const { error } = await supabase.from("store_messages").delete().eq("id", id);
   if (error) throw error;
