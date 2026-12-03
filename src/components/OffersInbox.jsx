@@ -50,9 +50,8 @@ export default function OffersInbox({ store, products, combos, onOpenCombo, onOp
       const denied = typeof Notification !== "undefined" && Notification.permission === "denied";
       setAlerts(was === "on" ? "on" : denied ? "blocked" : "off");
       const msg = String((e && (e.message || e.code)) || "unknown error");
-      if (denied) { /* "blocked" notice dikh jayega */ }
-      else if (/denied/i.test(msg)) setAlertErr("Permission was not given. Tap Turn on again and choose Allow. If no popup appears, tap the lock icon next to the web address > Permissions > Notifications > Allow.");
-      else setAlertErr(`Could not turn on: ${msg.slice(0, 120)}`);
+      const perm = typeof Notification !== "undefined" ? Notification.permission : "n/a";
+      if (!denied) setAlertErr(`Could not turn on. Permission: ${perm}. Error: ${msg.slice(0, 160)}`);
     }
   };
 
