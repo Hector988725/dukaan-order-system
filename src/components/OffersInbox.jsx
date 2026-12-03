@@ -49,7 +49,10 @@ export default function OffersInbox({ store, products, combos, onOpenCombo, onOp
     } catch (e) {
       const denied = typeof Notification !== "undefined" && Notification.permission === "denied";
       setAlerts(was === "on" ? "on" : denied ? "blocked" : "off");
-      if (!denied) setAlertErr(`Could not turn on: ${String((e && (e.message || e.code)) || "unknown error").slice(0, 120)}`);
+      const msg = String((e && (e.message || e.code)) || "unknown error");
+      if (denied) { /* "blocked" notice dikh jayega */ }
+      else if (/denied/i.test(msg)) setAlertErr("Permission was not given. Tap Turn on again and choose Allow. If no popup appears, tap the lock icon next to the web address > Permissions > Notifications > Allow.");
+      else setAlertErr(`Could not turn on: ${msg.slice(0, 120)}`);
     }
   };
 
@@ -104,7 +107,7 @@ export default function OffersInbox({ store, products, combos, onOpenCombo, onOp
           <div style={{ flex: 1, overflowY: "auto", padding: "10px 10px 16px", display: "flex", flexDirection: "column" }}>
             {alerts !== "na" && (
               <div style={{ alignSelf: "center", background: "#FFF3C4", borderRadius: 10, padding: "8px 12px", fontSize: 12, textAlign: "center", marginBottom: 10, maxWidth: "92%", color: "#4A3B00" }}>
-                {alerts === "blocked" ? "Notifications are blocked. Enable them in your browser settings to get offers."
+                {alerts === "blocked" ? "Notifications are blocked. Tap the lock icon next to the web address > Permissions > Notifications > Allow, then reload this page."
                   : alerts === "on" ? "Notifications are ON. You will be alerted about new offers."
                   : "Get a notification when this shop posts a new offer."}
                 {alerts !== "blocked" && (
