@@ -28,10 +28,16 @@ const json = (body: unknown, status = 200) =>
 
 const DOMAIN = "staff.dukaan.local";
 const ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+// Supabase password policy: chhota + bada akshar + number + symbol zaroori.
+// Staff ko sirf 8 akshar ka CODE dikhta hai; asli password = AUTH_PREFIX + CODE
+// (staff app login ke waqt yehi prefix khud jodta hai). CODE mein >=1 number rehta hai.
+const AUTH_PREFIX = "Dk@";
 function makePassword(): string {
-  const bytes = new Uint8Array(8);
+  const bytes = new Uint8Array(9);
   crypto.getRandomValues(bytes);
-  return Array.from(bytes, (b) => ALPHABET[b % ALPHABET.length]).join("");
+  const chars = Array.from(bytes.slice(0, 8), (b) => ALPHABET[b % ALPHABET.length]);
+  if (!chars.some((c) => c >= "2" && c <= "9")) chars[bytes[8] % 8] = String(2 + (bytes[8] % 8));
+  return chars.join("");
 }
 const emailFor = (phone: string) => `s${phone}@${DOMAIN}`;
 
@@ -70,11 +76,14 @@ Deno.serve(async (req) => {
       const password = makePassword();
       const email = emailFor(phone);
       const { data: created, error: createErr } = await admin.auth.admin.createUser({
-        email, password, email_confirm: true, user_metadata: { staff_login: true },
+        email, password: AUTH_PREFIX + password, email_confirm: true, user_metadata: { staff_login: true },
       });
       if (createErr || !created?.user) {
         const taken = /already|registered|exists/i.test(createErr?.message || "");
-        return json({ error: taken ? "Is mobile number se pehle se ek staff login bana hua hai (shayad kisi aur dukaan me)." : "Login nahi ban paaya. Dobara try karein." }, taken ? 409 : 500);
+        console.error("staff-login createUser failed:", createErr?.code, createErr?.message);
+        // detail: asli wajah dikhao (jaise weak_password / email_address_invalid) taaki fix ho sake
+        const why = [createErr?.code, createErr?.message].filter(Boolean).join(": ").slice(0, 160);
+        return json({ error: taken ? "Is mobile number se pehle se ek staff login bana hua hai (shayad kisi aur dukaan me)." : `Login nahi ban paaya. Wajah: ${why || "unknown"}` }, taken ? 409 : 500);
       }
 
       const { error: linkErr } = await admin
@@ -95,7 +104,7 @@ Deno.serve(async (req) => {
       return json({ error: "Is staff ne apne email se account banaya hai — uska password yahan se nahi badla ja sakta. 'Login Reset' se naya login banayein." }, 400);
     }
     const password = makePassword();
-    const { error: updErr } = await admin.auth.admin.updateUserById(staff.user_id, { password });
+    const { error: updErr } = await admin.auth.admin.updateUserById(staff.user_id, { password: AUTH_PREFIX + password });
     if (updErr) return json({ error: "Password nahi badal paaya. Dobara try karein." }, 500);
     return json({ ok: true, phone: email.slice(1, 11), password });
   } catch (_e) {

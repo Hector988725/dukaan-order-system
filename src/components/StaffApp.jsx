@@ -87,7 +87,7 @@ function LoginCard() {
     try {
       if (isMobile) {
         // dukaandar ka diya password hamesha bade akshar + bina dash ke hota hai
-        await signIn(staffEmailFromPhone(phone), password.replace(/[\s-]/g, "").toUpperCase());
+        await signIn(staffEmailFromPhone(phone), "Dk@" + password.replace(/[\s-]/g, "").toUpperCase()); // "Dk@" = Supabase password policy ke liye (staff-login function ke saath same)
       } else if (mode === "login") await signIn(email.trim(), password);
       else { { const pe = passwordError(password, { email }); if (pe) { setMsg(pe); setBusy(false); return; } } const r = await signUp(email.trim(), password, "/staff"); if (!r.session) setSent(true); }
     } catch (e) {
