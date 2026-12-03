@@ -10,6 +10,7 @@ import {
   fetchCatalogProducts, fetchCatalogLinkStatus, updateProductAvailability,
 } from "../lib/api";
 import { slugify } from "./AuthGate";
+import CustomerBroadcast from "./CustomerBroadcast";
 import { buildQuickVariant } from "../lib/productForm";
 import DeliveryBoyManager from "./DeliveryBoyManager";
 import ShopStaffManager from "./ShopStaffManager";
@@ -55,6 +56,7 @@ function AdminContent({ store, products, user, onRefresh, initialTab }) {
   const tabs = [
     { id: "products", label: "Products", icon: <Package size={14} /> },
     { id: "combos", label: "Combos", icon: <Gift size={14} /> },
+    { id: "customers", label: "Customers", icon: <Users size={14} /> },
     ...(isBookingCategory(store.business_type) ? [] : [{ id: "delivery", label: "Delivery", icon: <Bike size={14} /> }]),
     ...(store.business_type === "restaurant" ? [{ id: "tableqr", label: "Table QR", icon: <Package size={14} /> }] : []),
     { id: "staff", label: "Staff", icon: <Users size={14} /> },
@@ -86,6 +88,7 @@ function AdminContent({ store, products, user, onRefresh, initialTab }) {
 
       {tab === "products" && <ProductManager store={store} products={products} onRefresh={onRefresh} />}
       {tab === "combos" && <ComboManager store={store} products={products} />}
+      {tab === "customers" && <CustomerBroadcast store={store} products={products} />}
       {tab === "delivery" && <DeliveryBoyManager store={store} onAddBoy={() => { setStaffPreset("delivery"); setTab("staff"); }} />}
       {tab === "staff" && <ShopStaffManager store={store} preset={staffPreset} onPresetDone={() => setStaffPreset(null)} />}
       {tab === "tableqr" && <TableQR store={store} />}

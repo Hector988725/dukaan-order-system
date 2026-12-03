@@ -380,6 +380,9 @@ function OrderCard({ order, store, deliveryBoys, centralAllowed, centralRow, onA
   // Thank-you message: naam, total, bachat (agar MRP ho) aur dukaan/app ka link
   const shopUrl = store.slug && typeof window !== "undefined" ? shopLink(window.location.origin, store.slug) : "";
   const thanksText = encodeURIComponent(thankYouText({ storeName: store.name, order, shopUrl, delivered: order.status === "Delivered" }));
+  // Plain WhatsApp button: har status par naam + order ke saath likha hua message
+  const statusLine = { New: "has been received", Accepted: "has been accepted", Preparing: "is being prepared", Ready: "is ready", "Out for Delivery": "is out for delivery", Cancelled: "has been cancelled" }[order.status] || "update";
+  const chatText = encodeURIComponent(order.status === "Delivered" ? thankYouText({ storeName: store.name, order, shopUrl, delivered: true }) : `${String(order.customer_name || "").trim().split(/\s+/)[0] ? "Hello " + String(order.customer_name).trim().split(/\s+/)[0] + "," : "Hello,"}\nYour order ${order.order_number} ${statusLine}.\n- ${store.name}`);
   const sendBillOnWhatsapp = () => {
     window.open(`https://wa.me/91${order.customer_phone}?text=${thanksText}`, "_blank");
   };
@@ -532,7 +535,7 @@ function OrderCard({ order, store, deliveryBoys, centralAllowed, centralRow, onA
 
       <div style={{ display: "flex", gap: "8px" }}>
         {order.customer_phone ? (
-          <a href={order.status === "Delivered" ? `https://wa.me/91${order.customer_phone}?text=${thanksText}` : `https://wa.me/91${order.customer_phone}`} target="_blank" rel="noreferrer" className="ddemo-btn" style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: "6px", border: "1.5px solid #25D366", color: "#178C42", textDecoration: "none", fontSize: "12.5px", fontWeight: 700, borderRadius: "9px", padding: "10px 0" }}>
+          <a href={`https://wa.me/91${order.customer_phone}?text=${chatText}`} target="_blank" rel="noreferrer" className="ddemo-btn" style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: "6px", border: "1.5px solid #25D366", color: "#178C42", textDecoration: "none", fontSize: "12.5px", fontWeight: 700, borderRadius: "9px", padding: "10px 0" }}>
           <MessageCircle size={15} /> WhatsApp
         </a>
         ) : <div style={{ flex: 1 }} />}
