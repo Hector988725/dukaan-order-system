@@ -1,6 +1,7 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Bell, X } from "lucide-react";
 import { offerEntries } from "../lib/broadcast";
+import { fetchStoreMessages } from "../lib/api";
 
 // ============================================================
 // Customer ke liye "Offers" inbox: dukaan ke chalu offers + combos ki list.
@@ -12,7 +13,10 @@ const key = (id) => `offers_seen_${id}`;
 const loadSeen = (id) => { try { return new Set(JSON.parse(localStorage.getItem(key(id)) || "[]")); } catch { return new Set(); } };
 
 export default function OffersInbox({ store, products, combos, onOpenCombo, onOpenProduct }) {
-  const entries = useMemo(() => offerEntries(products, combos), [products, combos]);
+  const offers = useMemo(() => offerEntries(products, combos), [products, combos]);
+  const [msgs, setMsgs] = useState([]);
+  useEffect(() => { fetchStoreMessages(store.id).then(setMsgs).catch(() => {}); }, [store.id]);
+  const entries = useMemo(() => [...msgs.map((m) => ({ id: `m:${m.id}`, kind: "msg", title: m.title, detail: m.body, at: m.created_at })), ...offers], [msgs, offers]);
   const [open, setOpen] = useState(false);
   const [seen, setSeen] = useState(() => loadSeen(store.id));
   if (!entries.length) return null;
@@ -30,17 +34,28 @@ export default function OffersInbox({ store, products, combos, onOpenCombo, onOp
     <>
       <button onClick={show} data-testid="offers-inbox-btn"
         style={{ display: "flex", alignItems: "center", gap: 8, width: "100%", border: "none", borderBottom: "1px solid #E3DECF", background: "#FFF8E6", padding: "9px 14px", cursor: "pointer", fontFamily: "inherit", fontSize: 12.5, fontWeight: 700, color: "#8A4B00", textAlign: "left" }}>
-        <Bell size={15} /> <span style={{ flex: 1 }}>Offers &amp; deals for you ({entries.length})</span>
+        <Bell size={15} /> <span style={{ flex: 1 }}>Messages &amp; offers ({entries.length})</span>
         {fresh > 0 && <span style={{ background: "#B3261E", color: "white", borderRadius: 999, fontSize: 11, padding: "2px 8px" }}>{fresh} new</span>}
       </button>
       {open && (
         <div onClick={() => setOpen(false)} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.45)", zIndex: 1000, display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
           <div onClick={(e) => e.stopPropagation()} style={{ background: "white", width: "100%", maxWidth: 520, maxHeight: "82vh", overflow: "auto", borderRadius: "16px 16px 0 0", padding: 16 }}>
             <div style={{ display: "flex", alignItems: "center", marginBottom: 12 }}>
-              <div style={{ fontWeight: 800, fontSize: 16, flex: 1 }}>Offers from {store.name}</div>
+              <div style={{ fontWeight: 800, fontSize: 16, flex: 1 }}>Messages from {store.name}</div>
               <button onClick={() => setOpen(false)} aria-label="Close" style={{ border: "none", background: "none", cursor: "pointer" }}><X size={20} /></button>
             </div>
             {entries.map((e) => (
+              e.kind === "msg" ? (
+              <div key={e.id} style={{ border: "1px solid #E3DECF", borderRadius: 12, padding: 12, marginBottom: 10 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                  <span style={{ fontSize: 10.5, fontWeight: 800, color: "white", background: "#1B4332", borderRadius: 6, padding: "2px 7px" }}>MESSAGE</span>
+                  {isNew(e) && <span style={{ fontSize: 10.5, fontWeight: 800, color: "#B3261E" }}>NEW</span>}
+                </div>
+                <div style={{ fontWeight: 700, fontSize: 14, marginTop: 6 }}>{e.title}</div>
+                <div style={{ fontSize: 13, whiteSpace: "pre-wrap", wordBreak: "break-word", marginTop: 3 }}>{e.detail}</div>
+                <div style={{ fontSize: 11, color: "#8B8576", marginTop: 4 }}>{new Date(e.at).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}</div>
+              </div>
+              ) : (
               <button key={e.id} onClick={() => { setOpen(false); e.kind === "combo" ? onOpenCombo && onOpenCombo(e.comboId) : onOpenProduct && onOpenProduct(e.productId); }}
                 style={{ display: "block", width: "100%", textAlign: "left", border: "1px solid #E3DECF", borderRadius: 12, padding: 12, marginBottom: 10, background: "white", cursor: "pointer", fontFamily: "inherit" }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
@@ -56,6 +71,7 @@ export default function OffersInbox({ store, products, combos, onOpenCombo, onOp
                 </div>
                 {e.ends && <div style={{ fontSize: 11.5, color: "#B3261E", marginTop: 4 }}>Ends {new Date(e.ends).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}</div>}
               </button>
+              )
             ))}
           </div>
         </div>

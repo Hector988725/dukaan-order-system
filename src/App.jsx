@@ -39,6 +39,7 @@ import AdsLanding from "./components/AdsLanding";
 import { friendlyError } from "./lib/errors";
 import { veriloButtonState } from "./lib/verilo";
 import OwnerToolsBar from "./components/OwnerToolsBar";
+import PlatformMessages from "./components/PlatformMessages";
 import VeriloManager from "./components/VeriloManager";
 import StoreGate from "./components/ClosedShopScreen";
 export default function App() {
@@ -797,6 +798,8 @@ function OwnerArea() {
           </div>
         );
       })()}
+
+      {view === "dashboard" && <PlatformMessages />}
 
       {view === "dashboard" && <OwnerToolsBar store={store} onGoStaff={() => { setAdminTab("staff"); setView("admin"); }} />}
 

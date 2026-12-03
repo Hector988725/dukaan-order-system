@@ -12,6 +12,8 @@ import {
 import CatalogManager from "./CatalogManager";
 import CentralDeliveryPanel from "../components/CentralDeliveryPanel";
 import AssignShopsPanel from "./AssignShopsPanel";
+import MessageComposer from "../components/MessageComposer";
+import { fetchPlatformMessages, postPlatformMessage, deletePlatformMessage } from "../lib/api";
 
 import { friendlyError } from "../lib/errors";
 // ============================================================
@@ -131,6 +133,7 @@ function SuperAdminDashboard({ user }) {
           { id: "distributors", label: "Distributors", icon: <Users size={14} /> },
           { id: "delivery", label: "Delivery", icon: <Bike size={14} /> },
           { id: "assign", label: "Assign Shops", icon: <Users size={14} /> },
+          { id: "messages", label: "Messages", icon: <Mail size={14} /> },
           { id: "catalog", label: "Categories & Catalog", icon: <Package size={14} /> },
         ].map((t) => (
           <button key={t.id} onClick={() => setTab(t.id)} style={{
@@ -151,6 +154,7 @@ function SuperAdminDashboard({ user }) {
         {tab === "distributors" && <DistributorsTab />}
         {tab === "delivery" && <CentralDeliveryPanel isAdmin />}
         {tab === "assign" && <AssignShopsPanel />}
+        {tab === "messages" && <MessageComposer heading="Message to all shop owners" hint="Ye message har dukaandar ke dashboard par 'Messages from Dukaan Order System' mein dikhta hai." load={fetchPlatformMessages} post={postPlatformMessage} remove={deletePlatformMessage} />}
         {tab === "catalog" && <CatalogManager />}
       </div>
     </div>

@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Users, Search, Send, Copy, Check, RefreshCw, MessageCircle } from "lucide-react";
-import { fetchOrders, fetchCombos } from "../lib/api";
+import { fetchOrders, fetchCombos, fetchStoreMessages, postStoreMessage, deleteStoreMessage } from "../lib/api";
+import MessageComposer from "./MessageComposer";
 import { buildCustomers, composeBroadcast } from "../lib/broadcast";
 import { shopLink } from "../lib/shareLinks";
 
@@ -77,6 +78,15 @@ export default function CustomerBroadcast({ store, products }) {
       <div style={{ fontSize: 12, color: MUTED, lineHeight: 1.5 }}>
         List apne aap banti hai — jo bhi order karta hai wo yahan jud jata hai.
       </div>
+
+      {/* Customers ke app ke "Messages" box mein post karein */}
+      <MessageComposer
+        heading="Message box (in your customers' app)"
+        hint="Yahan post kiya message har customer ko dukaan app ke 🔔 Messages mein dikhta hai. Sirf aap post/delete kar sakte ho."
+        load={() => fetchStoreMessages(store.id)}
+        post={(t, b) => postStoreMessage(store.id, t, b)}
+        remove={deleteStoreMessage}
+      />
 
       {/* Message */}
       <div style={card}>

@@ -1399,3 +1399,37 @@ export const markPartnerCodSettled = (assignmentId) => partnerRpc("partner_mark_
 // Sirf Super Admin
 export const fetchDeliveryPartnersAdmin = () => partnerRpc("admin_list_delivery_partners").then((d) => d || []);
 export const setDeliveryPartnerAdmin = (distributorId, enabled, parentId = null, marketName = null) => partnerRpc("admin_set_delivery_partner", { p_distributor_id: distributorId, p_enabled: enabled, p_parent: parentId || null, p_market_name: marketName || null });
+
+// ============================================================
+// MESSAGE BOX — migration_messages.sql
+// ============================================================
+export async function fetchStoreMessages(storeId) {
+  const { data, error } = await supabase.from("store_messages").select("id, title, body, created_at")
+    .eq("store_id", storeId).order("created_at", { ascending: false }).limit(30);
+  if (error) throw error;
+  return data || [];
+}
+export async function postStoreMessage(storeId, title, body) {
+  const { data, error } = await supabase.from("store_messages").insert({ store_id: storeId, title: title.trim(), body: body.trim() }).select().single();
+  if (error) throw error;
+  return data;
+}
+export async function deleteStoreMessage(id) {
+  const { error } = await supabase.from("store_messages").delete().eq("id", id);
+  if (error) throw error;
+}
+export async function fetchPlatformMessages() {
+  const { data, error } = await supabase.from("platform_messages").select("id, title, body, created_at")
+    .order("created_at", { ascending: false }).limit(30);
+  if (error) throw error;
+  return data || [];
+}
+export async function postPlatformMessage(title, body) {
+  const { data, error } = await supabase.from("platform_messages").insert({ title: title.trim(), body: body.trim() }).select().single();
+  if (error) throw error;
+  return data;
+}
+export async function deletePlatformMessage(id) {
+  const { error } = await supabase.from("platform_messages").delete().eq("id", id);
+  if (error) throw error;
+}
