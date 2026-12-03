@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Users, Search, Send, Copy, Check, RefreshCw, MessageCircle } from "lucide-react";
 import { fetchOrders, fetchCombos, fetchStoreMessages, postStoreMessage, deleteStoreMessage, fetchStorePushCount } from "../lib/api";
 import MessageComposer from "./MessageComposer";
+import SyncButton from "./SyncButton";
 import { buildCustomers, composeBroadcast } from "../lib/broadcast";
 import { shopLink } from "../lib/shareLinks";
 
@@ -75,7 +76,7 @@ export default function CustomerBroadcast({ store, products }) {
       <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
         <Users size={18} color={GREEN} />
         <div style={{ fontWeight: 800, fontSize: 16, flex: 1 }}>Customers {orders ? `(${customers.length})` : ""}</div>
-        <button onClick={load} style={{ ...pill(false), display: "flex", alignItems: "center", gap: 5 }}><RefreshCw size={13} /> Refresh</button>
+        <SyncButton onSync={load} label="Refresh" />
       </div>
       <div style={{ fontSize: 12, color: MUTED, lineHeight: 1.5 }}>
         List apne aap banti hai — jo bhi order karta hai wo yahan jud jata hai.
