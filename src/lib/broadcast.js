@@ -102,3 +102,32 @@ export function composeBroadcast({ storeName, customerName, shopUrl, mode = "aut
   if (shopUrl) parts.push(`➡ Order online: ${shopUrl}`);
   return parts.join("\n");
 }
+
+// Customer ke "Offers" inbox ke liye: har chalu offer/combo ek entry (stable id ke saath)
+export function offerEntries(products, combos) {
+  const out = [];
+  for (const p of products || []) {
+    if (p.available === false || p.is_available === false || p.hidden) continue;
+    for (const v of p.variants || []) {
+      const pr = getVariantPricing(v);
+      if (!pr.isLimitedTimeOffer) continue;
+      out.push({
+        id: `v:${v.id}:${v.offer_price}`, kind: "deal", productId: p.id,
+        title: itemName(p, v), price: pr.effectivePrice, mrp: pr.strikePrice, save: pr.strikePrice - pr.effectivePrice, pct: pr.pct,
+        ends: v.offer_ends_at || null,
+      });
+    }
+  }
+  for (const c of combos || []) {
+    const items = c.combo_items || [];
+    const normal = items.reduce((s, ci) => s + (Number(ci.variants?.price) || 0) * (Number(ci.qty) || 1), 0);
+    const price = Number(c.combo_price);
+    out.push({
+      id: `c:${c.id}:${c.combo_price}`, kind: "combo", comboId: c.id, title: c.name, price, mrp: normal > price ? normal : null,
+      save: normal > price ? normal - price : 0, pct: normal > price ? Math.round(((normal - price) / normal) * 100) : null,
+      detail: items.map((ci) => `${ci.qty > 1 ? ci.qty + " x " : ""}${ci.variants?.products?.name || "Item"}`).join(" + "),
+      ends: c.ends_at || c.offer_ends_at || null,
+    });
+  }
+  return out;
+}

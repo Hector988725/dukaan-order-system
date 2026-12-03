@@ -12,6 +12,7 @@ import LangToggle from "./LangToggle";
 import ShareAppButton from "./ShareAppButton";
 import ComboDetailModal from "./ComboDetailModal";
 import OfferStrip from "./OfferStrip";
+import OffersInbox from "./OffersInbox";
 import PushToggle from "./PushToggle";
 const PENDING_UPI_KEY = "dukaan_pending_upi_checkout";
 
@@ -537,6 +538,7 @@ const CustomerView = forwardRef(function CustomerView({ store, products, onOrder
       `}</style>
       {/* Chalti hui SALE patti — sirf tab jab koi offer/combo chal raha ho */}
       <OfferStrip products={products} combos={combos} onTap={() => { const el = document.getElementById(combos.length ? "ddemo-combos" : "ddemo-products"); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); }} />
+      <OffersInbox store={store} products={products} combos={combos} onOpenCombo={(id) => setComboDetailId(id)} onOpenProduct={(id) => { const p = products.find((x) => x.id === id); if (p) setDetailProduct(p); }} />
       {/* Search + categories */}
       <div style={{ padding: "16px 18px 0" }}>
         <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: "8px" }}><LangToggle /></div>

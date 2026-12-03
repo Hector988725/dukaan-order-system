@@ -26,3 +26,15 @@ describe("broadcast", () => {
     expect(m2).toContain("special offers"); expect(m2).toContain("you save ₹10");
   });
 });
+import { offerEntries } from "../src/lib/broadcast.js";
+describe("offerEntries", () => {
+  it("lists live deal and combo with savings", () => {
+    const e = offerEntries(
+      [{ id: "p1", name: "Tea", variants: [{ id: "v1", label: "Standard", price: 100, mrp: 120, offer_enabled: true, offer_price: 80 }] }],
+      [{ id: "c1", name: "Combo", combo_price: 90, combo_items: [{ qty: 1, variants: { price: 100, products: { name: "Tea" } } }] }]);
+    expect(e).toHaveLength(2);
+    expect(e[0]).toMatchObject({ kind: "deal", price: 80, mrp: 120, save: 40 });
+    expect(e[1]).toMatchObject({ kind: "combo", save: 10 });
+  });
+  it("no offers -> empty", () => { expect(offerEntries([{ id: "p", name: "A", variants: [{ id: "v", price: 5 }] }], [])).toEqual([]); });
+});
