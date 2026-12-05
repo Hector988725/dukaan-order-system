@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import { Bike, LogOut, MapPin, Phone, Navigation, Store, ChevronDown, ChevronUp, CheckCircle2, Inbox, ListChecks, History } from "lucide-react";
 import SyncButton from "./SyncButton";
+import AccountSwitcher from "./AccountSwitcher";
 import { friendlyError } from "../lib/errors";
 import {
   signIn, signUp, signOut, onAuthChange,
@@ -174,6 +175,7 @@ function Home({ profile }) {
           <div style={{ fontSize: 11, opacity: 0.8 }}>{profile.name}</div>
         </div>
         <SyncButton variant="light" label="" onSync={refresh} style={{ marginRight: 6 }} />
+        <AccountSwitcher style={{ marginRight: 6 }} />
         <button onClick={() => signOut()} aria-label="Logout" style={{ background: "rgba(255,255,255,0.12)", border: "none", borderRadius: 8, color: "white", padding: "7px 9px", cursor: "pointer", display: "flex" }}><LogOut size={15} /></button>
       </div>
       <div style={{ padding: "10px 14px 0" }}>

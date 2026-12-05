@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { Users, Mail, Lock, Eye, EyeOff, LogOut, Copy, Check, TrendingUp, Loader2 } from "lucide-react";
+import AccountSwitcher from "./AccountSwitcher";
 import { signUp, signIn, signOut, onAuthChange, claimDistributorAccount, fetchDistributorDashboard, registerDistributorNominee, fetchDistributorProfile, fetchDistributorReferredShops, fetchDistributorCommissionHistory } from "../lib/api";
 
 import { friendlyError } from "../lib/errors";
@@ -257,6 +258,7 @@ function DistributorDashboard({ user }) {
           <Users size={20} color="#D4A24C" />
           <div style={{ color: "white", fontWeight: 700, fontSize: "14.5px", fontFamily: "'Fraunces', serif" }}>{data.name}</div>
         </div>
+        <AccountSwitcher style={{ marginRight: 6 }} />
         <button onClick={() => signOut()} style={{ background: "rgba(255,255,255,0.1)", border: "1px solid rgba(255,255,255,0.25)", borderRadius: "8px", padding: "6px 12px", color: "white", fontSize: "11.5px", fontWeight: 600, cursor: "pointer", display: "flex", alignItems: "center", gap: "5px" }}>
           <LogOut size={13} /> Logout
         </button>

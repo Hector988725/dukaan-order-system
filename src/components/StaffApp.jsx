@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import { Users, LogOut, Package, ShoppingBag, Phone, MapPin, Bike, Eye, EyeOff } from "lucide-react";
 import SyncButton from "./SyncButton";
+import AccountSwitcher from "./AccountSwitcher";
 import { DeliveryHome } from "./DeliveryHome";
 import { friendlyError } from "../lib/errors";
 import {
@@ -202,6 +203,7 @@ function Home({ ctx }) {
           <div style={{ fontSize: 11, opacity: 0.8 }}>{ctx.store_name}</div>
         </div>
         <SyncButton variant="light" label="" onSync={async () => { setSyncKey((k) => k + 1); }} style={{ width: 36, height: 36, padding: 0 }} />
+        <AccountSwitcher style={{ width: 36, height: 36, marginRight: 6 }} />
         <button onClick={() => signOut()} aria-label="Logout" style={{ background: "rgba(255,255,255,0.12)", border: "none", borderRadius: 8, width: 36, height: 36, color: "white", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}><LogOut size={16} /></button>
       </div>
       <div style={{ padding: "14px 14px 0" }}>

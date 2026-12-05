@@ -5,9 +5,11 @@ import ErrorBoundary from "./components/ErrorBoundary.jsx";
 import BrandSplash from "./components/BrandSplash.jsx";
 import PoweredBy from "./components/PoweredBy.jsx";
 import { initMonitor } from "./lib/monitor.js";
+import { initAccountSync } from "./lib/accounts.js";
 import "./index.css";
 
 initMonitor();
+initAccountSync();
 
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>

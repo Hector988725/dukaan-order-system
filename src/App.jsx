@@ -38,6 +38,7 @@ import RiderApp from "./components/RiderApp";
 import AdsLanding from "./components/AdsLanding";
 import { friendlyError } from "./lib/errors";
 import { veriloButtonState } from "./lib/verilo";
+import AccountSwitcher from "./components/AccountSwitcher";
 import OwnerToolsBar from "./components/OwnerToolsBar";
 import PlatformMessages from "./components/PlatformMessages";
 import VeriloManager from "./components/VeriloManager";
@@ -657,6 +658,7 @@ function OwnerArea() {
             </div>
             <div style={{ color: "white", fontFamily: "'Fraunces', serif", fontWeight: 700, fontSize: "15px" }}>{store.name}</div>
           </div>
+          <AccountSwitcher style={{ marginRight: 6 }} />
           <button onClick={signOut} style={{ background: "rgba(255,255,255,0.12)", border: "none", borderRadius: "8px", width: 34, height: 34, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", color: "white" }}>
             <LogOut size={15} />
           </button>
@@ -778,6 +780,7 @@ function OwnerArea() {
               <ShieldCheck size={13} /> Admin
             </button>
           </div>
+          <AccountSwitcher style={{ marginRight: 6 }} />
           <button onClick={signOut} title="Logout" style={{ background: "rgba(255,255,255,0.12)", border: "none", borderRadius: "8px", width: 34, height: 34, minWidth: 34, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", color: "white" }}>
             <LogOut size={15} />
           </button>

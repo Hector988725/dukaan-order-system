@@ -1,3 +1,4 @@
+import { currentUserId, forgetAccount } from "./accounts";
 import { supabase } from "./supabase";
 import { pushOnLogout } from "./push";
 
@@ -21,6 +22,7 @@ export async function signIn(email, password) {
 export async function signOut() {
   // is device par us account ka push band (agla user apne naam se dobara on karega)
   try { await Promise.race([pushOnLogout(), new Promise((r) => setTimeout(r, 1500))]); } catch { /* ignore */ }
+  try { const uid = await currentUserId(); if (uid) forgetAccount(uid); } catch { /* ignore */ }   // logout = ye account is phone se hata do
   const { error } = await supabase.auth.signOut();
   if (error) throw error;
 }
