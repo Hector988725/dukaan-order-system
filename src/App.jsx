@@ -32,6 +32,7 @@ import RazorpaySubscription from "./components/RazorpaySubscription";
 import { getRenewalState } from "./lib/subscription";
 import SuperAdminApp from "./superadmin/SuperAdminApp";
 import DistributorApp from "./components/DistributorApp";
+import SellerApp from "./components/SellerApp";
 
 import StaffApp from "./components/StaffApp";
 import RiderApp from "./components/RiderApp";
@@ -99,6 +100,15 @@ export default function App() {
       <div style={shellStyle}>
         <GlobalStyles />
         <DistributorApp />
+      </div>
+    );
+  }
+  if (path === "seller" || path.startsWith("seller/")) {
+    // Marketplace seller portal (/seller/<store-slug>) — Saubhagya jaise store me baaki dukaandar
+    return (
+      <div style={shellStyle}>
+        <GlobalStyles />
+        <SellerApp />
       </div>
     );
   }

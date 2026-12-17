@@ -1,0 +1,126 @@
+import React, { useState, useEffect, useCallback } from "react";
+import { Check, X, Pause, Play, Phone, MessageCircle, Copy, Share2, Loader2 } from "lucide-react";
+import { fetchStoreSellers, decideSeller } from "../lib/api";
+import { friendlyError } from "../lib/errors";
+import { sellerSignupLink, sellerInviteText, sellerStatusText } from "../lib/marketplace";
+import SyncButton from "./SyncButton";
+
+// Store owner (Saubhagya) ka "Sellers" tab: seller approve / reject / pause, commission set.
+const FILTERS = [["pending", "Pending"], ["approved", "Approved"], ["suspended", "Paused"], ["rejected", "Rejected"]];
+const COLORS = { pending: "#B26A00", approved: "#1B4332", suspended: "#5C5747", rejected: "#B3261E" };
+
+export default function SellerManager({ store }) {
+  const [rows, setRows] = useState(null);
+  const [filter, setFilter] = useState("pending");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState("");
+  const [copied, setCopied] = useState(false);
+
+  const load = useCallback(async () => {
+    try { setRows(await fetchStoreSellers(store.id)); setError(""); }
+    catch (e) { setError(friendlyError(e, "en")); }
+  }, [store.id]);
+  useEffect(() => { load(); }, [load]);
+
+  const link = sellerSignupLink(window.location.origin, store.slug);
+  const copyLink = async () => {
+    try { await navigator.clipboard.writeText(link); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch { /* ignore */ }
+  };
+  const waInvite = () => window.open(`https://wa.me/?text=${encodeURIComponent(sellerInviteText(store.name, link))}`, "_blank");
+
+  const act = async (id, status, opts) => {
+    setBusy(id); setError("");
+    try { await decideSeller(id, status, opts); await load(); }
+    catch (e) { setError(friendlyError(e, "en")); }
+    finally { setBusy(""); }
+  };
+
+  const counts = (rows || []).reduce((a, r) => { a[r.status] = (a[r.status] || 0) + 1; return a; }, {});
+  const list = (rows || []).filter((r) => r.status === filter);
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+      <div style={{ background: "white", border: "1px solid #E3DECF", borderRadius: "12px", padding: "14px" }}>
+        <div style={{ fontWeight: 700, fontSize: "13.5px", marginBottom: "4px" }}>Invite sellers to {store.name}</div>
+        <div style={{ fontSize: "11.5px", color: "#8B8576", lineHeight: 1.5, marginBottom: "10px" }}>
+          Send this link to shopkeepers. They sign up, fill a short form, and you approve them here. You keep only the delivery charge; sellers get the full price of their items.
+        </div>
+        <div style={{ fontSize: "12px", background: "#F7F5F0", border: "1px solid #E3DECF", borderRadius: "8px", padding: "8px 10px", wordBreak: "break-all", marginBottom: "8px" }}>{link}</div>
+        <div style={{ display: "flex", gap: "8px" }}>
+          <button onClick={copyLink} style={btn("#1B4332", "white")}>{copied ? <Check size={13} /> : <Copy size={13} />} {copied ? "Copied" : "Copy link"}</button>
+          <button onClick={waInvite} style={btn("#25D366", "white")}><Share2 size={13} /> Share on WhatsApp</button>
+        </div>
+      </div>
+
+      <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+        <div style={{ display: "flex", gap: "6px", overflowX: "auto", flex: 1 }}>
+          {FILTERS.map(([k, label]) => (
+            <button key={k} onClick={() => setFilter(k)} style={{
+              padding: "6px 11px", borderRadius: "999px", fontSize: "12px", fontWeight: 700, cursor: "pointer", whiteSpace: "nowrap",
+              border: "1px solid " + (filter === k ? "#1B4332" : "#E3DECF"), background: filter === k ? "#1B4332" : "white", color: filter === k ? "white" : "#5C5747",
+            }}>{label}{counts[k] ? ` (${counts[k]})` : ""}</button>
+          ))}
+        </div>
+        <SyncButton onSync={load} variant="outline" />
+      </div>
+
+      {error && <div style={{ color: "#B3261E", fontSize: "12px" }}>{error}</div>}
+      {rows === null && !error && <div style={{ textAlign: "center", padding: 20 }}><Loader2 size={18} className="spin" /></div>}
+      {rows && list.length === 0 && (
+        <div style={{ textAlign: "center", color: "#8B8576", fontSize: "12.5px", padding: "24px 10px" }}>
+          {filter === "pending" ? "No pending requests." : `No ${sellerStatusText(filter).toLowerCase()} sellers.`}
+        </div>
+      )}
+      {list.map((r) => <SellerCard key={r.id} r={r} busy={busy === r.id} onAct={act} />)}
+    </div>
+  );
+}
+
+function SellerCard({ r, busy, onAct }) {
+  const [reason, setReason] = useState("");
+  const [rejecting, setRejecting] = useState(false);
+
+  return (
+    <div style={{ background: "white", border: "1px solid #E3DECF", borderRadius: "12px", padding: "13px", display: "flex", flexDirection: "column", gap: "8px" }}>
+      <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
+        <div>
+          <div style={{ fontWeight: 700, fontSize: "14px" }}>{r.shop_name}</div>
+          <div style={{ fontSize: "12px", color: "#5C5747" }}>{r.owner_name}{r.category ? ` · ${r.category}` : ""}</div>
+        </div>
+        <span style={{ fontSize: "10.5px", fontWeight: 700, color: COLORS[r.status], background: "#F7F5F0", borderRadius: 999, padding: "3px 9px", alignSelf: "flex-start" }}>{sellerStatusText(r.status)}</span>
+      </div>
+      {r.address && <div style={{ fontSize: "12px", color: "#8B8576" }}>{r.address}</div>}
+      <div style={{ display: "flex", gap: "8px" }}>
+        <a href={`tel:${r.phone}`} style={link()}><Phone size={12} /> {r.phone}</a>
+        <a href={`https://wa.me/91${r.phone}`} target="_blank" rel="noreferrer" style={link("#25D366")}><MessageCircle size={12} /> WhatsApp</a>
+      </div>
+      {r.status === "rejected" && r.reject_reason && <div style={{ fontSize: "12px", color: "#B3261E" }}>Reason: {r.reject_reason}</div>}
+
+
+      {rejecting ? (
+        <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+          <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Reason (optional)" maxLength={200}
+            style={{ border: "1px solid #E3DECF", borderRadius: 8, padding: "8px 10px", fontSize: 13 }} />
+          <div style={{ display: "flex", gap: 8 }}>
+            <button disabled={busy} onClick={() => onAct(r.id, "rejected", { reason })} style={btn("#B3261E", "white")}>Confirm reject</button>
+            <button onClick={() => setRejecting(false)} style={btn("#F0EBDC", "#5C5747")}>Cancel</button>
+          </div>
+        </div>
+      ) : (
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          {r.status === "pending" && <>
+            <button disabled={busy} onClick={() => onAct(r.id, "approved")} style={btn("#1B4332", "white")}><Check size={13} /> Approve</button>
+            <button disabled={busy} onClick={() => setRejecting(true)} style={btn("#F3E1DF", "#B3261E")}><X size={13} /> Reject</button>
+          </>}
+          {r.status === "approved" && <>
+            <button disabled={busy} onClick={() => onAct(r.id, "suspended")} style={btn("#F0EBDC", "#5C5747")}><Pause size={13} /> Pause</button>
+          </>}
+          {r.status === "suspended" && <button disabled={busy} onClick={() => onAct(r.id, "approved")} style={btn("#1B4332", "white")}><Play size={13} /> Resume</button>}
+        </div>
+      )}
+    </div>
+  );
+}
+
+const btn = (bg, color) => ({ display: "inline-flex", alignItems: "center", gap: 5, background: bg, color, border: "none", borderRadius: 9, padding: "9px 13px", fontWeight: 700, fontSize: 12.5, cursor: "pointer" });
+const link = (c = "#1B4332") => ({ display: "inline-flex", alignItems: "center", gap: 5, color: c, fontSize: 12, fontWeight: 700, textDecoration: "none", border: `1px solid ${c}33`, borderRadius: 8, padding: "5px 9px" });

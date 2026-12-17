@@ -1,0 +1,227 @@
+import React, { useState, useEffect } from "react";
+import { Store, Mail, Lock, Eye, EyeOff, LogOut, Loader2, Clock, CheckCircle2, XCircle, PauseCircle } from "lucide-react";
+import AccountSwitcher from "./AccountSwitcher";
+import PasswordMeter from "./PasswordMeter";
+import SyncButton from "./SyncButton";
+import { signUp, signIn, signOut, onAuthChange, fetchMarketplaceStore, applyAsSeller, fetchMySellerRecords } from "../lib/api";
+import { friendlyError } from "../lib/errors";
+import { passwordError } from "../lib/password";
+import { SELLER_CATEGORIES, sellerSlugFromPath, validateSellerForm } from "../lib/marketplace";
+
+// ============================================================
+// /seller/<store-slug> — Marketplace seller portal.
+// Login/signup -> (pehli baar) seller form -> approval ka intezaar -> dashboard.
+// ============================================================
+export default function SellerApp() {
+  const slug = sellerSlugFromPath(window.location.pathname);
+  const [user, setUser] = useState(undefined);
+  useEffect(() => onAuthChange((u) => setUser(u)), []);
+
+  if (user === undefined) return <Center><Loader2 size={20} className="spin" /></Center>;
+  if (!user) return <SellerAuth slug={slug} onAuthed={setUser} />;
+  return <SellerHome user={user} slug={slug} />;
+}
+
+const Center = ({ children }) => <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 13, color: "#5C5747" }}>{children}</div>;
+const card = { background: "white", border: "1px solid #E3DECF", borderRadius: 12, padding: 18, display: "flex", flexDirection: "column", gap: 10 };
+const fieldBox = { display: "flex", alignItems: "center", gap: 8, border: "1px solid #E3DECF", borderRadius: 8, padding: "9px 11px" };
+const input = { border: "none", outline: "none", fontSize: 13, width: "100%", background: "transparent" };
+const primary = (on = true) => ({ background: on ? "#1B4332" : "#D8D2BF", color: "white", border: "none", borderRadius: 9, padding: "11px 0", fontWeight: 700, fontSize: 13, cursor: on ? "pointer" : "not-allowed" });
+
+function Header({ title, sub }) {
+  return (
+    <div style={{ textAlign: "center", marginBottom: 20 }}>
+      <div style={{ width: 50, height: 50, borderRadius: 12, background: "#1B4332", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 12px" }}>
+        <Store size={24} color="white" />
+      </div>
+      <div style={{ fontFamily: "'Fraunces', serif", fontWeight: 700, fontSize: 18 }}>{title}</div>
+      {sub && <div style={{ fontSize: 12, color: "#8B8576", marginTop: 4 }}>{sub}</div>}
+    </div>
+  );
+}
+
+// ---------- Login / Sign up ----------
+function SellerAuth({ slug, onAuthed }) {
+  const [mode, setMode] = useState("signup");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [show, setShow] = useState(false);
+  const [error, setError] = useState("");
+  const [sentTo, setSentTo] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [storeName, setStoreName] = useState("");
+
+  useEffect(() => {
+    if (slug) fetchMarketplaceStore(slug).then((s) => s && setStoreName(s.name)).catch(() => {});
+  }, [slug]);
+
+  const submit = async () => {
+    setError("");
+    if (mode === "signup") { const pe = passwordError(password, { email }); if (pe) { setError(pe); return; } }
+    setLoading(true);
+    try {
+      if (mode === "login") {
+        const d = await signIn(email.trim(), password);
+        onAuthed(d.user);
+      } else {
+        const d = await signUp(email.trim(), password, slug ? `/seller/${slug}` : "/seller");
+        if (!d.session) setSentTo(email.trim()); else onAuthed(d.user);
+      }
+    } catch (e) {
+      const m = String(e?.message || "").toLowerCase();
+      if (m.includes("not confirmed")) setError("Your email is not confirmed yet. Open the confirmation email and tap the link, then log in.");
+      else if (m.includes("invalid login")) setError("Incorrect email or password.");
+      else setError(friendlyError(e, "en"));
+    } finally { setLoading(false); }
+  };
+
+  if (sentTo) {
+    return (
+      <div style={{ maxWidth: 360, margin: "60px auto", padding: "0 18px", fontFamily: "'Inter', sans-serif" }}>
+        <div style={{ ...card, textAlign: "center", alignItems: "center" }}>
+          <Mail size={22} color="#1B4332" />
+          <div style={{ fontWeight: 700, fontSize: 14 }}>Verify your email</div>
+          <div style={{ fontSize: 12, color: "#5C5747", lineHeight: 1.5 }}>
+            We sent a link to <b>{sentTo}</b>. Check Inbox and Spam, tap the link, then come back and log in.
+          </div>
+          <button onClick={() => { setSentTo(""); setMode("login"); setPassword(""); }} style={{ ...primary(), width: "100%" }}>I've confirmed — Log in</button>
+        </div>
+      </div>
+    );
+  }
+
+  const ok = email && password && !loading;
+  return (
+    <div style={{ maxWidth: 360, margin: "60px auto", padding: "0 18px", fontFamily: "'Inter', sans-serif" }}>
+      <Header title="Seller Portal" sub={storeName ? `Sell your products in ${storeName}` : "Sell your products in a partner store"} />
+      <div style={{ display: "flex", background: "#F0EBDC", borderRadius: 10, padding: 3, marginBottom: 14 }}>
+        {[["signup", "Sign up"], ["login", "Login"]].map(([k, l]) => (
+          <button key={k} onClick={() => { setMode(k); setError(""); }} style={{ flex: 1, padding: "8px 0", borderRadius: 8, border: "none", fontSize: 12.5, fontWeight: 700, cursor: "pointer", background: mode === k ? "white" : "transparent", color: mode === k ? "#1B4332" : "#8B8576" }}>{l}</button>
+        ))}
+      </div>
+      <div style={card}>
+        <div style={fieldBox}><Mail size={15} color="#8B8576" /><input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email" style={input} /></div>
+        <div style={fieldBox}>
+          <Lock size={15} color="#8B8576" />
+          <input type={show ? "text" : "password"} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Password" style={input} />
+          <button onClick={() => setShow((s) => !s)} style={{ border: "none", background: "none", cursor: "pointer", color: "#8B8576", display: "flex" }}>{show ? <EyeOff size={15} /> : <Eye size={15} />}</button>
+        </div>
+        {mode === "signup" && <PasswordMeter password={password} email={email} />}
+        {error && <div style={{ color: "#B3261E", fontSize: 12 }}>{error}</div>}
+        <button onClick={submit} disabled={!ok} style={primary(!!ok)}>{loading ? "..." : mode === "login" ? "Login" : "Create account"}</button>
+      </div>
+    </div>
+  );
+}
+
+// ---------- After login ----------
+function SellerHome({ user, slug }) {
+  const [state, setState] = useState({ loading: true });
+
+  const load = async () => {
+    try {
+      const [records, store] = await Promise.all([
+        fetchMySellerRecords(),
+        slug ? fetchMarketplaceStore(slug).catch(() => null) : Promise.resolve(null),
+      ]);
+      const rec = slug ? records.find((r) => r.stores?.slug === slug) : records[0];
+      setState({ loading: false, records, store, rec });
+    } catch (e) { setState({ loading: false, error: friendlyError(e, "en") }); }
+  };
+  useEffect(() => { load(); }, [slug]);
+
+  const top = (
+    <div style={{ display: "flex", justifyContent: "flex-end", alignItems: "center", gap: 6, marginBottom: 10 }}>
+      <SyncButton onSync={load} variant="outline" />
+      <AccountSwitcher />
+      <button onClick={() => signOut().then(() => window.location.reload())} style={{ display: "flex", alignItems: "center", gap: 5, border: "1px solid #E3DECF", background: "white", borderRadius: 8, padding: "6px 10px", fontSize: 12, fontWeight: 700, color: "#5C5747", cursor: "pointer" }}>
+        <LogOut size={13} /> Logout
+      </button>
+    </div>
+  );
+  const wrap = (c) => <div style={{ maxWidth: 420, margin: "0 auto", padding: "24px 18px 50px", fontFamily: "'Inter', sans-serif" }}>{top}{c}</div>;
+
+  if (state.loading) return wrap(<Center><Loader2 size={20} className="spin" /></Center>);
+  if (state.error) return wrap(<div style={{ color: "#B3261E", fontSize: 13 }}>{state.error}</div>);
+
+  const { rec, store } = state;
+  if (rec) return wrap(<SellerStatus rec={rec} onReapply={() => setState({ ...state, rec: null })} />);
+
+  if (!slug) {
+    return wrap(
+      <div style={card}>
+        <div style={{ fontWeight: 700, fontSize: 14 }}>No store selected</div>
+        <div style={{ fontSize: 12.5, color: "#5C5747", lineHeight: 1.5 }}>Please open the seller link given by the store (it looks like <b>/seller/store-name</b>).</div>
+      </div>
+    );
+  }
+  if (!store) {
+    return wrap(
+      <div style={card}>
+        <div style={{ fontWeight: 700, fontSize: 14 }}>This store is not accepting sellers</div>
+        <div style={{ fontSize: 12.5, color: "#5C5747" }}>Please check the link with the store owner.</div>
+      </div>
+    );
+  }
+  return wrap(<SellerForm store={store} prefill={state.records.find((r) => r.stores?.slug === slug)} onDone={load} />);
+}
+
+function SellerForm({ store, prefill, onDone }) {
+  const [f, setF] = useState({ shopName: prefill?.shop_name || "", ownerName: prefill?.owner_name || "", phone: prefill?.phone || "", address: prefill?.address || "", category: prefill?.category || "" });
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
+
+  const submit = async () => {
+    const v = validateSellerForm(f);
+    if (v) { setError(v); return; }
+    setBusy(true); setError("");
+    try { await applyAsSeller(store.id, f); await onDone(); }
+    catch (e) { setError(friendlyError(e, "en")); }
+    finally { setBusy(false); }
+  };
+
+  return (
+    <>
+      <Header title={`Sell in ${store.name}`} sub="Fill your shop details. The store will approve you." />
+      <div style={card}>
+        <div style={fieldBox}><input value={f.shopName} onChange={set("shopName")} placeholder="Your shop name *" style={input} maxLength={80} /></div>
+        <div style={fieldBox}><input value={f.ownerName} onChange={set("ownerName")} placeholder="Your name *" style={input} maxLength={80} /></div>
+        <div style={fieldBox}><input value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value.replace(/[^\d]/g, "").slice(0, 10) })} placeholder="Mobile number (10 digits) *" inputMode="numeric" style={input} /></div>
+        <div style={fieldBox}><input value={f.address} onChange={set("address")} placeholder="Shop address (Chachai)" style={input} maxLength={200} /></div>
+        <div style={fieldBox}>
+          <select value={f.category} onChange={set("category")} style={{ ...input, color: f.category ? "#1A1A1A" : "#8B8576" }}>
+            <option value="">What do you sell?</option>
+            {SELLER_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
+          </select>
+        </div>
+        {error && <div style={{ color: "#B3261E", fontSize: 12 }}>{error}</div>}
+        <button onClick={submit} disabled={busy} style={primary(!busy)}>{busy ? "Sending..." : "Send for approval"}</button>
+      </div>
+    </>
+  );
+}
+
+function SellerStatus({ rec, onReapply }) {
+  const storeName = rec.stores?.name || "the store";
+  const wa = rec.stores?.whatsapp_number ? `https://wa.me/91${String(rec.stores.whatsapp_number).replace(/\D/g, "").slice(-10)}` : null;
+  const M = {
+    pending: [<Clock size={26} color="#B26A00" />, "Waiting for approval", `${storeName} will review your shop soon. Open this page again later to check.`],
+    approved: [<CheckCircle2 size={26} color="#1B4332" />, "You are approved ✔", `Welcome to ${storeName}. Product upload is opening in the next update — we will let you know.`],
+    rejected: [<XCircle size={26} color="#B3261E" />, "Not approved", rec.reject_reason ? `Reason: ${rec.reject_reason}` : "The store could not approve this request."],
+    suspended: [<PauseCircle size={26} color="#5C5747" />, "Your account is paused", `Please contact ${storeName}.`],
+  }[rec.status];
+  return (
+    <>
+      <Header title={rec.shop_name} sub={`Seller at ${storeName}`} />
+      <div style={{ ...card, alignItems: "center", textAlign: "center" }}>
+        {M[0]}
+        <div style={{ fontWeight: 700, fontSize: 14 }}>{M[1]}</div>
+        <div style={{ fontSize: 12.5, color: "#5C5747", lineHeight: 1.5 }}>{M[2]}</div>
+        {rec.status === "approved" && <div style={{ fontSize: 12, color: "#8B8576" }}>You get the full price of your items. The store keeps only the delivery charge.</div>}
+        {rec.status === "rejected" && <button onClick={onReapply} style={{ ...primary(), width: "100%" }}>Edit and apply again</button>}
+        {wa && rec.status !== "approved" && <a href={wa} target="_blank" rel="noreferrer" style={{ fontSize: 12.5, fontWeight: 700, color: "#25D366", textDecoration: "none" }}>Message {storeName} on WhatsApp</a>}
+      </div>
+    </>
+  );
+}

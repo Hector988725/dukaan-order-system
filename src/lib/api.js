@@ -1440,3 +1440,50 @@ export async function deletePlatformMessage(id) {
   const { error } = await supabase.from("platform_messages").delete().eq("id", id);
   if (error) throw error;
 }
+
+// ============================================================
+// MARKETPLACE (Saubhagya jaise store me baaki dukaandar seller)
+// ============================================================
+export async function fetchMarketplaceStore(slug) {
+  const { data, error } = await supabase.rpc("get_marketplace_store", { p_slug: slug });
+  if (error) throw error;
+  return (data && data[0]) || null;
+}
+
+export async function applyAsSeller(storeId, { shopName, ownerName, phone, address, category }) {
+  const { data, error } = await supabase.rpc("apply_as_seller", {
+    p_store_id: storeId, p_shop_name: shopName, p_owner_name: ownerName,
+    p_phone: phone, p_address: address || null, p_category: category || null,
+  });
+  if (error) throw error;
+  return data;
+}
+
+// Mere saare seller records (store ka naam saath me)
+export async function fetchMySellerRecords() {
+  const { data, error } = await supabase
+    .from("market_sellers")
+    .select("*, stores(name, slug, whatsapp_number)")
+    .order("created_at", { ascending: false });
+  if (error) throw error;
+  return data || [];
+}
+
+// Store owner: apne store ke saare sellers
+export async function fetchStoreSellers(storeId) {
+  const { data, error } = await supabase
+    .from("market_sellers")
+    .select("*")
+    .eq("store_id", storeId)
+    .order("created_at", { ascending: false });
+  if (error) throw error;
+  return data || [];
+}
+
+export async function decideSeller(sellerId, status, { commission = null, reason = null } = {}) {
+  const { data, error } = await supabase.rpc("decide_seller", {
+    p_seller_id: sellerId, p_status: status, p_commission: commission, p_reason: reason,
+  });
+  if (error) throw error;
+  return data;
+}
