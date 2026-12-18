@@ -56,3 +56,13 @@ describe("seller product form", () => {
     expect(productStatus({ approval_status: "approved", is_available: true }).key).toBe("live");
   });
 });
+
+import { readFileSync } from "node:fs";
+describe("seller forgot password wiring", () => {
+  const src = readFileSync("src/components/SellerApp.jsx", "utf8");
+  it("has forgot link and recovery screen", () => {
+    expect(src).toContain("Forgot password?");
+    expect(src).toContain("PASSWORD_RECOVERY");
+    expect(src).toContain("resetPasswordForEmail(email.trim()");
+  });
+});

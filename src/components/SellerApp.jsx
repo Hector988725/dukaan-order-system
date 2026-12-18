@@ -5,7 +5,7 @@ import PasswordMeter from "./PasswordMeter";
 import SyncButton from "./SyncButton";
 import SellerProducts from "./SellerProducts";
 import InstallAppButton from "./InstallAppButton";
-import { signUp, signIn, signOut, onAuthChange, fetchMarketplaceStore, applyAsSeller, fetchMySellerRecords } from "../lib/api";
+import { signUp, signIn, signOut, onAuthChange, fetchMarketplaceStore, applyAsSeller, fetchMySellerRecords, resetPasswordForEmail, updatePassword } from "../lib/api";
 import { friendlyError } from "../lib/errors";
 import { passwordError } from "../lib/password";
 import { SELLER_CATEGORIES, sellerSlugFromPath, validateSellerForm } from "../lib/marketplace";
@@ -17,7 +17,8 @@ import { SELLER_CATEGORIES, sellerSlugFromPath, validateSellerForm } from "../li
 export default function SellerApp() {
   const slug = sellerSlugFromPath(window.location.pathname);
   const [user, setUser] = useState(undefined);
-  useEffect(() => onAuthChange((u) => setUser(u)), []);
+  const [recovery, setRecovery] = useState(false);   // reset-link se aaya hai
+  useEffect(() => onAuthChange((u, event) => { setUser(u); if (event === "PASSWORD_RECOVERY") setRecovery(true); }), []);
   // /seller/<slug> generic index.html se aata hai — install ke liye Seller app ka manifest/icon lagao
   useEffect(() => {
     try {
@@ -31,6 +32,7 @@ export default function SellerApp() {
   }, []);
 
   if (user === undefined) return <Center><Loader2 size={20} className="spin" /></Center>;
+  if (recovery && user) return <SellerResetPassword email={user.email} onDone={() => setRecovery(false)} />;
   if (!user) return <SellerAuth slug={slug} onAuthed={setUser} />;
   return <SellerHome user={user} slug={slug} />;
 }
@@ -63,6 +65,17 @@ function SellerAuth({ slug, onAuthed }) {
   const [sentTo, setSentTo] = useState("");
   const [loading, setLoading] = useState(false);
   const [storeName, setStoreName] = useState("");
+  const [forgot, setForgot] = useState(false);
+  const [resetSent, setResetSent] = useState("");
+
+  const sendReset = async () => {
+    setError("");
+    if (!email.trim()) { setError("Enter your email first."); return; }
+    setLoading(true);
+    try { await resetPasswordForEmail(email.trim(), slug ? `/seller/${slug}` : "/seller"); setResetSent(email.trim()); }
+    catch (e) { setError(friendlyError(e, "en")); }
+    finally { setLoading(false); }
+  };
 
   useEffect(() => {
     if (slug) fetchMarketplaceStore(slug).then((s) => s && setStoreName(s.name)).catch(() => {});
@@ -103,6 +116,34 @@ function SellerAuth({ slug, onAuthed }) {
     );
   }
 
+  if (resetSent) {
+    return (
+      <div style={{ maxWidth: 360, margin: "60px auto", padding: "0 18px", fontFamily: "'Inter', sans-serif" }}>
+        <div style={{ ...card, textAlign: "center", alignItems: "center" }}>
+          <Mail size={22} color="#1B4332" />
+          <div style={{ fontWeight: 700, fontSize: 14 }}>Check your email</div>
+          <div style={{ fontSize: 12, color: "#5C5747", lineHeight: 1.5 }}>
+            If <b>{resetSent}</b> has an account, we sent a link to set a new password. Check Inbox and Spam, tap the link, and set your new password.
+          </div>
+          <button onClick={() => { setResetSent(""); setForgot(false); setMode("login"); }} style={{ ...primary(), width: "100%" }}>Back to login</button>
+        </div>
+      </div>
+    );
+  }
+  if (forgot) {
+    return (
+      <div style={{ maxWidth: 360, margin: "60px auto", padding: "0 18px", fontFamily: "'Inter', sans-serif" }}>
+        <Header title="Forgot password" sub="We will email you a link to set a new password." />
+        <div style={card}>
+          <div style={fieldBox}><Mail size={15} color="#8B8576" /><input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Your email" style={input} /></div>
+          {error && <div style={{ color: "#B3261E", fontSize: 12 }}>{error}</div>}
+          <button onClick={sendReset} disabled={!email || loading} style={primary(!!email && !loading)}>{loading ? "..." : "Send reset link"}</button>
+          <button onClick={() => { setForgot(false); setError(""); }} style={{ background: "none", border: "none", color: "#8B8576", fontSize: 12, textDecoration: "underline", cursor: "pointer" }}>Back to login</button>
+        </div>
+      </div>
+    );
+  }
+
   const ok = email && password && !loading;
   return (
     <div style={{ maxWidth: 360, margin: "60px auto", padding: "0 18px", fontFamily: "'Inter', sans-serif" }}>
@@ -125,6 +166,9 @@ function SellerAuth({ slug, onAuthed }) {
         {mode === "signup" && <PasswordMeter password={password} email={email} />}
         {error && <div style={{ color: "#B3261E", fontSize: 12 }}>{error}</div>}
         <button onClick={submit} disabled={!ok} style={primary(!!ok)}>{loading ? "..." : mode === "login" ? "Login" : "Create account"}</button>
+        {mode === "login" && (
+          <button onClick={() => { setForgot(true); setError(""); }} style={{ background: "none", border: "none", color: "#0F766E", fontSize: 12.5, fontWeight: 700, cursor: "pointer" }}>Forgot password?</button>
+        )}
       </div>
     </div>
   );
@@ -246,5 +290,51 @@ function SellerStatus({ rec, onReapply }) {
         {wa && rec.status !== "approved" && <a href={wa} target="_blank" rel="noreferrer" style={{ fontSize: 12.5, fontWeight: 700, color: "#25D366", textDecoration: "none" }}>Message {storeName} on WhatsApp</a>}
       </div>
     </>
+  );
+}
+
+// ---------- Reset link se aane ke baad naya password ----------
+function SellerResetPassword({ email, onDone }) {
+  const [pw, setPw] = useState("");
+  const [pw2, setPw2] = useState("");
+  const [show, setShow] = useState(false);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState(false);
+
+  const submit = async () => {
+    const pe = passwordError(pw, { email });
+    if (pe) { setError(pe); return; }
+    if (pw !== pw2) { setError("The two passwords do not match."); return; }
+    setBusy(true); setError("");
+    try { await updatePassword(pw); setDone(true); }
+    catch (e) { setError(friendlyError(e, "en")); }
+    finally { setBusy(false); }
+  };
+
+  return (
+    <div style={{ maxWidth: 360, margin: "60px auto", padding: "0 18px", fontFamily: "'Inter', sans-serif" }}>
+      <Header title="Set a new password" sub={email} />
+      <div style={card}>
+        {done ? (
+          <>
+            <div style={{ fontSize: 13, color: "#1B4332", fontWeight: 700, textAlign: "center" }}>✔ Password changed</div>
+            <button onClick={onDone} style={primary()}>Continue</button>
+          </>
+        ) : (
+          <>
+            <div style={fieldBox}>
+              <Lock size={15} color="#8B8576" />
+              <input type={show ? "text" : "password"} value={pw} onChange={(e) => setPw(e.target.value)} placeholder="New password" style={input} />
+              <button onClick={() => setShow((x) => !x)} style={{ border: "none", background: "none", cursor: "pointer", color: "#8B8576", display: "flex" }}>{show ? <EyeOff size={15} /> : <Eye size={15} />}</button>
+            </div>
+            <div style={fieldBox}><Lock size={15} color="#8B8576" /><input type={show ? "text" : "password"} value={pw2} onChange={(e) => setPw2(e.target.value)} placeholder="Repeat new password" style={input} /></div>
+            <PasswordMeter password={pw} email={email} />
+            {error && <div style={{ color: "#B3261E", fontSize: 12 }}>{error}</div>}
+            <button onClick={submit} disabled={!pw || !pw2 || busy} style={primary(!!pw && !!pw2 && !busy)}>{busy ? "..." : "Save password"}</button>
+          </>
+        )}
+      </div>
+    </div>
   );
 }

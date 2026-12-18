@@ -43,9 +43,9 @@ export function onAuthChange(callback) {
 // Forgot-password flow: email pe ek reset-link bhejta hai. Link click
 // karne par Supabase khud user ko wapas isi site pe laata hai ek
 // special "PASSWORD_RECOVERY" auth-event ke saath, jo App.jsx sunta hai.
-export async function resetPasswordForEmail(email) {
+export async function resetPasswordForEmail(email, redirectPath = "") {
   const { error } = await supabase.auth.resetPasswordForEmail(email, {
-    redirectTo: window.location.origin,
+    redirectTo: `${window.location.origin}${redirectPath}`,
   });
   if (error) throw error;
 }
