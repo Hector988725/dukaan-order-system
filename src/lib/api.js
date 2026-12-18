@@ -1460,11 +1460,18 @@ export async function applyAsSeller(storeId, { shopName, ownerName, phone, addre
   return data;
 }
 
-// Mere saare seller records (store ka naam saath me)
+// Mere saare seller records (store ka naam saath me).
+// Seller stores table seedha nahi padh sakta, isliye function se; function na ho to sirf table se.
 export async function fetchMySellerRecords() {
+  const rpc = await supabase.rpc("my_seller_records");
+  if (!rpc.error && Array.isArray(rpc.data)) {
+    return rpc.data.map(({ store_name, store_slug, store_whatsapp, ...r }) => ({
+      ...r, stores: { name: store_name, slug: store_slug, whatsapp_number: store_whatsapp },
+    }));
+  }
   const { data, error } = await supabase
     .from("market_sellers")
-    .select("*, stores(name, slug, whatsapp_number)")
+    .select("*")
     .order("created_at", { ascending: false });
   if (error) throw error;
   return data || [];

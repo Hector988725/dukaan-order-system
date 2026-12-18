@@ -66,3 +66,8 @@ describe("seller forgot password wiring", () => {
     expect(src).toContain("resetPasswordForEmail(email.trim()");
   });
 });
+
+describe("seller record lookup does not depend on stores table", () => {
+  const src = readFileSync("src/components/SellerApp.jsx", "utf8");
+  it("matches by store_id too", () => { expect(src).toContain("r.store_id === store.id"); });
+});

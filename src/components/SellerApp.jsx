@@ -184,7 +184,7 @@ function SellerHome({ user, slug }) {
         fetchMySellerRecords(),
         slug ? fetchMarketplaceStore(slug).catch(() => null) : Promise.resolve(null),
       ]);
-      const rec = slug ? records.find((r) => r.stores?.slug === slug) : records[0];
+      const rec = slug ? records.find((r) => r.stores?.slug === slug || (store && r.store_id === store.id)) : records[0];
       setState({ loading: false, records, store, rec });
     } catch (e) { setState({ loading: false, error: friendlyError(e, "en") }); }
   };
@@ -230,7 +230,7 @@ function SellerHome({ user, slug }) {
       </div>
     );
   }
-  return wrap(<SellerForm store={store} prefill={state.records.find((r) => r.stores?.slug === slug)} onDone={load} />);
+  return wrap(<SellerForm store={store} prefill={state.records.find((r) => r.store_id === store.id)} onDone={load} />);
 }
 
 function SellerForm({ store, prefill, onDone }) {
