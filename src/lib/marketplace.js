@@ -5,6 +5,31 @@ export const SELLER_CATEGORIES = [
   "Hardware", "Stationery & Books", "Medical", "Home & Kitchen", "Other",
 ];
 
+// Saubhagya jaise marketplace store ke "departments" = DOS ke shop types (Salon ko chhodkar:
+// wo appointment-booking hai, cart/delivery nahi). Customer ke upar ke chips yahi hote hain.
+export const DEPARTMENTS = [
+  { key: "kirana", name: "Kirana", emoji: "🛒", bt: "kirana" },
+  { key: "medical", name: "Medical", emoji: "💊", bt: "medical" },
+  { key: "hardware", name: "Hardware", emoji: "🔧", bt: "hardware" },
+  { key: "mobile", name: "Mobile & Electronics", emoji: "📱", bt: "mobile" },
+  { key: "clothing", name: "Clothing", emoji: "👕", bt: "clothing" },
+  { key: "footwear", name: "Footwear", emoji: "👟", bt: "footwear" },
+  { key: "stationery", name: "Stationery", emoji: "📚", bt: "stationery" },
+  { key: "bakery", name: "Bakery", emoji: "🍰", bt: "bakery" },
+  { key: "restaurant", name: "Restaurant & Food", emoji: "🍛", bt: "restaurant" },
+  { key: "cosmetics", name: "Cosmetics", emoji: "💄", bt: "cosmetics" },
+  { key: "giftstoy", name: "Gifts & Toys", emoji: "🧸", bt: "giftstoy" },
+];
+export const DEPARTMENT_NAMES = DEPARTMENTS.map((d) => d.name);
+
+// Customer chips ka order: marketplace store (jisme seller products hain) me departments ka tay order,
+// baaki (purani) categories unke baad. Aam stores ka order bilkul nahi badalta.
+export function orderCategories(categories, isMarketplace) {
+  if (!isMarketplace) return categories;
+  const idx = (c) => { const i = DEPARTMENT_NAMES.indexOf(c); return i === -1 ? 999 : i; };
+  return categories.map((c, i) => ({ c, i })).sort((a, b) => idx(a.c) - idx(b.c) || a.i - b.i).map((x) => x.c);
+}
+
 export function sellerSignupLink(origin, slug) {
   return `${String(origin || "").replace(/\/+$/, "")}/seller/${slug}`;
 }
@@ -61,7 +86,7 @@ export function checkVariantRow(v, multi) {
 
 export function validateSellerProduct({ name, category, variants }) {
   if (String(name || "").trim().length < 2) return "Enter the product name.";
-  if (String(category || "").trim().length < 2) return "Choose or type a category.";
+  if (!String(category || "").trim()) return "Choose a category.";
   if (!variants || variants.length === 0) return "Add at least one price.";
   for (const v of variants) { const e = checkVariantRow(v, variants.length > 1); if (e) return e; }
   return "";

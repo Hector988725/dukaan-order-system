@@ -1507,10 +1507,11 @@ export async function fetchSellerProducts(sellerId) {
   return data || [];
 }
 
-export async function saveSellerProduct(sellerId, productId, { name, category, emoji, imageUrls, description, brand, variants }) {
+export async function saveSellerProduct(sellerId, productId, { name, category, subCategory, emoji, imageUrls, description, brand, variants }) {
   const { data, error } = await supabase.rpc("seller_save_product", {
     p_seller_id: sellerId, p_product_id: productId || null, p_name: name, p_category: category, p_emoji: emoji || null,
     p_image_urls: imageUrls || [], p_description: description || null, p_brand: brand || null, p_variants: variants,
+    p_sub_category: subCategory || null,
   });
   if (error) throw error;
   return data;
@@ -1536,11 +1537,18 @@ export async function uploadSellerImage(originalFile, storeId) {
   return supabase.storage.from("product-images").getPublicUrl(fileName).data.publicUrl;
 }
 
-// Store category names (seller ko suggestions dene ke liye)
-export async function fetchStoreCategories(storeId) {
-  const { data, error } = await supabase.from("products").select("category").eq("store_id", storeId).eq("approval_status", "approved");
-  if (error) throw error;
-  return [...new Set((data || []).map((r) => r.category).filter(Boolean))].sort();
+// Sub-category suggestions: is department me store ke maujooda sub_categories + Super Admin ke presets
+export async function fetchSubCategorySuggestions(storeId, department, businessType) {
+  const out = new Set();
+  try {
+    const { data } = await supabase.from("products").select("sub_category").eq("store_id", storeId).eq("category", department).eq("approval_status", "approved");
+    (data || []).forEach((r) => r.sub_category && out.add(r.sub_category));
+  } catch { /* ignore */ }
+  try {
+    const tree = await fetchBusinessCategories(businessType);
+    tree.forEach((m) => { m.subs.forEach((x) => out.add(x)); });
+  } catch { /* ignore */ }
+  return [...out].sort();
 }
 
 // Store owner: approval ke intezaar me seller products

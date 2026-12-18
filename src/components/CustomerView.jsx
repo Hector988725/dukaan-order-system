@@ -1,3 +1,4 @@
+import { orderCategories } from "../lib/marketplace";
 import React, { useState, useEffect, useMemo, useRef, forwardRef, useImperativeHandle } from "react";
 import { readProductParam, findLinkedProduct, productLink, productShareText } from "../lib/shareLinks";
 import { Search, ChevronRight, X, Check, MessageCircle, Plus, Minus, Trash2, Loader2, Star, LayoutGrid, Facebook, Instagram, Youtube, MapPin, Share2 } from "lucide-react";
@@ -208,7 +209,7 @@ const CustomerView = forwardRef(function CustomerView({ store, products, onOrder
     return () => window.removeEventListener("pageshow", handlePageShow);
   }, []);
 
-  const categories = ["All", ...Array.from(new Set(products.map((p) => p.category)))];
+  const categories = ["All", ...orderCategories(Array.from(new Set(products.map((p) => p.category))), products.some((p) => p.seller_id))];
   // Sub-category chips (Cosmetics / Gift-Toys): sirf tab jab chuni hui category ke
   // products mein sub_category bhari ho. Purane shops mein yeh row kabhi dikhti hi nahi.
   const subCategories = activeCategory === "All" ? [] :

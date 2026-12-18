@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import { Plus, Pencil, Trash2, X, Loader2, ImagePlus, Eye, EyeOff } from "lucide-react";
-import { fetchSellerProducts, saveSellerProduct, deleteSellerProduct, setSellerProductAvailable, uploadSellerImage, fetchStoreCategories } from "../lib/api";
+import { fetchSellerProducts, saveSellerProduct, deleteSellerProduct, setSellerProductAvailable, uploadSellerImage, fetchSubCategorySuggestions } from "../lib/api";
 import { friendlyError } from "../lib/errors";
-import { emptyVariant, validateSellerProduct, variantsPayload, variantToForm, savingsText, productStatus } from "../lib/marketplace";
+import { DEPARTMENTS, emptyVariant, validateSellerProduct, variantsPayload, variantToForm, savingsText, productStatus } from "../lib/marketplace";
 
 // Approved seller ka "My Products" screen
 const STATUS_COLOR = { live: "#1B4332", pending: "#B26A00", rejected: "#B3261E", hidden: "#5C5747" };
@@ -49,6 +49,7 @@ export default function SellerProducts({ seller }) {
                 <div style={{ fontWeight: 700, fontSize: 13.5, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{p.name}</div>
                 <span style={{ fontSize: 10.5, fontWeight: 700, color: STATUS_COLOR[st.key], whiteSpace: "nowrap" }}>{st.text}</span>
               </div>
+              <div style={{ fontSize: 11, color: "#8B8576" }}>{p.category}{p.sub_category ? ` › ${p.sub_category}` : ""}</div>
               <div style={{ fontSize: 12, color: "#5C5747" }}>
                 {v0 ? <>₹{v0.price}{v0.mrp && v0.mrp > v0.price ? <> <s style={{ color: "#8B8576" }}>₹{v0.mrp}</s> <span style={{ color: "#1B4332", fontWeight: 700 }}>{savingsText(v0.mrp, v0.price)}</span></> : null}</> : "—"}
                 {(p.variants || []).length > 1 ? ` · ${p.variants.length} sizes` : ""}
@@ -77,6 +78,7 @@ const mini = (c = "#1B4332") => ({ display: "inline-flex", alignItems: "center",
 function ProductForm({ seller, product, onClose, onSaved }) {
   const [name, setName] = useState(product?.name || "");
   const [category, setCategory] = useState(product?.category || "");
+  const [subCategory, setSubCategory] = useState(product?.sub_category || "");
   const [brand, setBrand] = useState(product?.brand || "");
   const [description, setDescription] = useState(product?.description || "");
   const [images, setImages] = useState(product?.image_urls?.length ? product.image_urls : (product?.image_url ? [product.image_url] : []));
@@ -87,7 +89,13 @@ function ProductForm({ seller, product, onClose, onSaved }) {
   const [uploading, setUploading] = useState(false);
   const fileRef = useRef(null);
 
-  useEffect(() => { fetchStoreCategories(seller.store_id).then(setCats).catch(() => {}); }, [seller.store_id]);
+  useEffect(() => {
+    const d = DEPARTMENTS.find((x) => x.name === category);
+    if (!d) { setCats([]); return; }
+    let alive = true;
+    fetchSubCategorySuggestions(seller.store_id, category, d.bt).then((l) => alive && setCats(l)).catch(() => {});
+    return () => { alive = false; };
+  }, [seller.store_id, category]);
 
   const setV = (i, patch) => setVariants((vs) => vs.map((v, j) => (j === i ? { ...v, ...patch } : v)));
 
@@ -108,7 +116,7 @@ function ProductForm({ seller, product, onClose, onSaved }) {
     if (v) { setError(v); return; }
     setBusy(true); setError("");
     try {
-      await saveSellerProduct(seller.id, product?.id, { name, category, imageUrls: images, description, brand, variants: variantsPayload(variants) });
+      await saveSellerProduct(seller.id, product?.id, { name, category, subCategory, imageUrls: images, description, brand, variants: variantsPayload(variants) });
       onSaved();
     } catch (e) { setError(friendlyError(e, "en")); } finally { setBusy(false); }
   };
@@ -123,8 +131,13 @@ function ProductForm({ seller, product, onClose, onSaved }) {
         </div>
 
         <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Product name * (e.g. Colgate Strong Teeth)" style={inp} maxLength={100} />
-        <input value={category} onChange={(e) => setCategory(e.target.value)} list="seller-cats" placeholder="Category * (e.g. Toothpaste)" style={inp} maxLength={60} />
-        <datalist id="seller-cats">{cats.map((c) => <option key={c} value={c} />)}</datalist>
+        <select value={category} onChange={(e) => { setCategory(e.target.value); setSubCategory(""); }} style={{ ...inp, color: category ? "#1A1A1A" : "#8B8576" }}>
+          <option value="">Category * (choose one)</option>
+          {category && !DEPARTMENTS.some((d) => d.name === category) && <option value={category}>{category}</option>}
+          {DEPARTMENTS.map((d) => <option key={d.key} value={d.name}>{d.emoji} {d.name}</option>)}
+        </select>
+        <input value={subCategory} onChange={(e) => setSubCategory(e.target.value)} list="seller-subcats" placeholder="Type (optional, e.g. Toothpaste, T-shirt)" style={inp} maxLength={60} />
+        <datalist id="seller-subcats">{cats.map((c) => <option key={c} value={c} />)}</datalist>
         <input value={brand} onChange={(e) => setBrand(e.target.value)} placeholder="Brand (optional)" style={inp} maxLength={60} />
 
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
