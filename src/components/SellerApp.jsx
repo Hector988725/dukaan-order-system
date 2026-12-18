@@ -4,6 +4,7 @@ import AccountSwitcher from "./AccountSwitcher";
 import PasswordMeter from "./PasswordMeter";
 import SyncButton from "./SyncButton";
 import SellerProducts from "./SellerProducts";
+import InstallAppButton from "./InstallAppButton";
 import { signUp, signIn, signOut, onAuthChange, fetchMarketplaceStore, applyAsSeller, fetchMySellerRecords } from "../lib/api";
 import { friendlyError } from "../lib/errors";
 import { passwordError } from "../lib/password";
@@ -17,6 +18,17 @@ export default function SellerApp() {
   const slug = sellerSlugFromPath(window.location.pathname);
   const [user, setUser] = useState(undefined);
   useEffect(() => onAuthChange((u) => setUser(u)), []);
+  // /seller/<slug> generic index.html se aata hai — install ke liye Seller app ka manifest/icon lagao
+  useEffect(() => {
+    try {
+      const set = (sel, attr, val) => { const el = document.querySelector(sel); if (el) el.setAttribute(attr, val); };
+      set('link[rel="manifest"]', "href", "/manifest-seller.json");
+      set('link[rel="apple-touch-icon"]', "href", "/apple-touch-icon-seller.png");
+      set('meta[name="theme-color"]', "content", "#0F766E");
+      set('meta[name="apple-mobile-web-app-title"]', "content", "Seller");
+      document.title = "Seller App";
+    } catch { /* ignore */ }
+  }, []);
 
   if (user === undefined) return <Center><Loader2 size={20} className="spin" /></Center>;
   if (!user) return <SellerAuth slug={slug} onAuthed={setUser} />;
@@ -95,6 +107,9 @@ function SellerAuth({ slug, onAuthed }) {
   return (
     <div style={{ maxWidth: 360, margin: "60px auto", padding: "0 18px", fontFamily: "'Inter', sans-serif" }}>
       <Header title="Seller Portal" sub={storeName ? `Sell your products in ${storeName}` : "Sell your products in a partner store"} />
+      <div style={{ display: "flex", justifyContent: "center", marginBottom: 12 }}>
+        <InstallAppButton role="seller" appName="Seller" lang="en" label="Install Seller App" helpTitle="Install Seller App" color="#0F766E" compact />
+      </div>
       <div style={{ display: "flex", background: "#F0EBDC", borderRadius: 10, padding: 3, marginBottom: 14 }}>
         {[["signup", "Sign up"], ["login", "Login"]].map(([k, l]) => (
           <button key={k} onClick={() => { setMode(k); setError(""); }} style={{ flex: 1, padding: "8px 0", borderRadius: 8, border: "none", fontSize: 12.5, fontWeight: 700, cursor: "pointer", background: mode === k ? "white" : "transparent", color: mode === k ? "#1B4332" : "#8B8576" }}>{l}</button>
@@ -133,6 +148,7 @@ function SellerHome({ user, slug }) {
 
   const top = (
     <div style={{ display: "flex", justifyContent: "flex-end", alignItems: "center", gap: 6, marginBottom: 10 }}>
+      <InstallAppButton role="seller" appName="Seller" lang="en" label="Install app" helpTitle="Install Seller App" color="#0F766E" compact />
       <SyncButton onSync={load} variant="outline" />
       <AccountSwitcher />
       <button onClick={() => signOut().then(() => window.location.reload())} style={{ display: "flex", alignItems: "center", gap: 5, border: "1px solid #E3DECF", background: "white", borderRadius: 8, padding: "6px 10px", fontSize: 12, fontWeight: 700, color: "#5C5747", cursor: "pointer" }}>
