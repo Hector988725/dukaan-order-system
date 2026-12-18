@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { Check, X, Pause, Play, Phone, MessageCircle, Copy, Share2, Loader2 } from "lucide-react";
-import { fetchStoreSellers, decideSeller } from "../lib/api";
+import { fetchStoreSellers, decideSeller, fetchPendingSellerProducts, decideProduct } from "../lib/api";
+import { savingsText } from "../lib/marketplace";
 import { friendlyError } from "../lib/errors";
 import { sellerSignupLink, sellerInviteText, sellerStatusText } from "../lib/marketplace";
 import SyncButton from "./SyncButton";
@@ -15,10 +16,13 @@ export default function SellerManager({ store }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState("");
   const [copied, setCopied] = useState(false);
+  const [pendingProducts, setPendingProducts] = useState([]);
 
   const load = useCallback(async () => {
     try { setRows(await fetchStoreSellers(store.id)); setError(""); }
     catch (e) { setError(friendlyError(e, "en")); }
+    // products approval list: migration B na chali ho to bhi sellers tab chalta rahe
+    fetchPendingSellerProducts(store.id).then(setPendingProducts).catch(() => setPendingProducts([]));
   }, [store.id]);
   useEffect(() => { load(); }, [load]);
 
@@ -31,6 +35,13 @@ export default function SellerManager({ store }) {
   const act = async (id, status, opts) => {
     setBusy(id); setError("");
     try { await decideSeller(id, status, opts); await load(); }
+    catch (e) { setError(friendlyError(e, "en")); }
+    finally { setBusy(""); }
+  };
+
+  const decideP = async (ids, status) => {
+    setBusy("products"); setError("");
+    try { for (const id of ids) await decideProduct(id, status); await load(); }
     catch (e) { setError(friendlyError(e, "en")); }
     finally { setBusy(""); }
   };
@@ -51,6 +62,34 @@ export default function SellerManager({ store }) {
           <button onClick={waInvite} style={btn("#25D366", "white")}><Share2 size={13} /> Share on WhatsApp</button>
         </div>
       </div>
+
+      {pendingProducts.length > 0 && (
+        <div style={{ background: "#FFF6E5", border: "1px solid #F0D9A8", borderRadius: "12px", padding: "13px", display: "flex", flexDirection: "column", gap: "9px" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+            <div style={{ fontWeight: 700, fontSize: "13.5px", color: "#8A5300" }}>Products waiting for approval ({pendingProducts.length})</div>
+            <button disabled={busy === "products"} onClick={() => decideP(pendingProducts.map((p) => p.id), "approved")} style={btn("#1B4332", "white")}>Approve all</button>
+          </div>
+          {pendingProducts.map((p) => {
+            const v0 = (p.variants || [])[0];
+            return (
+              <div key={p.id} style={{ background: "white", borderRadius: 10, padding: "9px 10px", display: "flex", gap: 9, alignItems: "center" }}>
+                <div style={{ width: 44, height: 44, borderRadius: 8, background: "#F7F5F0", overflow: "hidden", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 20 }}>
+                  {p.image_url ? <img src={p.image_url} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : (p.emoji || "📦")}
+                </div>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ fontWeight: 700, fontSize: "13px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{p.name}</div>
+                  <div style={{ fontSize: "11.5px", color: "#5C5747" }}>{p.market_sellers?.shop_name || "Seller"} · {p.category}</div>
+                  {v0 && <div style={{ fontSize: "11.5px", color: "#5C5747" }}>₹{v0.price}{v0.mrp > v0.price ? ` (MRP ₹${v0.mrp} · ${savingsText(v0.mrp, v0.price)})` : ""} · stock {v0.stock}{(p.variants || []).length > 1 ? ` · ${p.variants.length} sizes` : ""}</div>}
+                </div>
+                <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
+                  <button disabled={busy === "products"} onClick={() => decideP([p.id], "approved")} style={btn("#1B4332", "white")}><Check size={12} /></button>
+                  <button disabled={busy === "products"} onClick={() => decideP([p.id], "rejected")} style={btn("#F3E1DF", "#B3261E")}><X size={12} /></button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
 
       <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
         <div style={{ display: "flex", gap: "6px", overflowX: "auto", flex: 1 }}>

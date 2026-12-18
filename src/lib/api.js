@@ -232,6 +232,7 @@ export async function fetchProducts(storeId) {
     .from("products")
     .select("*, variants(*)")
     .eq("store_id", storeId)
+    .eq("approval_status", "approved")   // seller ke pending/rejected products customer ko nahi dikhte
     .order("sort_order", { ascending: true });
   if (error) throw error;
   return data;
@@ -1486,4 +1487,68 @@ export async function decideSeller(sellerId, status, { commission = null, reason
   });
   if (error) throw error;
   return data;
+}
+
+// ---- Seller products ----
+export async function fetchSellerProducts(sellerId) {
+  const { data, error } = await supabase
+    .from("products")
+    .select("*, variants(*)")
+    .eq("seller_id", sellerId)
+    .order("created_at", { ascending: false });
+  if (error) throw error;
+  return data || [];
+}
+
+export async function saveSellerProduct(sellerId, productId, { name, category, emoji, imageUrls, description, brand, variants }) {
+  const { data, error } = await supabase.rpc("seller_save_product", {
+    p_seller_id: sellerId, p_product_id: productId || null, p_name: name, p_category: category, p_emoji: emoji || null,
+    p_image_urls: imageUrls || [], p_description: description || null, p_brand: brand || null, p_variants: variants,
+  });
+  if (error) throw error;
+  return data;
+}
+
+export async function deleteSellerProduct(sellerId, productId) {
+  const { error } = await supabase.rpc("seller_delete_product", { p_seller_id: sellerId, p_product_id: productId });
+  if (error) throw error;
+}
+
+export async function setSellerProductAvailable(sellerId, productId, available) {
+  const { error } = await supabase.rpc("seller_set_available", { p_seller_id: sellerId, p_product_id: productId, p_available: available });
+  if (error) throw error;
+}
+
+// Seller ke liye photo upload (store ke folder me; quota owner ke hisaab se nahi roka jaata)
+export async function uploadSellerImage(originalFile, storeId) {
+  const file = await compressImage(originalFile);
+  const ext = (file.name.split(".").pop() || "jpg").toLowerCase();
+  const fileName = `${storeId}/${Date.now()}-${Math.random().toString(36).slice(2, 7)}.${ext}`;
+  const { error } = await supabase.storage.from("product-images").upload(fileName, file, { cacheControl: "3600", upsert: false });
+  if (error) throw error;
+  return supabase.storage.from("product-images").getPublicUrl(fileName).data.publicUrl;
+}
+
+// Store category names (seller ko suggestions dene ke liye)
+export async function fetchStoreCategories(storeId) {
+  const { data, error } = await supabase.from("products").select("category").eq("store_id", storeId).eq("approval_status", "approved");
+  if (error) throw error;
+  return [...new Set((data || []).map((r) => r.category).filter(Boolean))].sort();
+}
+
+// Store owner: approval ke intezaar me seller products
+export async function fetchPendingSellerProducts(storeId) {
+  const { data, error } = await supabase
+    .from("products")
+    .select("*, variants(*), market_sellers(shop_name)")
+    .eq("store_id", storeId)
+    .eq("approval_status", "pending")
+    .order("created_at", { ascending: true });
+  if (error) throw error;
+  return data || [];
+}
+
+export async function decideProduct(productId, status) {
+  const { error } = await supabase.rpc("decide_product", { p_product_id: productId, p_status: status });
+  if (error) throw error;
 }

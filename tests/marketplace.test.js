@@ -23,3 +23,36 @@ describe("marketplace helpers", () => {
   });
   it("status text", () => { expect(sellerStatusText("suspended")).toBe("Paused"); });
 });
+
+import { emptyVariant, checkVariantRow, validateSellerProduct, variantsPayload, variantToForm, savingsText, productStatus } from "../src/lib/marketplace";
+
+describe("seller product form", () => {
+  const ok = { ...emptyVariant(), mrp: "100", price: "80", stock: "5" };
+  it("accepts a valid single variant", () => {
+    expect(validateSellerProduct({ name: "Colgate", category: "Toothpaste", variants: [ok] })).toBe("");
+  });
+  it("rejects price above MRP, missing stock, bad offer", () => {
+    expect(checkVariantRow({ ...ok, price: "120" }, false)).toMatch(/more than MRP/);
+    expect(checkVariantRow({ ...ok, stock: "" }, false)).toMatch(/stock/i);
+    expect(checkVariantRow({ ...ok, offer_enabled: true, offer_price: "90" }, false)).toMatch(/Offer price/);
+    expect(checkVariantRow({ ...ok, offer_enabled: true, offer_price: "70", offer_starts_at: "2026-12-20T10:00", offer_ends_at: "2026-12-19T10:00" }, false)).toMatch(/end time/);
+  });
+  it("needs size name when several sizes", () => {
+    expect(validateSellerProduct({ name: "Colgate", category: "Paste", variants: [ok, { ...ok }] })).toMatch(/size/i);
+  });
+  it("payload uses defaults and null MRP", () => {
+    const p = variantsPayload([{ ...emptyVariant(), price: "50", stock: "2" }])[0];
+    expect(p).toMatchObject({ label: "Standard", unit: "piece", mrp: null, price: 50, stock: 2, offer_enabled: false, offer_price: null });
+  });
+  it("round-trips a db variant to form", () => {
+    const f = variantToForm({ id: "x", label: "Standard", unit: "piece", price: 50, mrp: 60, stock: 3, offer_enabled: false });
+    expect(f).toMatchObject({ id: "x", label: "", mrp: "60", price: "50", stock: "3" });
+  });
+  it("savings and status", () => {
+    expect(savingsText(100, 80)).toBe("Save ₹20 (20%)");
+    expect(savingsText(80, 80)).toBe("");
+    expect(productStatus({ approval_status: "pending" }).key).toBe("pending");
+    expect(productStatus({ approval_status: "approved", is_available: false }).key).toBe("hidden");
+    expect(productStatus({ approval_status: "approved", is_available: true }).key).toBe("live");
+  });
+});

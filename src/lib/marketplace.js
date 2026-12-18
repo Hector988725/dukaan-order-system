@@ -34,3 +34,74 @@ export function validateSellerForm({ shopName, ownerName, phone }) {
   if (String(phone || "").replace(/\D/g, "").slice(-10).length !== 10) return "Enter a valid 10-digit mobile number.";
   return "";
 }
+
+// ---------- Seller product form ----------
+export function emptyVariant() {
+  return { label: "", unit: "piece", mrp: "", price: "", stock: "", offer_enabled: false, offer_price: "", offer_starts_at: "", offer_ends_at: "" };
+}
+
+// Variant row ko server ke format me badalta hai; galti ho to { error } deta hai.
+export function checkVariantRow(v, multi) {
+  const price = Number(v.price);
+  if (v.price === "" || isNaN(price) || price <= 0) return "Enter the selling price (more than 0).";
+  if (String(v.mrp ?? "").trim() !== "") {
+    const mrp = Number(v.mrp);
+    if (isNaN(mrp) || mrp <= 0) return "MRP must be a valid number.";
+    if (mrp < price) return "Selling price cannot be more than MRP.";
+  }
+  if (v.stock === "" || v.stock == null || isNaN(Number(v.stock)) || Number(v.stock) < 0) return "Enter the stock (0 or more).";
+  if (multi && !String(v.label || "").trim()) return "Give each size a name (like 100 g, 1 kg).";
+  if (v.offer_enabled) {
+    const op = Number(v.offer_price);
+    if (v.offer_price === "" || isNaN(op) || op <= 0 || op >= price) return "Offer price must be less than the selling price.";
+    if (v.offer_starts_at && v.offer_ends_at && new Date(v.offer_ends_at) <= new Date(v.offer_starts_at)) return "Offer end time must be after the start time.";
+  }
+  return "";
+}
+
+export function validateSellerProduct({ name, category, variants }) {
+  if (String(name || "").trim().length < 2) return "Enter the product name.";
+  if (String(category || "").trim().length < 2) return "Choose or type a category.";
+  if (!variants || variants.length === 0) return "Add at least one price.";
+  for (const v of variants) { const e = checkVariantRow(v, variants.length > 1); if (e) return e; }
+  return "";
+}
+
+export function variantsPayload(variants) {
+  return variants.map((v) => ({
+    ...(v.id ? { id: v.id } : {}),
+    label: String(v.label || "").trim() || "Standard",
+    unit: String(v.unit || "").trim() || "piece",
+    mrp: String(v.mrp ?? "").trim() === "" ? null : Number(v.mrp),
+    price: Number(v.price),
+    stock: Number(v.stock),
+    offer_enabled: !!v.offer_enabled,
+    offer_price: v.offer_enabled ? Number(v.offer_price) : null,
+    offer_starts_at: v.offer_enabled && v.offer_starts_at ? new Date(v.offer_starts_at).toISOString() : null,
+    offer_ends_at: v.offer_enabled && v.offer_ends_at ? new Date(v.offer_ends_at).toISOString() : null,
+  }));
+}
+
+// DB variant -> form row
+export function variantToForm(v) {
+  const loc = (iso) => { if (!iso) return ""; const d = new Date(iso); const p = (n) => String(n).padStart(2, "0"); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; };
+  return {
+    id: v.id, label: v.label === "Standard" ? "" : (v.label || ""), unit: v.unit || "piece",
+    mrp: v.mrp == null ? "" : String(v.mrp), price: String(v.price ?? ""), stock: String(v.stock ?? ""),
+    offer_enabled: !!v.offer_enabled, offer_price: v.offer_price == null ? "" : String(v.offer_price),
+    offer_starts_at: loc(v.offer_starts_at), offer_ends_at: loc(v.offer_ends_at),
+  };
+}
+
+export function savingsText(mrp, price) {
+  const m = Number(mrp), p = Number(price);
+  if (!m || !p || m <= p) return "";
+  return `Save ₹${Math.round((m - p) * 100) / 100} (${Math.round(((m - p) / m) * 100)}%)`;
+}
+
+export function productStatus(p) {
+  if (p.approval_status === "pending") return { key: "pending", text: "Waiting for approval" };
+  if (p.approval_status === "rejected") return { key: "rejected", text: "Not approved" };
+  if (p.is_available === false) return { key: "hidden", text: "Hidden" };
+  return { key: "live", text: "Live" };
+}

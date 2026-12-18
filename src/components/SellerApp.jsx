@@ -3,6 +3,7 @@ import { Store, Mail, Lock, Eye, EyeOff, LogOut, Loader2, Clock, CheckCircle2, X
 import AccountSwitcher from "./AccountSwitcher";
 import PasswordMeter from "./PasswordMeter";
 import SyncButton from "./SyncButton";
+import SellerProducts from "./SellerProducts";
 import { signUp, signIn, signOut, onAuthChange, fetchMarketplaceStore, applyAsSeller, fetchMySellerRecords } from "../lib/api";
 import { friendlyError } from "../lib/errors";
 import { passwordError } from "../lib/password";
@@ -145,6 +146,12 @@ function SellerHome({ user, slug }) {
   if (state.error) return wrap(<div style={{ color: "#B3261E", fontSize: 13 }}>{state.error}</div>);
 
   const { rec, store } = state;
+  if (rec && rec.status === "approved") {
+    return wrap(<>
+      <Header title={rec.shop_name} sub={`Seller at ${rec.stores?.name || "the store"}`} />
+      <SellerProducts seller={rec} />
+    </>);
+  }
   if (rec) return wrap(<SellerStatus rec={rec} onReapply={() => setState({ ...state, rec: null })} />);
 
   if (!slug) {
