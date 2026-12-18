@@ -87,3 +87,29 @@ describe("departments", () => {
     for (const n of DEPARTMENT_NAMES) expect(sql).toContain(`'${n}'`);
   });
 });
+
+import { groupSellerProducts, productGroupKey, sellerLabel, groupMinPrice } from "../src/lib/marketplace";
+describe("customer seller grouping", () => {
+  const mk = (id, name, seller, price, stock = 5, extra = {}) => ({ id, name, brand: "Colgate", category: "Kirana", seller_id: seller, seller_name: seller ? `S${seller}` : null, variants: [{ id: id + "v", price, stock }], ...extra });
+  it("groups same name+brand+category from different sellers, keeps order", () => {
+    const list = [mk("a", "Colgate Strong", 1, 80), mk("z", "Tata Salt", 2, 20, 5, { brand: "Tata" }), mk("b", "colgate  strong!", 2, 78), mk("c", "Colgate Strong", null, 85)];
+    const out = groupSellerProducts(list, true);
+    expect(out).toHaveLength(2);
+    expect(out[0].type).toBe("group");
+    expect(out[0].products.map((p) => p.id)).toEqual(["a", "b", "c"]);
+    expect(out[1].type).toBe("single");
+  });
+  it("does nothing for normal stores", () => {
+    const list = [mk("a", "X", null, 1), mk("b", "X", null, 1)];
+    expect(groupSellerProducts(list, false).every((e) => e.type === "single")).toBe(true);
+  });
+  it("different category is not grouped", () => {
+    expect(productGroupKey({ name: "A", brand: "B", category: "Kirana" })).not.toBe(productGroupKey({ name: "A", brand: "B", category: "Medical" }));
+  });
+  it("label and min price (ignores out of stock)", () => {
+    expect(sellerLabel({ seller_name: "Rich Mart" }, "Saubhagya")).toBe("Rich Mart");
+    expect(sellerLabel({}, "Saubhagya")).toBe("Saubhagya");
+    expect(groupMinPrice([mk("a", "n", 1, 80, 0), mk("b", "n", 2, 90, 3)])).toBe(90);
+    expect(groupMinPrice([mk("a", "n", 1, 80, 0)])).toBe(null);
+  });
+});

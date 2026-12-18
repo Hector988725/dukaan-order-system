@@ -130,3 +130,34 @@ export function productStatus(p) {
   if (p.is_available === false) return { key: "hidden", text: "Hidden" };
   return { key: "live", text: "Live" };
 }
+
+// ---------- Customer side: same cheez, kai sellers ----------
+const norm = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+export function productGroupKey(p) { return `${norm(p.category)}|${norm(p.brand)}|${norm(p.name)}`; }
+
+// Seller ka naam; seller_id na ho to dukaan khud (Saubhagya) bechti hai
+export function sellerLabel(p, storeName) { return p.seller_name || storeName || "Store"; }
+
+// Marketplace me same naam+brand+category ke products (alag sellers) ek card me.
+// Sirf tab jab store me koi seller product hai (isMarketplace). Order wahi rehta hai (pehle member ki jagah).
+export function groupSellerProducts(products, isMarketplace) {
+  if (!isMarketplace) return products.map((p) => ({ type: "single", product: p }));
+  const groups = new Map();
+  products.forEach((p) => { const k = productGroupKey(p); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(p); });
+  const out = [], seen = new Set();
+  products.forEach((p) => {
+    const k = productGroupKey(p);
+    if (seen.has(k)) return;
+    seen.add(k);
+    const list = groups.get(k);
+    out.push(list.length > 1 ? { type: "group", key: k, products: list } : { type: "single", product: p });
+  });
+  return out;
+}
+
+// Group ki sabse kam price (offer ke baad) — priceOf(variant) se
+export function groupMinPrice(products, priceOf = (v) => v.price) {
+  let min = Infinity;
+  products.forEach((p) => (p.variants || []).forEach((v) => { if (v.stock > 0) min = Math.min(min, priceOf(v)); }));
+  return min === Infinity ? null : min;
+}

@@ -31,7 +31,7 @@ export default function SellerProducts({ seller }) {
       <button onClick={() => setEditing("new")} style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 6, background: "#1B4332", color: "white", border: "none", borderRadius: 10, padding: "12px 0", fontWeight: 700, fontSize: 13.5, cursor: "pointer" }}>
         <Plus size={16} /> Add product
       </button>
-      <div style={{ fontSize: 11.5, color: "#8B8576", lineHeight: 1.5 }}>New products go live after {seller.stores?.name || "the store"} approves them. Price, stock and offer changes on live products apply immediately.</div>
+      <div style={{ fontSize: 11.5, color: "#8B8576", lineHeight: 1.5 }}>Your products go live right away. Price, stock and offer changes apply immediately. {seller.stores?.name || "The store"} may hide a product if needed.</div>
       {error && <div style={{ color: "#B3261E", fontSize: 12 }}>{error}</div>}
       {items === null && !error && <div style={{ textAlign: "center", padding: 20 }}><Loader2 size={18} className="spin" /></div>}
       {items && items.length === 0 && <div style={{ textAlign: "center", color: "#8B8576", fontSize: 12.5, padding: "26px 10px" }}>No products yet. Tap “Add product”.</div>}
@@ -189,7 +189,7 @@ function ProductForm({ seller, product, onClose, onSaved }) {
 
         {error && <div style={{ color: "#B3261E", fontSize: 12 }}>{error}</div>}
         <button onClick={submit} disabled={busy || uploading} style={{ background: busy ? "#D8D2BF" : "#1B4332", color: "white", border: "none", borderRadius: 10, padding: "12px 0", fontWeight: 700, fontSize: 13.5, cursor: busy ? "not-allowed" : "pointer" }}>
-          {busy ? "Saving..." : product ? "Save changes" : "Send for approval"}
+          {busy ? "Saving..." : product ? "Save changes" : "Add product"}
         </button>
       </div>
     </div>

@@ -1,4 +1,4 @@
-import { orderCategories } from "../lib/marketplace";
+import { orderCategories, groupSellerProducts, sellerLabel, groupMinPrice } from "../lib/marketplace";
 import React, { useState, useEffect, useMemo, useRef, forwardRef, useImperativeHandle } from "react";
 import { readProductParam, findLinkedProduct, productLink, productShareText } from "../lib/shareLinks";
 import { Search, ChevronRight, X, Check, MessageCircle, Plus, Minus, Trash2, Loader2, Star, LayoutGrid, Facebook, Instagram, Youtube, MapPin, Share2 } from "lucide-react";
@@ -109,6 +109,7 @@ const CustomerView = forwardRef(function CustomerView({ store, products, onOrder
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [orderPlaced, setOrderPlaced] = useState(null);
   const [variantPicker, setVariantPicker] = useState(null);
+  const [sellerChooser, setSellerChooser] = useState(null);   // same cheez ke kai sellers: [products]
   const [submitting, setSubmitting] = useState(false);
   const [resumeCheckout, setResumeCheckout] = useState(null);
   const [flyingItems, setFlyingItems] = useState([]);
@@ -220,6 +221,10 @@ const CustomerView = forwardRef(function CustomerView({ store, products, onOrder
       && `${p.name} ${p.brand || ""}`.toLowerCase().includes(search.toLowerCase())
   );
 
+  // Marketplace (Saubhagya): same naam wale products ek card me, customer seller chunta hai
+  const isMarketplace = products.some((p) => p.seller_id);
+  const gridEntries = useMemo(() => groupSellerProducts(filtered, isMarketplace), [filtered, isMarketplace]);
+
   // Flat lookup: variantId -> { product, variant }
   // useMemo lagaya hai taaki bade catalog/cart (20-100+ items) ke saath
   // search typing ya category switch karne par har render pe recompute na
@@ -245,6 +250,7 @@ const CustomerView = forwardRef(function CustomerView({ store, products, onOrder
         return {
           ...entry.variant, price: pricing.effectivePrice, isLimitedTimeOffer: pricing.isLimitedTimeOffer,
           productId: entry.product.id, productName: entry.product.name, emoji: entry.product.emoji, image_url: entry.product.image_url || null, qty,
+          sellerId: entry.product.seller_id || null, sellerName: entry.product.seller_id ? sellerLabel(entry.product, store.name) : null,
         };
       })
       .filter(Boolean);
@@ -454,7 +460,7 @@ const CustomerView = forwardRef(function CustomerView({ store, products, onOrder
         payment_status: isUpi ? "Pending Verification" : "Cash on Delivery",
         status: "New",
         items: [
-          ...cartItems.map((it) => ({ variant_id: it.id, name: it.productName, variant: it.label, qty: it.qty, unit: it.unit, price: it.price, mrp: it.mrp || undefined, gst_rate: store.gst_enabled ? (it.gst_rate || 0) : undefined })),
+          ...cartItems.map((it) => ({ variant_id: it.id, name: it.productName, variant: it.label, qty: it.qty, unit: it.unit, price: it.price, mrp: it.mrp || undefined, gst_rate: store.gst_enabled ? (it.gst_rate || 0) : undefined, seller_id: it.sellerId || undefined, seller_name: it.sellerName || undefined })),
           ...comboExpandedItems,
         ],
         total: orderBase + deliveryFee,
@@ -641,10 +647,13 @@ const CustomerView = forwardRef(function CustomerView({ store, products, onOrder
             {t("No products found.")}
           </div>
         )}
-        {filtered.map((p, idx) => (
+        {gridEntries.map((entry, idx) => entry.type === "group" ? (
+          <SellerGroupCard key={entry.key} products={entry.products} theme={theme} onOpen={() => setSellerChooser(entry.products)} />
+        ) : (
           <ProductCard
-            key={p.id}
-            product={p}
+            key={entry.product.id}
+            product={entry.product}
+            soldBy={isMarketplace ? sellerLabel(entry.product, store.name) : null}
             idx={idx}
             theme={theme}
             isGalleryMode={isGalleryMode}
@@ -716,6 +725,9 @@ const CustomerView = forwardRef(function CustomerView({ store, products, onOrder
         <ShareAppButton audience="customer" lang={lang} />
       </div>
 
+      {sellerChooser && !bookingMode && (
+        <SellerChooserModal products={sellerChooser} storeName={store.name} cart={cart} addToCart={addToCart} decFromCart={decFromCart} theme={theme} onClose={() => setSellerChooser(null)} triggerFlyToCart={triggerFlyToCart} cartCount={cartCount} cartTotal={cartTotal} onGoToCart={() => { setSellerChooser(null); setCartOpen(true); }} />
+      )}
       {variantPicker && !bookingMode && (
         <VariantPickerModal product={variantPicker} cart={cart} addToCart={addToCart} decFromCart={decFromCart} theme={theme} onClose={() => setVariantPicker(null)} triggerFlyToCart={triggerFlyToCart} cartCount={cartCount} cartTotal={cartTotal} onGoToCart={() => { setVariantPicker(null); setDetailProduct(null); setCartOpen(true); }} />
       )}
@@ -1153,7 +1165,7 @@ function ComboCard({ combo, qty, onAdd, onDec, onOpen, theme }) {
   );
 }
 
-function ProductCard({ product: p, idx, theme, isGalleryMode, bookingMode, onBookNow, cart, addToCart, decFromCart, onBuyNow, triggerFlyToCart, setDetailProduct, setVariantPicker, serverOffsetMs }) {
+function ProductCard({ product: p, soldBy, idx, theme, isGalleryMode, bookingMode, onBookNow, cart, addToCart, decFromCart, onBuyNow, triggerFlyToCart, setDetailProduct, setVariantPicker, serverOffsetMs }) {
   const { t, lang } = useLang();
   const totalStock = p.variants.reduce((s, v) => s + v.stock, 0);
   // "Available: No" (dukaandar ne band kiya) ko bhi out-of-stock jaisa dikhate hain
@@ -1230,6 +1242,7 @@ function ProductCard({ product: p, idx, theme, isGalleryMode, bookingMode, onBoo
       <div>
         {p.brand && <div style={{ fontSize: "10px", fontWeight: 700, color: "#8B8576", textTransform: "uppercase", letterSpacing: "0.3px" }}>{p.brand}</div>}
         <div style={{ fontWeight: 600, fontSize: "13px", lineHeight: 1.3 }}>{p.name}</div>
+        {soldBy && <div style={{ fontSize: "10.5px", color: "#8B8576", marginTop: "1px" }}>{t("Sold by")} <b style={{ color: "#5C5747" }}>{soldBy}</b></div>}
 
         {/* Limited-Time Offer block — header, exact expiry, aur live countdown */}
         {pricing?.isLimitedTimeOffer && (
@@ -1556,6 +1569,99 @@ function VariantPickerModal({ product, cart, addToCart, decFromCart, theme, onCl
   );
 }
 
+// Same cheez ka card (kai sellers) — tap karke seller chuno
+function SellerGroupCard({ products, theme, onOpen }) {
+  const { t } = useLang();
+  const first = products.find((p) => p.image_url) || products[0];
+  const min = groupMinPrice(products, (v) => getVariantPricing(v).effectivePrice);
+  const allOut = min === null;
+  const mrps = products.flatMap((p) => p.variants.map((v) => v.mrp)).filter(Boolean);
+  return (
+    <div className="ddemo-card ddemo-fade-in ddemo-masonry-item" onClick={onOpen}
+      style={{ background: "white", border: "1px solid #E3DECF", borderRadius: "13px", padding: "0 0 13px", overflow: "hidden", cursor: "pointer", opacity: allOut ? 0.6 : 1 }}>
+      <div style={{ background: first.image_url ? undefined : "linear-gradient(135deg, #F3ECDC 0%, #E9DFC0 100%)", display: "flex", alignItems: "center", justifyContent: "center", minHeight: first.image_url ? undefined : 130 }}>
+        {first.image_url ? <img src={first.image_url} alt={first.name} style={{ width: "100%", display: "block" }} /> : <span style={{ fontSize: "42px" }}>{first.emoji || "📦"}</span>}
+      </div>
+      <div style={{ padding: "8px 13px 0", display: "flex", flexDirection: "column", gap: "6px" }}>
+        <div>
+          {first.brand && <div style={{ fontSize: "10px", fontWeight: 700, color: "#8B8576", textTransform: "uppercase" }}>{first.brand}</div>}
+          <div style={{ fontWeight: 600, fontSize: "13px", lineHeight: 1.3 }}>{first.name}</div>
+          <div style={{ fontSize: "11.5px", color: "#5C5747", marginTop: "3px" }}>
+            {allOut ? t("Out of Stock") : <>{t("From")} <b>₹{min}</b>{mrps.length > 0 && Math.max(...mrps) > min ? <span style={{ color: "#A89F87", textDecoration: "line-through", marginLeft: 5 }}>₹{Math.max(...mrps)}</span> : null}</>}
+          </div>
+        </div>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+          <span style={{ fontSize: "10.5px", fontWeight: 800, color: theme.primary, background: "#F3ECDC", padding: "3px 8px", borderRadius: "999px" }}>🏪 {products.length} {t("sellers")}</span>
+          <span style={{ fontSize: "11.5px", fontWeight: 700, color: theme.primary, display: "flex", alignItems: "center" }}>{t("Choose seller")} <ChevronRight size={13} /></span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// Seller chunne ki screen: har seller ka rate, MRP, bachat aur stock
+function SellerChooserModal({ products, storeName, cart, addToCart, decFromCart, theme, onClose, triggerFlyToCart, cartCount, cartTotal, onGoToCart }) {
+  const { t } = useLang();
+  const minOf = (p) => groupMinPrice([p], (v) => getVariantPricing(v).effectivePrice);
+  const sorted = [...products].sort((a, b) => (minOf(a) ?? 1e9) - (minOf(b) ?? 1e9));
+  const cheapest = minOf(sorted[0]);
+  return (
+    <div style={overlayBottomStyle}>
+      <div style={{ background: "white", width: "100%", maxWidth: "480px", borderRadius: "16px 16px 0 0", maxHeight: "85%", display: "flex", flexDirection: "column", animation: "ddemoSlideUp 0.25s ease" }}>
+        <div style={drawerHeaderStyle}>
+          <div>
+            <div style={{ fontWeight: 700, fontSize: "15px", fontFamily: "'Fraunces', serif" }}>{products[0].name}</div>
+            <div style={{ fontSize: "11.5px", color: "#8B8576" }}>{t("Choose which shop to buy from")}</div>
+          </div>
+          <button onClick={onClose} style={closeBtnStyle}><X size={20} /></button>
+        </div>
+        <div style={{ overflowY: "auto", padding: "4px 18px 16px" }}>
+          {sorted.map((p) => (
+            <div key={p.id} style={{ padding: "12px 0", borderBottom: "1px solid #E3DECF" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "4px" }}>
+                <span style={{ fontWeight: 700, fontSize: "13.5px" }}>🏪 {sellerLabel(p, storeName)}</span>
+                {minOf(p) !== null && minOf(p) === cheapest && products.length > 1 && <span style={{ fontSize: "9.5px", fontWeight: 800, color: "#178C42", background: "#E7F5EA", padding: "1px 6px", borderRadius: "5px" }}>{t("Lowest price")}</span>}
+              </div>
+              {p.variants.map((v) => {
+                const qty = cart[v.id] || 0;
+                const out = v.stock <= 0 || p.is_available === false;
+                const vp = getVariantPricing(v);
+                const mrp = vp.strikePrice || (v.mrp > vp.effectivePrice ? v.mrp : null);
+                return (
+                  <div key={v.id} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "6px 0", opacity: out ? 0.5 : 1 }}>
+                    <div>
+                      {(p.variants.length > 1 || (v.label && v.label !== "Standard")) && <div style={{ fontWeight: 600, fontSize: "12.5px" }}>{v.label}</div>}
+                      <div style={{ display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap" }}>
+                        {mrp && <span style={{ fontSize: "10.5px", color: "#A89F87", textDecoration: "line-through" }}>₹{mrp}</span>}
+                        <span style={{ fontSize: "13px", fontWeight: 700 }}>₹{vp.effectivePrice}</span>
+                        {mrp && <span style={{ fontSize: "10px", fontWeight: 800, color: "#178C42", background: "#E7F5EA", padding: "1px 6px", borderRadius: "5px" }}>{t("Save")} ₹{Math.round((mrp - vp.effectivePrice) * 100) / 100}</span>}
+                        {vp.isLimitedTimeOffer && <span style={{ fontSize: "9.5px", fontWeight: 800, color: "#B3261E" }}>{t("🔥 Limited Time Deal")}</span>}
+                      </div>
+                    </div>
+                    {out ? (
+                      <span style={{ fontSize: "11px", fontWeight: 700, color: "#B3261E" }}>{t("Out of Stock")}</span>
+                    ) : qty === 0 ? (
+                      <button onClick={(e) => { addToCart(v.id); triggerFlyToCart(e.currentTarget, p.image_url, p.emoji); }} className="ddemo-btn ddemo-add-btn" style={{ ...btnOutline(theme), padding: "7px 16px" }}>{t("+ Add")}</button>
+                    ) : (
+                      <QtyStepper qty={qty} onInc={() => addToCart(v.id)} onDec={() => decFromCart(v.id)} />
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          ))}
+        </div>
+        {cartCount > 0 && (
+          <button onClick={onGoToCart} className="ddemo-btn" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", width: "100%", background: theme.primary, color: "white", border: "none", padding: "14px 18px", fontSize: "13.5px", fontWeight: 700, cursor: "pointer", flexShrink: 0 }}>
+            <span>🛒 {cartCount} {cartCount > 1 ? t("items") : t("item")} {t("in Cart")}</span>
+            <span style={{ display: "flex", alignItems: "center", gap: "6px" }}>₹{cartTotal} — {t("Proceed")} <ChevronRight size={15} /></span>
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function CartDrawer({ cartItems, comboCartItems = [], cartTotal, gstSummary, onClose, onRemove, onRemoveCombo, onCheckout }) {
   const { t, lang } = useLang();
   return (
@@ -1597,6 +1703,7 @@ function CartDrawer({ cartItems, comboCartItems = [], cartTotal, gstSummary, onC
                   <div>
                     <div style={{ fontWeight: 600, fontSize: "13px" }}>{it.productName}</div>
                     <div style={{ fontSize: "11.5px", color: "#8B8576" }}>{it.label} · {it.qty} {it.unit} × ₹{it.price}</div>
+                    {it.sellerName && <div style={{ fontSize: "10.5px", color: "#8B8576" }}>{t("Sold by")} {it.sellerName}</div>}
                     {deal && deal.savings > 0 && (
                       <div style={{ fontSize: "10.5px", color: "#178C42", fontWeight: 700 }}>📦 {t("Deal applied: saved")} ₹{deal.savings}</div>
                     )}
