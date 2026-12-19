@@ -161,3 +161,27 @@ export function groupMinPrice(products, priceOf = (v) => v.price) {
   products.forEach((p) => (p.variants || []).forEach((v) => { if (v.stock > 0) min = Math.min(min, priceOf(v)); }));
   return min === Infinity ? null : min;
 }
+
+// ---------- Seller orders / hisaab ----------
+export function money(n) {
+  const v = Math.round(Number(n || 0) * 100) / 100;
+  return "₹" + (Number.isInteger(v) ? v : v.toFixed(2)).toLocaleString("en-IN");
+}
+
+// Order status -> seller ke liye 3 tabs
+export function orderBucket(status) {
+  if (status === "Delivered") return "delivered";
+  if (status === "Cancelled") return "cancelled";
+  return "active";
+}
+
+export function sellerStatusLabel(status) {
+  return ({ New: "New order", Accepted: "Accepted", Preparing: "Packing", Ready: "Ready", "Out for Delivery": "Out for delivery", Delivered: "Delivered", Cancelled: "Cancelled" })[status] || status;
+}
+
+export function canPayAmount(amount, balance) {
+  const a = Number(amount);
+  if (!a || a <= 0) return "Enter an amount more than 0.";
+  if (a > Number(balance) + 0.001) return `Amount is more than the balance (${money(balance)}).`;
+  return "";
+}

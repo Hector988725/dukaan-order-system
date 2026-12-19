@@ -4,6 +4,8 @@ import AccountSwitcher from "./AccountSwitcher";
 import PasswordMeter from "./PasswordMeter";
 import SyncButton from "./SyncButton";
 import SellerProducts from "./SellerProducts";
+import SellerOrders from "./SellerOrders";
+import SellerEarnings from "./SellerEarnings";
 import InstallAppButton from "./InstallAppButton";
 import { signUp, signIn, signOut, onAuthChange, fetchMarketplaceStore, applyAsSeller, fetchMySellerRecords, resetPasswordForEmail, updatePassword } from "../lib/api";
 import { friendlyError } from "../lib/errors";
@@ -185,7 +187,7 @@ function SellerHome({ user, slug }) {
         slug ? fetchMarketplaceStore(slug).catch(() => null) : Promise.resolve(null),
       ]);
       const rec = slug ? records.find((r) => r.stores?.slug === slug || (store && r.store_id === store.id)) : records[0];
-      setState({ loading: false, records, store, rec });
+      setState({ loading: false, records, store, rec, tick: Date.now() });
     } catch (e) { setState({ loading: false, error: friendlyError(e, "en") }); }
   };
   useEffect(() => { load(); }, [slug]);
@@ -207,10 +209,7 @@ function SellerHome({ user, slug }) {
 
   const { rec, store } = state;
   if (rec && rec.status === "approved") {
-    return wrap(<>
-      <Header title={rec.shop_name} sub={`Seller at ${rec.stores?.name || "the store"}`} />
-      <SellerProducts seller={rec} />
-    </>);
+    return wrap(<SellerMain rec={rec} reloadKey={state.tick} />);
   }
   if (rec) return wrap(<SellerStatus rec={rec} onReapply={() => setState({ ...state, rec: null })} />);
 
@@ -336,5 +335,24 @@ function SellerResetPassword({ email, onDone }) {
         )}
       </div>
     </div>
+  );
+}
+
+// ---------- Approved seller: Orders | Products | Earnings ----------
+function SellerMain({ rec, reloadKey }) {
+  const [tab, setTab] = useState("orders");
+  const TABS = [["orders", "Orders"], ["products", "Products"], ["earnings", "Earnings"]];
+  return (
+    <>
+      <Header title={rec.shop_name} sub={`Seller at ${rec.stores?.name || "the store"}`} />
+      <div style={{ display: "flex", background: "#F0EBDC", borderRadius: 10, padding: 3, marginBottom: 14 }}>
+        {TABS.map(([k, l]) => (
+          <button key={k} onClick={() => setTab(k)} style={{ flex: 1, padding: "8px 0", borderRadius: 8, border: "none", fontSize: 12.5, fontWeight: 700, cursor: "pointer", background: tab === k ? "white" : "transparent", color: tab === k ? "#1B4332" : "#8B8576" }}>{l}</button>
+        ))}
+      </div>
+      {tab === "orders" && <SellerOrders seller={rec} reloadKey={reloadKey} />}
+      {tab === "products" && <SellerProducts seller={rec} />}
+      {tab === "earnings" && <SellerEarnings seller={rec} reloadKey={reloadKey} />}
+    </>
   );
 }

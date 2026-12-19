@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { Check, X, Pause, Play, Phone, MessageCircle, Copy, Share2, Loader2 } from "lucide-react";
-import { fetchStoreSellers, decideSeller, fetchPendingSellerProducts, decideProduct } from "../lib/api";
-import { savingsText } from "../lib/marketplace";
+import { fetchStoreSellers, decideSeller, fetchPendingSellerProducts, decideProduct, fetchStoreSellerBalances, recordSellerPayout, fetchSellerLedger, deleteSellerPayout } from "../lib/api";
+import { savingsText, money, canPayAmount } from "../lib/marketplace";
 import { friendlyError } from "../lib/errors";
 import { sellerSignupLink, sellerInviteText, sellerStatusText } from "../lib/marketplace";
 import SyncButton from "./SyncButton";
@@ -17,12 +17,15 @@ export default function SellerManager({ store }) {
   const [busy, setBusy] = useState("");
   const [copied, setCopied] = useState(false);
   const [pendingProducts, setPendingProducts] = useState([]);
+  const [balances, setBalances] = useState({});
 
   const load = useCallback(async () => {
     try { setRows(await fetchStoreSellers(store.id)); setError(""); }
     catch (e) { setError(friendlyError(e, "en")); }
     // products approval list: migration B na chali ho to bhi sellers tab chalta rahe
     fetchPendingSellerProducts(store.id).then(setPendingProducts).catch(() => setPendingProducts([]));
+    // hisaab: migration F na chali ho to bhi tab chalta rahe
+    fetchStoreSellerBalances(store.id).then((rs) => setBalances(Object.fromEntries(rs.map((r) => [r.seller_id, r])))).catch(() => setBalances({}));
   }, [store.id]);
   useEffect(() => { load(); }, [load]);
 
@@ -110,12 +113,12 @@ export default function SellerManager({ store }) {
           {filter === "pending" ? "No pending requests." : `No ${sellerStatusText(filter).toLowerCase()} sellers.`}
         </div>
       )}
-      {list.map((r) => <SellerCard key={r.id} r={r} busy={busy === r.id} onAct={act} />)}
+      {list.map((r) => <SellerCard key={r.id} r={r} busy={busy === r.id} onAct={act} bal={balances[r.id]} onPaid={load} />)}
     </div>
   );
 }
 
-function SellerCard({ r, busy, onAct }) {
+function SellerCard({ r, busy, onAct, bal, onPaid }) {
   const [reason, setReason] = useState("");
   const [rejecting, setRejecting] = useState(false);
 
@@ -134,6 +137,7 @@ function SellerCard({ r, busy, onAct }) {
         <a href={`https://wa.me/91${r.phone}`} target="_blank" rel="noreferrer" style={link("#25D366")}><MessageCircle size={12} /> WhatsApp</a>
       </div>
       {r.status === "rejected" && r.reject_reason && <div style={{ fontSize: "12px", color: "#B3261E" }}>Reason: {r.reject_reason}</div>}
+      {bal && (r.status === "approved" || r.status === "suspended") && <SellerPay r={r} bal={bal} onPaid={onPaid} />}
 
 
       {rejecting ? (
@@ -163,3 +167,61 @@ function SellerCard({ r, busy, onAct }) {
 
 const btn = (bg, color) => ({ display: "inline-flex", alignItems: "center", gap: 5, background: bg, color, border: "none", borderRadius: 9, padding: "9px 13px", fontWeight: 700, fontSize: 12.5, cursor: "pointer" });
 const link = (c = "#1B4332") => ({ display: "inline-flex", alignItems: "center", gap: 5, color: c, fontSize: 12, fontWeight: 700, textDecoration: "none", border: `1px solid ${c}33`, borderRadius: 8, padding: "5px 9px" });
+
+// Hisaab + "Paid" entry (store seller ko kitna dega)
+function SellerPay({ r, bal, onPaid }) {
+  const [open, setOpen] = useState(false);
+  const [amount, setAmount] = useState("");
+  const [note, setNote] = useState("");
+  const [hist, setHist] = useState(null);
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+  const balance = Number(bal.balance);
+
+  const openPanel = async () => {
+    setOpen((o) => !o);
+    if (!hist) { try { setHist((await fetchSellerLedger(r.id)).payouts || []); } catch { setHist([]); } }
+  };
+  const pay = async () => {
+    const e = canPayAmount(amount, balance);
+    if (e) { setErr(e); return; }
+    setBusy(true); setErr("");
+    try { const l = await recordSellerPayout(r.id, amount, note); setHist(l.payouts || []); setAmount(""); setNote(""); await onPaid(); }
+    catch (ex) { setErr(friendlyError(ex, "en")); } finally { setBusy(false); }
+  };
+  const del = async (id) => {
+    if (!confirm("Remove this payment entry?")) return;
+    try { await deleteSellerPayout(id); setHist((await fetchSellerLedger(r.id)).payouts || []); await onPaid(); } catch (ex) { setErr(friendlyError(ex, "en")); }
+  };
+  return (
+    <div style={{ background: "#F7F5F0", borderRadius: 10, padding: "9px 11px" }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+        <div>
+          <div style={{ fontSize: 12, color: "#5C5747" }}>You owe this seller</div>
+          <div style={{ fontWeight: 800, fontSize: 17, color: balance > 0 ? "#B26A00" : "#1B4332" }}>{money(balance)}</div>
+          <div style={{ fontSize: 10.5, color: "#8B8576" }}>Sold {money(bal.sold_total)} · Paid {money(bal.paid_total)}{Number(bal.pending_total) > 0 ? ` · ${money(bal.pending_total)} not delivered yet` : ""}</div>
+        </div>
+        <button onClick={openPanel} style={btn(open ? "#F0EBDC" : "#1B4332", open ? "#5C5747" : "white")}>{open ? "Close" : "Pay / History"}</button>
+      </div>
+      {open && (
+        <div style={{ marginTop: 9, display: "flex", flexDirection: "column", gap: 7 }}>
+          {balance > 0 && (
+            <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+              <input type="number" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="Amount paid ₹" style={{ width: 120, border: "1px solid #E3DECF", borderRadius: 8, padding: "8px 9px", fontSize: 13 }} />
+              <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Note (cash / UPI)" maxLength={200} style={{ flex: 1, minWidth: 110, border: "1px solid #E3DECF", borderRadius: 8, padding: "8px 9px", fontSize: 13 }} />
+              <button disabled={busy} onClick={pay} style={btn("#1B4332", "white")}>{busy ? "..." : "Mark paid"}</button>
+              <button onClick={() => setAmount(String(balance))} style={btn("#F0EBDC", "#5C5747")}>Full</button>
+            </div>
+          )}
+          {err && <div style={{ color: "#B3261E", fontSize: 11.5 }}>{err}</div>}
+          {hist === null ? null : hist.length === 0 ? <div style={{ fontSize: 11.5, color: "#8B8576" }}>No payments yet.</div> : hist.map((p) => (
+            <div key={p.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 12 }}>
+              <span><b>{money(p.amount)}</b> · {new Date(p.paid_at).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}{p.note ? ` · ${p.note}` : ""}</span>
+              <button onClick={() => del(p.id)} style={{ border: "none", background: "none", color: "#B3261E", fontSize: 11, cursor: "pointer", textDecoration: "underline" }}>remove</button>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

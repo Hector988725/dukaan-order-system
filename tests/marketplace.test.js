@@ -113,3 +113,18 @@ describe("customer seller grouping", () => {
     expect(groupMinPrice([mk("a", "n", 1, 80, 0)])).toBe(null);
   });
 });
+
+import { money, orderBucket, canPayAmount, sellerStatusLabel } from "../src/lib/marketplace";
+describe("seller orders / ledger helpers", () => {
+  it("money", () => { expect(money(240)).toBe("₹240"); expect(money(80.5)).toBe("₹80.50"); expect(money(null)).toBe("₹0"); });
+  it("buckets", () => {
+    expect(orderBucket("Delivered")).toBe("delivered"); expect(orderBucket("Cancelled")).toBe("cancelled");
+    for (const s of ["New", "Accepted", "Preparing", "Ready", "Out for Delivery"]) expect(orderBucket(s)).toBe("active");
+    expect(sellerStatusLabel("Preparing")).toBe("Packing");
+  });
+  it("payout checks", () => {
+    expect(canPayAmount("", 100)).toMatch(/more than 0/);
+    expect(canPayAmount("150", 100)).toMatch(/more than the balance/);
+    expect(canPayAmount("100", 100)).toBe("");
+  });
+});

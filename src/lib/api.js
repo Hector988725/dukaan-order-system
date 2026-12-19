@@ -1567,3 +1567,33 @@ export async function decideProduct(productId, status) {
   const { error } = await supabase.rpc("decide_product", { p_product_id: productId, p_status: status });
   if (error) throw error;
 }
+
+// ---- Seller orders + hisaab ----
+export async function fetchSellerOrders(sellerId, limit = 100) {
+  const { data, error } = await supabase.rpc("seller_orders", { p_seller_id: sellerId, p_limit: limit });
+  if (error) throw error;
+  return data || [];
+}
+
+export async function fetchSellerLedger(sellerId) {
+  const { data, error } = await supabase.rpc("seller_ledger", { p_seller_id: sellerId });
+  if (error) throw error;
+  return data;
+}
+
+export async function fetchStoreSellerBalances(storeId) {
+  const { data, error } = await supabase.rpc("store_seller_balances", { p_store_id: storeId });
+  if (error) throw error;
+  return data || [];
+}
+
+export async function recordSellerPayout(sellerId, amount, note) {
+  const { data, error } = await supabase.rpc("record_seller_payout", { p_seller_id: sellerId, p_amount: Number(amount), p_note: note || null });
+  if (error) throw error;
+  return data;
+}
+
+export async function deleteSellerPayout(payoutId) {
+  const { error } = await supabase.rpc("delete_seller_payout", { p_payout_id: payoutId });
+  if (error) throw error;
+}
