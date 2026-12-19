@@ -128,3 +128,13 @@ describe("seller orders / ledger helpers", () => {
     expect(canPayAmount("100", 100)).toBe("");
   });
 });
+
+import { sellerEmailFromPhone, isSellerMobileEmail } from "../src/lib/api";
+describe("seller mobile login", () => {
+  it("phone -> hidden email and back", () => {
+    expect(sellerEmailFromPhone("98765 43210")).toBe("m9876543210@seller.dukaan.local");
+    expect(isSellerMobileEmail("m9876543210@seller.dukaan.local")).toBe(true);
+    expect(isSellerMobileEmail("a@b.com")).toBe(false);
+    expect(isSellerMobileEmail("s9876543210@staff.dukaan.local")).toBe(false);
+  });
+});

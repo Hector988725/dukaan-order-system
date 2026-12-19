@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from "react";
-import { Check, X, Pause, Play, Phone, MessageCircle, Copy, Share2, Loader2 } from "lucide-react";
-import { fetchStoreSellers, decideSeller, fetchPendingSellerProducts, decideProduct, fetchStoreSellerBalances, recordSellerPayout, fetchSellerLedger, deleteSellerPayout } from "../lib/api";
+import { Check, X, Pause, Play, Phone, MessageCircle, Copy, Share2, Loader2, KeyRound } from "lucide-react";
+import { resetSellerMobilePassword, fetchStoreSellers, decideSeller, fetchPendingSellerProducts, decideProduct, fetchStoreSellerBalances, recordSellerPayout, fetchSellerLedger, deleteSellerPayout } from "../lib/api";
 import { savingsText, money, canPayAmount } from "../lib/marketplace";
 import { friendlyError } from "../lib/errors";
 import { sellerSignupLink, sellerInviteText, sellerStatusText } from "../lib/marketplace";
@@ -136,6 +136,7 @@ function SellerCard({ r, busy, onAct, bal, onPaid }) {
         <a href={`tel:${r.phone}`} style={link()}><Phone size={12} /> {r.phone}</a>
         <a href={`https://wa.me/91${r.phone}`} target="_blank" rel="noreferrer" style={link("#25D366")}><MessageCircle size={12} /> WhatsApp</a>
       </div>
+      <SellerPwReset r={r} />
       {r.status === "rejected" && r.reject_reason && <div style={{ fontSize: "12px", color: "#B3261E" }}>Reason: {r.reject_reason}</div>}
       {bal && (r.status === "approved" || r.status === "suspended") && <SellerPay r={r} bal={bal} onPaid={onPaid} />}
 
@@ -160,6 +161,46 @@ function SellerCard({ r, busy, onAct, bal, onPaid }) {
           </>}
           {r.status === "suspended" && <button disabled={busy} onClick={() => onAct(r.id, "approved")} style={btn("#1B4332", "white")}><Play size={13} /> Resume</button>}
         </div>
+      )}
+    </div>
+  );
+}
+
+// Mobile-wale seller ka password bhool jaye to owner naya temporary password de sakta hai.
+function SellerPwReset({ r }) {
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [res, setRes] = useState(null);
+  const [err, setErr] = useState("");
+  const go = async () => {
+    setBusy(true); setErr("");
+    try { setRes(await resetSellerMobilePassword(r.id)); }
+    catch (e) { setErr(e?.message || "Could not reset the password."); }
+    finally { setBusy(false); }
+  };
+  if (!open) return <button onClick={() => setOpen(true)} style={{ alignSelf: "flex-start", background: "none", border: "none", color: "#8B8576", fontSize: 11.5, textDecoration: "underline", cursor: "pointer", padding: 0 }}><KeyRound size={11} /> Seller forgot password?</button>;
+  const text = res ? `Seller login\nMobile: ${res.phone}\nNew password: ${res.password}\nPlease log in and keep it safe.` : "";
+  return (
+    <div style={{ background: "#F7F5F0", borderRadius: 10, padding: 10, display: "flex", flexDirection: "column", gap: 6 }}>
+      {!res ? (
+        <>
+          <div style={{ fontSize: 12, color: "#5C5747", lineHeight: 1.5 }}>This creates a new password for {r.shop_name}. The old password will stop working.</div>
+          {err && <div style={{ color: "#B3261E", fontSize: 12 }}>{err}</div>}
+          <div style={{ display: "flex", gap: 8 }}>
+            <button disabled={busy} onClick={go} style={btn("#1B4332", "white")}>{busy ? "..." : "Create new password"}</button>
+            <button onClick={() => { setOpen(false); setErr(""); }} style={btn("#F0EBDC", "#5C5747")}>Cancel</button>
+          </div>
+        </>
+      ) : (
+        <>
+          <div style={{ fontSize: 12, color: "#5C5747" }}>Mobile: <b>{res.phone}</b></div>
+          <div style={{ fontSize: 15, fontWeight: 800, letterSpacing: 1, color: "#1B4332" }}>{res.password}</div>
+          <div style={{ fontSize: 11, color: "#8B8576" }}>Shown only once. Send it to the seller now.</div>
+          <div style={{ display: "flex", gap: 8 }}>
+            <a href={`https://wa.me/91${res.phone}?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer" style={link("#25D366")}><MessageCircle size={12} /> Send on WhatsApp</a>
+            <button onClick={() => navigator.clipboard?.writeText(text)} style={btn("#F0EBDC", "#5C5747")}><Copy size={12} /> Copy</button>
+          </div>
+        </>
       )}
     </div>
   );

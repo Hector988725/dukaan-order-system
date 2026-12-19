@@ -2,7 +2,7 @@ import { orderCategories, groupSellerProducts, sellerLabel, groupMinPrice } from
 import React, { useState, useEffect, useMemo, useRef, forwardRef, useImperativeHandle } from "react";
 import { readProductParam, findLinkedProduct, productLink, productShareText } from "../lib/shareLinks";
 import { Search, ChevronRight, X, Check, MessageCircle, Plus, Minus, Trash2, Loader2, Star, LayoutGrid, Facebook, Instagram, Youtube, MapPin, Share2 } from "lucide-react";
-import { createOrder, fetchCustomerByPhone, upsertCustomerDetails, fetchServerTime, fetchCombos } from "../lib/api";
+import { fetchMarketplaceStore, createOrder, fetchCustomerByPhone, upsertCustomerDetails, fetchServerTime, fetchCombos } from "../lib/api";
 import { calculateOrderGST, INDIAN_STATES } from "../lib/gst";
 import { getTheme, getShoppingMode, isBookingCategory, getDiscountInfo, getVariantPricing, getQuantityDealPrice, getBestQuantityDealBadge, formatOfferExpiry, getCountdownParts } from "../lib/theme";
 import { OrderTrackingModal } from "./OrderTracking";
@@ -107,6 +107,13 @@ const CustomerView = forwardRef(function CustomerView({ store, products, onOrder
     openCart: () => setCartOpen(true),
   }));
   const [checkoutOpen, setCheckoutOpen] = useState(false);
+  // Marketplace store (jaise Saubhagya): sirf prepaid (UPI) order. Server par bhi yehi rule hai.
+  const [marketStore, setMarketStore] = useState(false);
+  useEffect(() => {
+    let off = false;
+    if (store?.slug) fetchMarketplaceStore(store.slug).then((m) => { if (!off && m) setMarketStore(true); }).catch(() => {});
+    return () => { off = true; };
+  }, [store?.slug]);
   const [orderPlaced, setOrderPlaced] = useState(null);
   const [variantPicker, setVariantPicker] = useState(null);
   const [sellerChooser, setSellerChooser] = useState(null);   // same cheez ke kai sellers: [products]
@@ -223,6 +230,7 @@ const CustomerView = forwardRef(function CustomerView({ store, products, onOrder
 
   // Marketplace (Saubhagya): same naam wale products ek card me, customer seller chunta hai
   const isMarketplace = products.some((p) => p.seller_id);
+  const prepaidOnly = marketStore || isMarketplace;
   const gridEntries = useMemo(() => groupSellerProducts(filtered, isMarketplace), [filtered, isMarketplace]);
 
   // Flat lookup: variantId -> { product, variant }
@@ -806,7 +814,7 @@ const CustomerView = forwardRef(function CustomerView({ store, products, onOrder
       )}
 
       {!bookingMode && checkoutOpen && (
-        <CheckoutModal qrTable={qrTable} store={store} cartTotal={cartTotal} computeGST={computeGST} submitting={submitting} resumeData={resumeCheckout} cart={cart} comboCart={comboCart} onClose={() => { setCheckoutOpen(false); sessionStorage.removeItem(PENDING_UPI_KEY); }} onSubmit={placeOrder} />
+        <CheckoutModal prepaidOnly={prepaidOnly} qrTable={qrTable} store={store} cartTotal={cartTotal} computeGST={computeGST} submitting={submitting} resumeData={resumeCheckout} cart={cart} comboCart={comboCart} onClose={() => { setCheckoutOpen(false); sessionStorage.removeItem(PENDING_UPI_KEY); }} onSubmit={placeOrder} />
       )}
 
       {!bookingMode && orderPlaced && (
@@ -1735,7 +1743,7 @@ function CartDrawer({ cartItems, comboCartItems = [], cartTotal, gstSummary, onC
   );
 }
 
-function CheckoutModal({ qrTable, store, cartTotal, computeGST, submitting, resumeData, cart, comboCart, onClose, onSubmit }) {
+function CheckoutModal({ prepaidOnly = false, qrTable, store, cartTotal, computeGST, submitting, resumeData, cart, comboCart, onClose, onSubmit }) {
   const { t, lang } = useLang();
   const theme = getTheme(store.business_type);
   const [orderType, setOrderType] = useState(resumeData?.orderType || (qrTable ? "Dine In" : store.delivery_enabled === false ? "Pickup" : "Delivery"));
@@ -1744,7 +1752,8 @@ function CheckoutModal({ qrTable, store, cartTotal, computeGST, submitting, resu
   const [address, setAddress] = useState(resumeData?.address || "");
   const [landmark, setLandmark] = useState(resumeData?.landmark || qrTable || "");
   const [pincode, setPincode] = useState(resumeData?.pincode || "");
-  const [payment, setPayment] = useState(resumeData?.payment || "COD");
+  const [payment, setPayment] = useState(prepaidOnly ? "UPI" : (resumeData?.payment || "COD"));
+  useEffect(() => { if (prepaidOnly && payment !== "UPI") setPayment("UPI"); }, [prepaidOnly, payment]);
   // GST — customer ki state (default: dukaan ki apni state, kyunki zyadatar
   // orders local hote hain). Same state → CGST+SGST, alag state → IGST.
   const [customerState, setCustomerState] = useState(resumeData?.customerState || store.gst_state || "");
@@ -1942,8 +1951,9 @@ function CheckoutModal({ qrTable, store, cartTotal, computeGST, submitting, resu
           ) : (
             <>
               <div style={{ fontSize: "12px", fontWeight: 600, color: "#5C5747", marginTop: "4px" }}>{t("Payment Method")}</div>
+              {prepaidOnly && <div style={{ fontSize: "11.5px", color: "#5C5747", background: "#F7F5F0", borderRadius: "8px", padding: "8px 10px", lineHeight: 1.5 }}>{t("This store accepts prepaid orders only. Pay via UPI to place your order.")}</div>}
               <div style={{ display: "flex", gap: "8px" }}>
-                {["COD", "UPI"].map((p) => (
+                {(prepaidOnly ? ["UPI"] : ["COD", "UPI"]).map((p) => (
                   <button key={p} onClick={() => { setPayment(p); setUpiOpened(false); }} style={{ flex: 1, padding: "9px 0", borderRadius: "8px", border: payment === p ? `1.5px solid ${theme.primary}` : "1px solid #E3DECF", background: payment === p ? "#E7F0EA" : "white", color: payment === p ? theme.primary : "#5C5747", fontWeight: 700, fontSize: "12.5px", cursor: "pointer" }}>
                     {p === "COD" ? t("Cash on Delivery") : t("Pay via UPI")}
                   </button>
@@ -1969,7 +1979,7 @@ function CheckoutModal({ qrTable, store, cartTotal, computeGST, submitting, resu
                       </a>
                     </>
                   ) : (
-                    <div style={{ fontSize: "12px", color: "#B3261E" }}>{t("Store hasn't set up a UPI ID yet. Please choose Cash on Delivery.")}</div>
+                    <div style={{ fontSize: "12px", color: "#B3261E" }}>{prepaidOnly ? t("This store has not set up UPI yet. Please contact the store.") : t("Store hasn't set up a UPI ID yet. Please choose Cash on Delivery.")}</div>
                   )}
                   <div style={{ fontSize: "11px", color: "#8B8576", marginTop: "8px", lineHeight: 1.5 }}>
                     {t("After paying, come back to this page and tap \"I've Paid\" — the shopkeeper will verify and confirm your order.")}

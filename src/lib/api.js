@@ -13,6 +13,30 @@ export async function signUp(email, password, redirectPath) {
   return data;
 }
 
+// Seller: 10 digit mobile -> andar ka (fake, kabhi mail nahi hota) email
+export function sellerEmailFromPhone(phone) {
+  return `m${String(phone).replace(/\D/g, "").slice(-10)}@seller.dukaan.local`;
+}
+export function isSellerMobileEmail(email) {
+  return /^m\d{10}@seller\.dukaan\.local$/.test(String(email || ""));
+}
+// Seller mobile + password signup (edge function "seller-login", bina login ke)
+export async function sellerMobileSignup(phone, password, slug) {
+  const res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/seller-login`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", apikey: import.meta.env.VITE_SUPABASE_ANON_KEY, Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}` },
+    body: JSON.stringify({ action: "signup", phone, password, slug }),
+  });
+  let data = {};
+  try { data = await res.json(); } catch { /* non-JSON */ }
+  if (!res.ok || data.error) throw new Error(data.error || "Could not create the account.");
+  return data;
+}
+// Store owner: mobile-wale seller ka naya temporary password
+export function resetSellerMobilePassword(sellerId) {
+  return callAuthedFunction("seller-login", { action: "reset", seller_id: sellerId });
+}
+
 export async function signIn(email, password) {
   const { data, error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) throw error;

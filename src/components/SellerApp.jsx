@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { Store, Mail, Lock, Eye, EyeOff, LogOut, Loader2, Clock, CheckCircle2, XCircle, PauseCircle } from "lucide-react";
+import { Store, Mail, Lock, Phone, Eye, EyeOff, LogOut, Loader2, Clock, CheckCircle2, XCircle, PauseCircle } from "lucide-react";
 import AccountSwitcher from "./AccountSwitcher";
 import PasswordMeter from "./PasswordMeter";
 import SyncButton from "./SyncButton";
@@ -8,7 +8,7 @@ import SellerOrders from "./SellerOrders";
 import SellerEarnings from "./SellerEarnings";
 import InstallAppButton from "./InstallAppButton";
 import PushToggle from "./PushToggle";
-import { signUp, signIn, signOut, onAuthChange, fetchMarketplaceStore, applyAsSeller, fetchMySellerRecords, resetPasswordForEmail, updatePassword } from "../lib/api";
+import { sellerEmailFromPhone, isSellerMobileEmail, sellerMobileSignup, signUp, signIn, signOut, onAuthChange, fetchMarketplaceStore, applyAsSeller, fetchMySellerRecords, resetPasswordForEmail, updatePassword } from "../lib/api";
 import { friendlyError } from "../lib/errors";
 import { passwordError } from "../lib/password";
 import { SELLER_CATEGORIES, sellerSlugFromPath, validateSellerForm } from "../lib/marketplace";
@@ -59,6 +59,8 @@ function Header({ title, sub }) {
 // ---------- Login / Sign up ----------
 function SellerAuth({ slug, onAuthed }) {
   const [mode, setMode] = useState("signup");
+  const [method, setMethod] = useState("mobile"); // mobile (default) | email
+  const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [show, setShow] = useState(false);
@@ -84,9 +86,17 @@ function SellerAuth({ slug, onAuthed }) {
 
   const submit = async () => {
     setError("");
-    if (mode === "signup") { const pe = passwordError(password, { email }); if (pe) { setError(pe); return; } }
+    const isMobile = method === "mobile";
+    if (isMobile && !/^[6-9]\d{9}$/.test(phone)) { setError("Enter a valid 10-digit mobile number."); return; }
+    if (mode === "signup") { const pe = passwordError(password, { email: isMobile ? "" : email }); if (pe) { setError(pe); return; } }
     setLoading(true);
     try {
+      if (isMobile) {
+        if (mode === "signup") await sellerMobileSignup(phone, password, slug);
+        const d = await signIn(sellerEmailFromPhone(phone), password);
+        onAuthed(d.user);
+        return;
+      }
       if (mode === "login") {
         const d = await signIn(email.trim(), password);
         onAuthed(d.user);
@@ -97,7 +107,8 @@ function SellerAuth({ slug, onAuthed }) {
     } catch (e) {
       const m = String(e?.message || "").toLowerCase();
       if (m.includes("not confirmed")) setError("Your email is not confirmed yet. Open the confirmation email and tap the link, then log in.");
-      else if (m.includes("invalid login")) setError("Incorrect email or password.");
+      else if (m.includes("invalid login")) setError(method === "mobile" ? "Incorrect mobile number or password." : "Incorrect email or password.");
+      else if (method === "mobile") setError(String(e?.message || "Something went wrong. Please try again."));
       else setError(friendlyError(e, "en"));
     } finally { setLoading(false); }
   };
@@ -145,7 +156,7 @@ function SellerAuth({ slug, onAuthed }) {
     );
   }
 
-  const ok = email && password && !loading;
+  const ok = (method === "mobile" ? phone.length === 10 : email) && password && !loading;
   return (
     <div style={{ maxWidth: 360, margin: "60px auto", padding: "0 18px", fontFamily: "'Inter', sans-serif" }}>
       <Header title="Seller Portal" sub={storeName ? `Sell your products in ${storeName}` : "Sell your products in a partner store"} />
@@ -158,18 +169,26 @@ function SellerAuth({ slug, onAuthed }) {
         ))}
       </div>
       <div style={card}>
-        <div style={fieldBox}><Mail size={15} color="#8B8576" /><input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email" style={input} /></div>
+        {method === "mobile"
+          ? <div style={fieldBox}><Phone size={15} color="#8B8576" /><input type="tel" inputMode="numeric" value={phone} onChange={(e) => setPhone(e.target.value.replace(/\D/g, "").slice(0, 10))} placeholder="Mobile number (10 digits)" style={input} /></div>
+          : <div style={fieldBox}><Mail size={15} color="#8B8576" /><input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email" style={input} /></div>}
         <div style={fieldBox}>
           <Lock size={15} color="#8B8576" />
           <input type={show ? "text" : "password"} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Password" style={input} />
           <button onClick={() => setShow((s) => !s)} style={{ border: "none", background: "none", cursor: "pointer", color: "#8B8576", display: "flex" }}>{show ? <EyeOff size={15} /> : <Eye size={15} />}</button>
         </div>
-        {mode === "signup" && <PasswordMeter password={password} email={email} />}
+        {mode === "signup" && <PasswordMeter password={password} email={method === "mobile" ? "" : email} />}
         {error && <div style={{ color: "#B3261E", fontSize: 12 }}>{error}</div>}
         <button onClick={submit} disabled={!ok} style={primary(!!ok)}>{loading ? "..." : mode === "login" ? "Login" : "Create account"}</button>
-        {mode === "login" && (
+        {mode === "login" && method === "email" && (
           <button onClick={() => { setForgot(true); setError(""); }} style={{ background: "none", border: "none", color: "#0F766E", fontSize: 12.5, fontWeight: 700, cursor: "pointer" }}>Forgot password?</button>
         )}
+        {mode === "login" && method === "mobile" && (
+          <div style={{ fontSize: 11.5, color: "#8B8576", textAlign: "center", lineHeight: 1.5 }}>Forgot your password? Ask {storeName || "the store"} to reset it for you.</div>
+        )}
+        <button onClick={() => { setMethod(method === "mobile" ? "email" : "mobile"); setError(""); setPassword(""); }} style={{ background: "none", border: "none", color: "#8B8576", fontSize: 12, textDecoration: "underline", cursor: "pointer" }}>
+          {method === "mobile" ? "Use email instead" : "Use mobile number instead"}
+        </button>
       </div>
     </div>
   );
@@ -228,11 +247,11 @@ function SellerHome({ user, slug }) {
       </div>
     );
   }
-  return wrap(<SellerForm store={store} prefill={state.records.find((r) => r.store_id === store.id)} onDone={load} />);
+  return wrap(<SellerForm store={store} prefill={state.records.find((r) => r.store_id === store.id)} defaultPhone={isSellerMobileEmail(user?.email) ? user.email.slice(1, 11) : ""} onDone={load} />);
 }
 
-function SellerForm({ store, prefill, onDone }) {
-  const [f, setF] = useState({ shopName: prefill?.shop_name || "", ownerName: prefill?.owner_name || "", phone: prefill?.phone || "", address: prefill?.address || "", category: prefill?.category || "" });
+function SellerForm({ store, prefill, defaultPhone = "", onDone }) {
+  const [f, setF] = useState({ shopName: prefill?.shop_name || "", ownerName: prefill?.owner_name || "", phone: prefill?.phone || defaultPhone, address: prefill?.address || "", category: prefill?.category || "" });
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
