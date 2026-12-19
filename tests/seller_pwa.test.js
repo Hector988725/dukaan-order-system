@@ -1,0 +1,32 @@
+import { describe, it, expect } from "vitest";
+import { buildSellerManifest, injectSellerPage, sellerAppName } from "../functions/_seller.js";
+import { readFileSync } from "node:fs";
+
+const html = readFileSync("index.html", "utf8");
+const store = { name: "Saubhagya", logo_url: "https://x.supabase.co/storage/v1/object/public/product-images/s/logo.png" };
+
+describe("seller app per store (PWA)", () => {
+  it("manifest uses store name + logo and its own id/scope", () => {
+    const m = buildSellerManifest(store, "saubhagya");
+    expect(m.name).toBe("Saubhagya Seller");
+    expect(m.short_name).toBe("Saubhagya Seller");
+    expect(m.id).toBe("/seller/saubhagya");
+    expect(m.start_url).toBe("/seller/saubhagya");
+    expect(m.scope).toBe("/seller/saubhagya");
+    expect(m.icons[0].src).toBe("/shop-icon/saubhagya");
+  });
+  it("falls back to seller icons without logo, and shortens long names", () => {
+    const m = buildSellerManifest({ name: "Bahut Lamba Naam Store" }, "lamba");
+    expect(m.icons[0].src).toBe("/icon-seller-192.png");
+    expect(m.short_name.length).toBeLessThanOrEqual(12);
+  });
+  it("html gets manifest, title, icon of the store", () => {
+    const out = injectSellerPage(html, store, "saubhagya");
+    expect(out).toContain('href="/seller-manifest/saubhagya"');
+    expect(out).not.toContain('href="/manifest.json"');
+    expect(out).toContain("<title>Saubhagya Seller</title>");
+    expect(out).toContain('rel="apple-touch-icon" href="/shop-icon/saubhagya"');
+    expect(out).toContain('content="Saubhagya Seller"');
+  });
+  it("name helper", () => { expect(sellerAppName(store)).toBe("Saubhagya Seller"); });
+});

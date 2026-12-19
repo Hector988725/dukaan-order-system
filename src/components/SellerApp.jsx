@@ -22,17 +22,15 @@ export default function SellerApp() {
   const [user, setUser] = useState(undefined);
   const [recovery, setRecovery] = useState(false);   // reset-link se aaya hai
   useEffect(() => onAuthChange((u, event) => { setUser(u); if (event === "PASSWORD_RECOVERY") setRecovery(true); }), []);
-  // /seller/<slug> generic index.html se aata hai — install ke liye Seller app ka manifest/icon lagao
+  // Store ke naam/logo wala seller-app manifest (server bhi lagata hai; ye dev/fallback ke liye)
   useEffect(() => {
     try {
       const set = (sel, attr, val) => { const el = document.querySelector(sel); if (el) el.setAttribute(attr, val); };
-      set('link[rel="manifest"]', "href", "/manifest-seller.json");
-      set('link[rel="apple-touch-icon"]', "href", "/apple-touch-icon-seller.png");
+      set('link[rel="manifest"]', "href", slug ? `/seller-manifest/${slug}` : "/manifest-seller.json");
       set('meta[name="theme-color"]', "content", "#0F766E");
-      set('meta[name="apple-mobile-web-app-title"]', "content", "Seller");
-      document.title = "Seller App";
+      if (!slug) { set('link[rel="apple-touch-icon"]', "href", "/apple-touch-icon-seller.png"); document.title = "Seller App"; }
     } catch { /* ignore */ }
-  }, []);
+  }, [slug]);
 
   if (user === undefined) return <Center><Loader2 size={20} className="spin" /></Center>;
   if (recovery && user) return <SellerResetPassword email={user.email} onDone={() => setRecovery(false)} />;
@@ -152,7 +150,7 @@ function SellerAuth({ slug, onAuthed }) {
     <div style={{ maxWidth: 360, margin: "60px auto", padding: "0 18px", fontFamily: "'Inter', sans-serif" }}>
       <Header title="Seller Portal" sub={storeName ? `Sell your products in ${storeName}` : "Sell your products in a partner store"} />
       <div style={{ display: "flex", justifyContent: "center", marginBottom: 12 }}>
-        <InstallAppButton role="seller" appName="Seller" lang="en" label="Install Seller App" helpTitle="Install Seller App" color="#0F766E" compact />
+        <InstallAppButton role="seller" appName={`${storeName} Seller`.trim()} lang="en" label="Install Seller App" helpTitle="Install Seller App" color="#0F766E" compact />
       </div>
       <div style={{ display: "flex", background: "#F0EBDC", borderRadius: 10, padding: 3, marginBottom: 14 }}>
         {[["signup", "Sign up"], ["login", "Login"]].map(([k, l]) => (
@@ -195,7 +193,7 @@ function SellerHome({ user, slug }) {
 
   const top = (
     <div style={{ display: "flex", justifyContent: "flex-end", alignItems: "center", gap: 6, marginBottom: 10 }}>
-      <InstallAppButton role="seller" appName="Seller" lang="en" label="Install app" helpTitle="Install Seller App" color="#0F766E" compact />
+      <InstallAppButton role="seller" appName={`${(state.rec?.stores?.name || state.store?.name || "")} Seller`.trim()} lang="en" label="Install app" helpTitle="Install Seller App" color="#0F766E" compact />
       <SyncButton onSync={load} variant="outline" />
       <AccountSwitcher />
       <button onClick={() => signOut().then(() => window.location.reload())} style={{ display: "flex", alignItems: "center", gap: 5, border: "1px solid #E3DECF", background: "white", borderRadius: 8, padding: "6px 10px", fontSize: 12, fontWeight: 700, color: "#5C5747", cursor: "pointer" }}>
