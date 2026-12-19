@@ -49,7 +49,7 @@ export default function SellerOrders({ seller, reloadKey }) {
           {(o.items || []).map((it, i) => (
             <div key={i} style={{ display: "flex", justifyContent: "space-between", fontSize: 12.5, padding: "3px 0" }}>
               <span>{it.name}{it.variant && it.variant !== "Standard" ? ` (${it.variant})` : ""} × {it.qty}{it.unit ? ` ${it.unit}` : ""}</span>
-              <span style={{ color: "#5C5747" }}>{money(it.price * it.qty)}</span>
+              <span style={{ color: "#5C5747" }}>{money(it.line_total ?? it.price * it.qty)}</span>
             </div>
           ))}
           <div style={{ display: "flex", justifyContent: "space-between", borderTop: "1px dashed #E3DECF", marginTop: 6, paddingTop: 6, fontWeight: 700, fontSize: 13 }}>

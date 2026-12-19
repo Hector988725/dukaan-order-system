@@ -460,7 +460,7 @@ const CustomerView = forwardRef(function CustomerView({ store, products, onOrder
         payment_status: isUpi ? "Pending Verification" : "Cash on Delivery",
         status: "New",
         items: [
-          ...cartItems.map((it) => ({ variant_id: it.id, name: it.productName, variant: it.label, qty: it.qty, unit: it.unit, price: it.price, mrp: it.mrp || undefined, gst_rate: store.gst_enabled ? (it.gst_rate || 0) : undefined, seller_id: it.sellerId || undefined, seller_name: it.sellerName || undefined })),
+          ...cartItems.map((it) => ({ variant_id: it.id, name: it.productName, variant: it.label, qty: it.qty, unit: it.unit, price: it.price, mrp: it.mrp || undefined, gst_rate: store.gst_enabled ? (it.gst_rate || 0) : undefined, seller_id: it.sellerId || undefined, seller_name: it.sellerName || undefined, line_total: it.sellerId ? (() => { const d = getQuantityDealPrice(it, it.qty); return d ? d.total : it.price * it.qty; })() : undefined })),
           ...comboExpandedItems,
         ],
         total: orderBase + deliveryFee,
