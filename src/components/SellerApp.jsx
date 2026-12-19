@@ -7,6 +7,7 @@ import SellerProducts from "./SellerProducts";
 import SellerOrders from "./SellerOrders";
 import SellerEarnings from "./SellerEarnings";
 import InstallAppButton from "./InstallAppButton";
+import PushToggle from "./PushToggle";
 import { signUp, signIn, signOut, onAuthChange, fetchMarketplaceStore, applyAsSeller, fetchMySellerRecords, resetPasswordForEmail, updatePassword } from "../lib/api";
 import { friendlyError } from "../lib/errors";
 import { passwordError } from "../lib/password";
@@ -350,6 +351,7 @@ function SellerMain({ rec, reloadKey }) {
           <button key={k} onClick={() => setTab(k)} style={{ flex: 1, padding: "8px 0", borderRadius: 8, border: "none", fontSize: 12.5, fontWeight: 700, cursor: "pointer", background: tab === k ? "white" : "transparent", color: tab === k ? "#1B4332" : "#8B8576" }}>{l}</button>
         ))}
       </div>
+      {tab === "orders" && <div style={{ marginBottom: 10 }}><PushToggle role="seller" color="#0F766E" label="Get new order alerts" compact /></div>}
       {tab === "orders" && <SellerOrders seller={rec} reloadKey={reloadKey} />}
       {tab === "products" && <SellerProducts seller={rec} />}
       {tab === "earnings" && <SellerEarnings seller={rec} reloadKey={reloadKey} />}
