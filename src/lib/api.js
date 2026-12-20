@@ -476,10 +476,10 @@ export async function deleteVariant(variantId) {
 }
 
 // ---- Store Settings ----
-export async function updateStoreSettings(storeId, { name, whatsapp_number, upi_id, address, logo_url, tagline, timings, delivery_fee, free_delivery_above, auto_hours_enabled, opens_at, closes_at, banner_images, facebook_url, instagram_url, youtube_url, gmb_url, maps_link, delivery_enabled, gst_enabled, gst_price_type, gst_state, gstin, verilo_opt_in, verilo_opt_in_at, city, state, pincode }) {
+export async function updateStoreSettings(storeId, { delivery_weight_enabled, delivery_slabs, delivery_extra_per_kg, delivery_default_item_grams, name, whatsapp_number, upi_id, address, logo_url, tagline, timings, delivery_fee, free_delivery_above, auto_hours_enabled, opens_at, closes_at, banner_images, facebook_url, instagram_url, youtube_url, gmb_url, maps_link, delivery_enabled, gst_enabled, gst_price_type, gst_state, gstin, verilo_opt_in, verilo_opt_in_at, city, state, pincode }) {
   const { error } = await supabase
     .from("stores")
-    .update({ name, whatsapp_number, upi_id, address, logo_url, tagline, timings, delivery_fee, free_delivery_above, auto_hours_enabled, opens_at, closes_at, banner_images, facebook_url, instagram_url, youtube_url, gmb_url, maps_link, delivery_enabled, gst_enabled, gst_price_type, gst_state, gstin, verilo_opt_in, verilo_opt_in_at, city, state, pincode })
+    .update({ ...(delivery_weight_enabled === undefined ? {} : { delivery_weight_enabled, delivery_slabs, delivery_extra_per_kg, delivery_default_item_grams }), name, whatsapp_number, upi_id, address, logo_url, tagline, timings, delivery_fee, free_delivery_above, auto_hours_enabled, opens_at, closes_at, banner_images, facebook_url, instagram_url, youtube_url, gmb_url, maps_link, delivery_enabled, gst_enabled, gst_price_type, gst_state, gstin, verilo_opt_in, verilo_opt_in_at, city, state, pincode })
     .eq("id", storeId);
   if (error) throw error;
 }

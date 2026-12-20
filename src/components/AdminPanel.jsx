@@ -106,6 +106,7 @@ import RazorpaySubscription from "./RazorpaySubscription";
 import { getRenewalState, RENEWAL_WINDOW_DAYS } from "../lib/subscription";
 import { getShoppingMode, getDiscountInfo, getUnitPresets, isBookingCategory } from "../lib/theme";
 import { INDIAN_STATES } from "../lib/gst";
+import { cleanSlabs } from "../lib/deliveryWeight";
 
 import { friendlyError } from "../lib/errors";
 // ============================================================
@@ -204,6 +205,14 @@ function StoreSettingsForm({ store, onRefresh }) {
   const [deliveryFee, setDeliveryFee] = useState(String(store.delivery_fee || 0));
   const [freeDeliveryAbove, setFreeDeliveryAbove] = useState(store.free_delivery_above != null ? String(store.free_delivery_above) : "");
   const [bannerImages, setBannerImages] = useState(store.banner_images || []);
+  // Weight ke hisab se delivery (sirf marketplace store): slabs, extra per kg, default item weight
+  const [weightOn, setWeightOn] = useState(!!store.delivery_weight_enabled);
+  const [slabRows, setSlabRows] = useState(() => {
+    const rows = cleanSlabs(store.delivery_slabs).map((x) => ({ upto: String(x.upto_kg), fee: String(x.fee) }));
+    return rows.length ? rows : [{ upto: "5", fee: "" }];
+  });
+  const [extraPerKg, setExtraPerKg] = useState(String(store.delivery_extra_per_kg || 0));
+  const [defaultGrams, setDefaultGrams] = useState(String(store.delivery_default_item_grams ?? 500));
   const [deliveryEnabled, setDeliveryEnabled] = useState(store.delivery_enabled !== false);
   const [gstEnabledSetting, setGstEnabledSetting] = useState(!!store.gst_enabled);
   const [gstPriceType, setGstPriceType] = useState(store.gst_price_type || "exclusive");
@@ -235,10 +244,21 @@ function StoreSettingsForm({ store, onRefresh }) {
   const [saved, setSaved] = useState(false);
 
   const handleSave = async () => {
+    const slabsClean = cleanSlabs(slabRows.map((r) => ({ upto_kg: r.upto, fee: r.fee })));
+    if (store.marketplace_enabled && weightOn && slabsClean.length === 0) {
+      alert("Weight ke hisab se delivery ke liye kam se kam ek slab bharein (kitne kg tak, kitna charge) ya is option ko band karein.");
+      return;
+    }
     setSaving(true);
     setSaved(false);
     try {
       await updateStoreSettings(store.id, {
+        ...(store.marketplace_enabled ? {
+          delivery_weight_enabled: weightOn,
+          delivery_slabs: slabsClean,
+          delivery_extra_per_kg: Math.max(0, Number(extraPerKg) || 0),
+          delivery_default_item_grams: Math.max(0, Math.round(Number(defaultGrams) || 0)),
+        } : {}),
         name, whatsapp_number: whatsapp, upi_id: upi, address, logo_url: logoUrl || null, tagline: tagline || null,
         timings: autoHours ? formatTimeRange(opensAt, closesAt) : (timings || null),
         delivery_fee: Number(deliveryFee) || 0,
@@ -344,6 +364,38 @@ function StoreSettingsForm({ store, onRefresh }) {
                 <Field label="Free Delivery Upar Kitne Rupaye Se (optional)" value={freeDeliveryAbove} onChange={(v) => setFreeDeliveryAbove(v.replace(/[^\d.]/g, ""))} placeholder="jaise 300" />
               )}
             </div>
+          </div>
+        )}
+        {store.marketplace_enabled && deliveryEnabled && (
+          <div style={{ marginTop: "10px", background: "#F7F5F0", borderRadius: "10px", padding: "12px" }}>
+            <label style={{ display: "flex", alignItems: "center", gap: "8px", cursor: "pointer" }}>
+              <input type="checkbox" checked={weightOn} onChange={(e) => setWeightOn(e.target.checked)} style={{ width: "16px", height: "16px" }} />
+              <span style={{ fontSize: "12px", fontWeight: 700 }}>Order ke weight ke hisab se delivery charge</span>
+            </label>
+            {weightOn ? (
+              <div style={{ display: "flex", flexDirection: "column", gap: "8px", marginTop: "10px" }}>
+                <div style={{ fontSize: "10.5px", color: "#5C5747", lineHeight: 1.5 }}>
+                  Customer ke cart ka total weight nikalta hai (item ke naam se, jaise "500 g", "1 kg", "1 L"). Jis item par weight nahi likha uska neeche wala default weight lagta hai. Upar wala "Delivery Charge" tab nahi lagega.
+                </div>
+                {slabRows.map((r, i) => (
+                  <div key={i} style={{ display: "flex", gap: "6px", alignItems: "flex-end" }}>
+                    <div style={{ flex: 1 }}><Field label={i === 0 ? "Itne kg tak" : ""} value={r.upto} onChange={(v) => setSlabRows(slabRows.map((x, j) => j === i ? { ...x, upto: v.replace(/[^\d.]/g, "") } : x))} placeholder="jaise 5" /></div>
+                    <div style={{ flex: 1 }}><Field label={i === 0 ? "Delivery charge (₹)" : ""} value={r.fee} onChange={(v) => setSlabRows(slabRows.map((x, j) => j === i ? { ...x, fee: v.replace(/[^\d.]/g, "") } : x))} placeholder="jaise 20" /></div>
+                    <button type="button" onClick={() => setSlabRows(slabRows.length > 1 ? slabRows.filter((_, j) => j !== i) : slabRows)} style={{ border: "1px solid #E3DECF", background: "white", borderRadius: 8, padding: "9px 10px", cursor: "pointer", color: "#B3261E" }}><Trash2 size={13} /></button>
+                  </div>
+                ))}
+                {slabRows.length < 6 && <button type="button" onClick={() => setSlabRows([...slabRows, { upto: "", fee: "" }])} style={{ alignSelf: "flex-start", border: "1px dashed #8B8576", background: "none", borderRadius: 8, padding: "6px 10px", fontSize: 11.5, fontWeight: 700, cursor: "pointer", color: "#5C5747" }}>+ Slab jodein</button>}
+                <div style={{ display: "flex", gap: "8px" }}>
+                  <div style={{ flex: 1 }}><Field label="Last slab ke upar har extra kg par (₹)" value={extraPerKg} onChange={(v) => setExtraPerKg(v.replace(/[^\d.]/g, ""))} placeholder="0" /></div>
+                  <div style={{ flex: 1 }}><Field label="Weight na likha ho to item ka weight (gram)" value={defaultGrams} onChange={(v) => setDefaultGrams(v.replace(/[^\d]/g, ""))} placeholder="500" /></div>
+                </div>
+                <div style={{ fontSize: "10.5px", color: "#8B8576", lineHeight: 1.5 }}>
+                  Example: 5 kg tak ₹20, 10 kg tak ₹40, uske upar har kg ₹6 aur. Adha kg bhi poora kg gina jaata hai.
+                </div>
+              </div>
+            ) : (
+              <div style={{ fontSize: "10.5px", color: "#8B8576", marginTop: "6px" }}>Band hai — upar wala fixed Delivery Charge lagega.</div>
+            )}
           </div>
         )}
         <div style={{ fontSize: "10.5px", color: "#8B8576", marginTop: "4px" }}>

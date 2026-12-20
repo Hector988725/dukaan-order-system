@@ -2,6 +2,7 @@ import { orderCategories, groupSellerProducts, sellerLabel, groupMinPrice, DEPAR
 import React, { useState, useEffect, useMemo, useRef, forwardRef, useImperativeHandle } from "react";
 import { readProductParam, findLinkedProduct, productLink, productShareText } from "../lib/shareLinks";
 import { Search, ChevronRight, X, Check, MessageCircle, Plus, Minus, Trash2, Loader2, Star, LayoutGrid, Facebook, Instagram, Youtube, MapPin, Share2 } from "lucide-react";
+import { isWeightDelivery, weightDeliveryFee, orderWeightGrams, formatKg } from "../lib/deliveryWeight";
 import { fetchMarketplaceStore, createOrder, fetchCustomerByPhone, upsertCustomerDetails, fetchServerTime, fetchCombos } from "../lib/api";
 import { calculateOrderGST, INDIAN_STATES } from "../lib/gst";
 import { getTheme, getShoppingMode, isBookingCategory, getDiscountInfo, getVariantPricing, getQuantityDealPrice, getBestQuantityDealBadge, formatOfferExpiry, getCountdownParts } from "../lib/theme";
@@ -52,8 +53,10 @@ export function getRecentOrders(storeId) {
 // Delivery charge sirf Home Delivery par lagta hai, Pickup par kabhi
 // nahi. Agar dukaandar ne "free delivery above ₹X" set kiya hai aur
 // cart usse zyada hai, to fee 0 ho jaati hai.
-function computeDeliveryFee(store, orderType, cartTotal, noFreeDelivery = false) {
+function computeDeliveryFee(store, orderType, cartTotal, noFreeDelivery = false, weight = null) {
   if (orderType === "Pickup" || orderType === "Dine In") return 0;
+  // Weight ke hisab se charge (sirf marketplace store jisme owner ne on kiya ho)
+  if (weight && isWeightDelivery(weight.cfg)) return weightDeliveryFee(weight.cfg, weight.grams);
   const fee = Number(store.delivery_fee) || 0;
   if (fee <= 0) return 0;
   if (!noFreeDelivery && store.free_delivery_above != null && cartTotal >= Number(store.free_delivery_above)) return 0;
@@ -109,9 +112,10 @@ const CustomerView = forwardRef(function CustomerView({ store, products, onOrder
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   // Marketplace store (jaise Saubhagya): sirf prepaid (UPI) order. Server par bhi yehi rule hai.
   const [marketStore, setMarketStore] = useState(false);
+  const [marketCfg, setMarketCfg] = useState(null); // weight-delivery settings
   useEffect(() => {
     let off = false;
-    if (store?.slug) fetchMarketplaceStore(store.slug).then((m) => { if (!off && m) setMarketStore(true); }).catch(() => {});
+    if (store?.slug) fetchMarketplaceStore(store.slug).then((m) => { if (!off && m) { setMarketStore(true); setMarketCfg(m); } }).catch(() => {});
     return () => { off = true; };
   }, [store?.slug]);
   const [orderPlaced, setOrderPlaced] = useState(null);
@@ -296,6 +300,15 @@ const CustomerView = forwardRef(function CustomerView({ store, products, onOrder
   // floating cart button sab jagah use hota hai.
   const cartTotal = regularCartTotal + comboCartTotal;
   const cartCount = cartItems.reduce((sum, it) => sum + it.qty, 0) + comboCartItems.reduce((sum, c) => sum + c.qty, 0);
+  // Weight ke hisab se delivery (marketplace store jisme owner ne on kiya ho)
+  const weightDelivery = useMemo(() => {
+    if (!marketCfg || !isWeightDelivery(marketCfg)) return null;
+    const lines = [
+      ...cartItems.map((it) => ({ label: it.label, unit: it.unit, qty: it.qty })),
+      ...comboCartItems.flatMap((c) => (c.combo_items || []).map((ci) => ({ label: ci.variants?.label, unit: ci.variants?.unit, qty: (ci.qty || 1) * c.qty }))),
+    ];
+    return { cfg: marketCfg, grams: orderWeightGrams(lines, marketCfg.delivery_default_item_grams) };
+  }, [marketCfg, cartItems, comboCartItems]);
 
   // ============================================================
   // GST — cart ki har line (amount = discount ke baad wali kimat,
@@ -430,7 +443,7 @@ const CustomerView = forwardRef(function CustomerView({ store, products, onOrder
     try {
       const orderNumber = "ORD" + Math.floor(1000 + Math.random() * 9000);
       const isUpi = form.payment === "UPI";
-      const deliveryFee = computeDeliveryFee(store, form.orderType, cartTotal, prepaidOnly);
+      const deliveryFee = computeDeliveryFee(store, form.orderType, cartTotal, prepaidOnly, weightDelivery);
       // GST enabled ho to final payable base GST-inclusive/exclusive ke
       // hisaab se nikalta hai; disabled ho to bilkul pehle jaisa cartTotal.
       const gst = computeGST(store.gst_enabled ? (form.customerState || null) : null);
@@ -835,7 +848,7 @@ const CustomerView = forwardRef(function CustomerView({ store, products, onOrder
       )}
 
       {!bookingMode && checkoutOpen && (
-        <CheckoutModal prepaidOnly={prepaidOnly} qrTable={qrTable} store={store} cartTotal={cartTotal} computeGST={computeGST} submitting={submitting} resumeData={resumeCheckout} cart={cart} comboCart={comboCart} onClose={() => { setCheckoutOpen(false); sessionStorage.removeItem(PENDING_UPI_KEY); }} onSubmit={placeOrder} />
+        <CheckoutModal weightDelivery={weightDelivery} prepaidOnly={prepaidOnly} qrTable={qrTable} store={store} cartTotal={cartTotal} computeGST={computeGST} submitting={submitting} resumeData={resumeCheckout} cart={cart} comboCart={comboCart} onClose={() => { setCheckoutOpen(false); sessionStorage.removeItem(PENDING_UPI_KEY); }} onSubmit={placeOrder} />
       )}
 
       {!bookingMode && orderPlaced && (
@@ -1764,7 +1777,7 @@ function CartDrawer({ cartItems, comboCartItems = [], cartTotal, gstSummary, onC
   );
 }
 
-function CheckoutModal({ prepaidOnly = false, qrTable, store, cartTotal, computeGST, submitting, resumeData, cart, comboCart, onClose, onSubmit }) {
+function CheckoutModal({ weightDelivery = null, prepaidOnly = false, qrTable, store, cartTotal, computeGST, submitting, resumeData, cart, comboCart, onClose, onSubmit }) {
   const { t, lang } = useLang();
   const theme = getTheme(store.business_type);
   const [orderType, setOrderType] = useState(resumeData?.orderType || (qrTable ? "Dine In" : store.delivery_enabled === false ? "Pickup" : "Delivery"));
@@ -1781,7 +1794,7 @@ function CheckoutModal({ prepaidOnly = false, qrTable, store, cartTotal, compute
   const gst = computeGST(store.gst_enabled ? (customerState || null) : null);
   // Delivery Home Delivery par hi lagta hai, Pickup badalte hi turant 0
   // ho jaata hai — customer ko live pata chalta hai kya charge lagega.
-  const deliveryFee = computeDeliveryFee(store, orderType, cartTotal, prepaidOnly);
+  const deliveryFee = computeDeliveryFee(store, orderType, cartTotal, prepaidOnly, weightDelivery);
   const grandTotal = (store.gst_enabled ? gst.finalAmount : cartTotal) + deliveryFee;
   // Guest checkout: koi login/password nahi. Phone number 10 digit poora
   // hote hi is store ke liye pehle se saved details (agar hain) dhoondh
@@ -2050,6 +2063,9 @@ function CheckoutModal({ prepaidOnly = false, qrTable, store, cartTotal, compute
                 <span>{t("Delivery Charge")}</span>
                 <span>{deliveryFee === 0 ? t("FREE") : `₹${deliveryFee}`}</span>
               </div>
+            )}
+            {orderType === "Delivery" && weightDelivery && (
+              <div style={{ fontSize: "11px", color: "#8B8576" }}>{t("Total weight")}: ~{formatKg(weightDelivery.grams)}</div>
             )}
             {orderType === "Delivery" && deliveryFee > 0 && !prepaidOnly && store.free_delivery_above != null && (
               <div style={{ fontSize: "11px", color: "#9A6B00", fontWeight: 600 }}>
