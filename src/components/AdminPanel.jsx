@@ -242,7 +242,7 @@ function StoreSettingsForm({ store, onRefresh }) {
         name, whatsapp_number: whatsapp, upi_id: upi, address, logo_url: logoUrl || null, tagline: tagline || null,
         timings: autoHours ? formatTimeRange(opensAt, closesAt) : (timings || null),
         delivery_fee: Number(deliveryFee) || 0,
-        free_delivery_above: freeDeliveryAbove.trim() === "" ? null : Number(freeDeliveryAbove),
+        free_delivery_above: store.marketplace_enabled || freeDeliveryAbove.trim() === "" ? null : Number(freeDeliveryAbove),
         auto_hours_enabled: autoHours,
         opens_at: autoHours ? opensAt : null,
         closes_at: autoHours ? closesAt : null,
@@ -340,7 +340,9 @@ function StoreSettingsForm({ store, onRefresh }) {
               <Field label="Delivery Charge (₹)" value={deliveryFee} onChange={(v) => setDeliveryFee(v.replace(/[^\d.]/g, ""))} placeholder="jaise 20 (0 rakhein agar free hai)" />
             </div>
             <div style={{ flex: 1 }}>
-              <Field label="Free Delivery Upar Kitne Rupaye Se (optional)" value={freeDeliveryAbove} onChange={(v) => setFreeDeliveryAbove(v.replace(/[^\d.]/g, ""))} placeholder="jaise 300" />
+              {!store.marketplace_enabled && (
+                <Field label="Free Delivery Upar Kitne Rupaye Se (optional)" value={freeDeliveryAbove} onChange={(v) => setFreeDeliveryAbove(v.replace(/[^\d.]/g, ""))} placeholder="jaise 300" />
+              )}
             </div>
           </div>
         )}

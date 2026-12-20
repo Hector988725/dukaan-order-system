@@ -52,11 +52,11 @@ export function getRecentOrders(storeId) {
 // Delivery charge sirf Home Delivery par lagta hai, Pickup par kabhi
 // nahi. Agar dukaandar ne "free delivery above ₹X" set kiya hai aur
 // cart usse zyada hai, to fee 0 ho jaati hai.
-function computeDeliveryFee(store, orderType, cartTotal) {
+function computeDeliveryFee(store, orderType, cartTotal, noFreeDelivery = false) {
   if (orderType === "Pickup" || orderType === "Dine In") return 0;
   const fee = Number(store.delivery_fee) || 0;
   if (fee <= 0) return 0;
-  if (store.free_delivery_above != null && cartTotal >= Number(store.free_delivery_above)) return 0;
+  if (!noFreeDelivery && store.free_delivery_above != null && cartTotal >= Number(store.free_delivery_above)) return 0;
   return fee;
 }
 
@@ -428,7 +428,7 @@ const CustomerView = forwardRef(function CustomerView({ store, products, onOrder
     try {
       const orderNumber = "ORD" + Math.floor(1000 + Math.random() * 9000);
       const isUpi = form.payment === "UPI";
-      const deliveryFee = computeDeliveryFee(store, form.orderType, cartTotal);
+      const deliveryFee = computeDeliveryFee(store, form.orderType, cartTotal, prepaidOnly);
       // GST enabled ho to final payable base GST-inclusive/exclusive ke
       // hisaab se nikalta hai; disabled ho to bilkul pehle jaisa cartTotal.
       const gst = computeGST(store.gst_enabled ? (form.customerState || null) : null);
@@ -1760,7 +1760,7 @@ function CheckoutModal({ prepaidOnly = false, qrTable, store, cartTotal, compute
   const gst = computeGST(store.gst_enabled ? (customerState || null) : null);
   // Delivery Home Delivery par hi lagta hai, Pickup badalte hi turant 0
   // ho jaata hai — customer ko live pata chalta hai kya charge lagega.
-  const deliveryFee = computeDeliveryFee(store, orderType, cartTotal);
+  const deliveryFee = computeDeliveryFee(store, orderType, cartTotal, prepaidOnly);
   const grandTotal = (store.gst_enabled ? gst.finalAmount : cartTotal) + deliveryFee;
   // Guest checkout: koi login/password nahi. Phone number 10 digit poora
   // hote hi is store ke liye pehle se saved details (agar hain) dhoondh
@@ -2030,7 +2030,7 @@ function CheckoutModal({ prepaidOnly = false, qrTable, store, cartTotal, compute
                 <span>{deliveryFee === 0 ? t("FREE") : `₹${deliveryFee}`}</span>
               </div>
             )}
-            {orderType === "Delivery" && deliveryFee > 0 && store.free_delivery_above != null && (
+            {orderType === "Delivery" && deliveryFee > 0 && !prepaidOnly && store.free_delivery_above != null && (
               <div style={{ fontSize: "11px", color: "#9A6B00", fontWeight: 600 }}>
                 {t("🎉 Order ₹")}{(Number(store.free_delivery_above) - cartTotal).toFixed(0)} {t("more to get FREE delivery!")}
               </div>
