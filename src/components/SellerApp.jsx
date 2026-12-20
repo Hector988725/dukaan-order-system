@@ -3,6 +3,7 @@ import { Store, Mail, Lock, Phone, Eye, EyeOff, LogOut, Loader2, Clock, CheckCir
 import AccountSwitcher from "./AccountSwitcher";
 import PasswordMeter from "./PasswordMeter";
 import SyncButton from "./SyncButton";
+import SellerCombos from "./SellerCombos";
 import SellerProducts from "./SellerProducts";
 import SellerOrders from "./SellerOrders";
 import SellerEarnings from "./SellerEarnings";
@@ -359,7 +360,7 @@ function SellerResetPassword({ email, onDone }) {
 // ---------- Approved seller: Orders | Products | Earnings ----------
 function SellerMain({ rec, reloadKey }) {
   const [tab, setTab] = useState("orders");
-  const TABS = [["orders", "Orders"], ["products", "Products"], ["earnings", "Earnings"]];
+  const TABS = [["orders", "Orders"], ["products", "Products"], ["combos", "Combos"], ["earnings", "Earnings"]];
   return (
     <>
       <Header title={rec.shop_name} sub={`Seller at ${rec.stores?.name || "the store"}`} />
@@ -371,6 +372,7 @@ function SellerMain({ rec, reloadKey }) {
       {tab === "orders" && <div style={{ marginBottom: 10 }}><PushToggle role="seller" color="#0F766E" label="Get new order alerts" compact /></div>}
       {tab === "orders" && <SellerOrders seller={rec} reloadKey={reloadKey} />}
       {tab === "products" && <SellerProducts seller={rec} />}
+      {tab === "combos" && <SellerCombos seller={rec} />}
       {tab === "earnings" && <SellerEarnings seller={rec} reloadKey={reloadKey} />}
     </>
   );

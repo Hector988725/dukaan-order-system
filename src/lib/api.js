@@ -1553,6 +1553,32 @@ export async function setSellerProductAvailable(sellerId, productId, available) 
   if (error) throw error;
 }
 
+// ---- Seller combos (seller apne hi products ka bundle) ----
+export async function fetchSellerCombos(sellerId) {
+  const { data, error } = await supabase
+    .from("combos")
+    .select("id, name, combo_price, active, created_at, combo_items(id, qty, variant_id, variants(id, label, price, products(name, emoji)))")
+    .eq("seller_id", sellerId)
+    .order("created_at", { ascending: false });
+  if (error) throw error;
+  return data || [];
+}
+export async function saveSellerCombo(sellerId, comboId, { name, price, items }) {
+  const { data, error } = await supabase.rpc("seller_save_combo", {
+    p_seller_id: sellerId, p_combo_id: comboId || null, p_name: name, p_price: price, p_items: items,
+  });
+  if (error) throw error;
+  return data;
+}
+export async function setSellerComboActive(sellerId, comboId, active) {
+  const { error } = await supabase.rpc("seller_set_combo_active", { p_seller_id: sellerId, p_combo_id: comboId, p_active: active });
+  if (error) throw error;
+}
+export async function deleteSellerCombo(sellerId, comboId) {
+  const { error } = await supabase.rpc("seller_delete_combo", { p_seller_id: sellerId, p_combo_id: comboId });
+  if (error) throw error;
+}
+
 // Seller ke liye photo upload (store ke folder me; quota owner ke hisaab se nahi roka jaata)
 export async function uploadSellerImage(originalFile, storeId) {
   const file = await compressImage(originalFile);

@@ -186,3 +186,24 @@ export function canPayAmount(amount, balance) {
   if (a > Number(balance) + 0.001) return `Amount is more than the balance (${money(balance)}).`;
   return "";
 }
+
+// ---- Seller combos ----
+// rows: [{ variant_id, qty }], variants: { [id]: { price } }
+export function comboRegularTotal(rows, variants) {
+  return (rows || []).reduce((sum, r) => sum + (Number(variants?.[r.variant_id]?.price) || 0) * (Number(r.qty) || 0), 0);
+}
+// Error text (English) ya "" agar sab theek. Server bhi yahi rules lagata hai.
+export function validateSellerCombo({ name, price, rows }, variants) {
+  if (String(name || "").trim().length < 2) return "Enter the combo name.";
+  const list = rows || [];
+  if (list.some((r) => !r.variant_id)) return "Choose a product for every row.";
+  if (list.length < 2) return "Add at least 2 items to a combo.";
+  if (list.length > 10) return "Too many items (max 10).";
+  if (new Set(list.map((r) => r.variant_id)).size !== list.length) return "The same item is added twice.";
+  if (list.some((r) => !(Number(r.qty) >= 1 && Number(r.qty) <= 99))) return "Quantity must be between 1 and 99.";
+  const p = Number(price);
+  if (!(p > 0)) return "Enter the combo price.";
+  const total = comboRegularTotal(list, variants);
+  if (p >= total) return `Combo price must be less than the total of the items (₹${Math.round(total)}).`;
+  return "";
+}

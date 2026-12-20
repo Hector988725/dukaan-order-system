@@ -132,7 +132,7 @@ function ComboRow({ combo, allVariants, expanded, onToggle, onRefresh, storeId }
         }
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontWeight: 700, fontSize: "13px" }}>
-            {combo.name} {!combo.active && <span style={{ fontSize: "10px", color: "#B3261E", fontWeight: 700 }}>(Inactive)</span>}
+            {combo.name} {combo.seller_name && <span style={{ fontSize: "10px", color: "#0F766E", fontWeight: 700 }}>(by {combo.seller_name})</span>} {!combo.active && <span style={{ fontSize: "10px", color: "#B3261E", fontWeight: 700 }}>(Inactive)</span>}
           </div>
           <div style={{ fontSize: "10.5px", color: "#8B8576", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
             ₹{combo.combo_price} · {itemsSummary}

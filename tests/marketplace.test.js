@@ -138,3 +138,20 @@ describe("seller mobile login", () => {
     expect(isSellerMobileEmail("s9876543210@staff.dukaan.local")).toBe(false);
   });
 });
+
+import { comboRegularTotal, validateSellerCombo } from "../src/lib/marketplace";
+describe("seller combo validation", () => {
+  const V = { a: { price: 200 }, b: { price: 100 }, c: { price: 30 } };
+  const ok = { name: "Ration pack", price: "250", rows: [{ variant_id: "a", qty: "1" }, { variant_id: "b", qty: "1" }] };
+  it("total", () => { expect(comboRegularTotal(ok.rows, V)).toBe(300); });
+  it("valid combo passes", () => { expect(validateSellerCombo(ok, V)).toBe(""); });
+  it("rejects bad input", () => {
+    expect(validateSellerCombo({ ...ok, name: " " }, V)).toMatch(/name/);
+    expect(validateSellerCombo({ ...ok, rows: [ok.rows[0]] }, V)).toMatch(/at least 2/);
+    expect(validateSellerCombo({ ...ok, rows: [ok.rows[0], { variant_id: "", qty: "1" }] }, V)).toMatch(/Choose a product/);
+    expect(validateSellerCombo({ ...ok, rows: [ok.rows[0], { variant_id: "a", qty: "1" }] }, V)).toMatch(/twice/);
+    expect(validateSellerCombo({ ...ok, rows: [ok.rows[0], { variant_id: "b", qty: "0" }] }, V)).toMatch(/Quantity/);
+    expect(validateSellerCombo({ ...ok, price: "" }, V)).toMatch(/price/);
+    expect(validateSellerCombo({ ...ok, price: "300" }, V)).toMatch(/less than/);
+  });
+});

@@ -462,6 +462,7 @@ const CustomerView = forwardRef(function CustomerView({ store, products, onOrder
           qty: ci.qty * c.qty,
           unit: ci.variants?.unit,
           price: 0,
+          ...(c.seller_id ? { combo_id: c.id } : {}),   // seller ke combo ka paisa server order me likhta hai
         }))
       );
       const payload = {
@@ -1187,6 +1188,7 @@ function ComboCard({ combo, qty, onAdd, onDec, onOpen, theme }) {
       <div style={{ padding: "8px 10px 10px" }}>
         <div style={{ fontWeight: 700, fontSize: "12.5px", marginBottom: "2px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{combo.name}</div>
         <div style={{ fontSize: "10px", color: "#8B8576", marginBottom: "2px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{itemsLabel}</div>
+        {combo.seller_name && <div style={{ fontSize: "9.5px", color: "#8B8576", marginBottom: "2px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{t("Sold by")} {combo.seller_name}</div>}
         <div style={{ fontSize: "10px", fontWeight: 800, color: theme.primary, marginBottom: "6px" }}>{t("See all items ›")}</div>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
           <span style={{ fontWeight: 800, fontSize: "13.5px", color: theme.primary }}>₹{combo.combo_price}</span>
