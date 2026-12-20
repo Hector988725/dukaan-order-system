@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import ShareAppButton from "./ShareAppButton";
 import RateCalculator from "./RateCalculator";
 import ShopQR from "./ShopQR";
+import MarketplaceShare from "./MarketplaceShare";
 import InstallAppButton from "./InstallAppButton";
 import { isStandalone } from "../lib/installApp";
 
@@ -19,6 +20,7 @@ export default function OwnerToolsBar({ store, onGoStaff }) {
   // /<dukaan>/owner par aate hi "Mera app" panel apne aap khula rahe (install button seedha dikhe)
   const [open, setOpen] = useState(() => (onOwnerPath() && !isStandalone() ? "myapp" : null)); // null | "store" | "app" | "staff" | "myapp"
   const [grid, setGrid] = useState(false);
+  const [mshare, setMshare] = useState(null); // marketplace store: null | "customer" | "seller"
 
   const TOOLS = [
     ["calc", "🧮", "Calculator"],
@@ -33,6 +35,21 @@ export default function OwnerToolsBar({ store, onGoStaff }) {
 
   return (
     <div style={{ maxWidth: 900, margin: "0 auto", padding: "10px 18px 0" }}>
+      {/* Marketplace store (jaise Saubhagya): pehle page par hi customer / seller link + QR ke seedhe buttons */}
+      {store.marketplace_enabled && (
+        <div style={{ marginBottom: 10 }}>
+          <div style={{ display: "flex", gap: 8 }}>
+            {[["customer", "🛒 Customer link & QR", "#1B4332"], ["seller", "🏪 Seller link & QR", "#0F766E"]].map(([k, label, c]) => (
+              <button key={k} type="button" aria-expanded={mshare === k} onClick={() => setMshare(mshare === k ? null : k)}
+                style={{ flex: 1, minHeight: 46, cursor: "pointer", fontFamily: "inherit", borderRadius: 12, fontSize: 12.5, fontWeight: 800, padding: "8px 6px",
+                  border: `1.5px solid ${c}`, background: mshare === k ? c : "#FFFFFF", color: mshare === k ? "#FFFFFF" : c }}>
+                {label}
+              </button>
+            ))}
+          </div>
+          {mshare && <div style={{ marginTop: 10 }}><MarketplaceShare store={store} only={mshare} /></div>}
+        </div>
+      )}
       {/* Ek hi patti — orders turant dikhein; dabane par tools ka grid khulta hai */}
       <button
         type="button" aria-expanded={!!open || grid}
