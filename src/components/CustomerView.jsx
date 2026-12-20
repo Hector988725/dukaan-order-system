@@ -2,6 +2,7 @@ import { orderCategories, groupSellerProducts, sellerLabel, groupMinPrice, DEPAR
 import React, { useState, useEffect, useMemo, useRef, forwardRef, useImperativeHandle } from "react";
 import { readProductParam, findLinkedProduct, productLink, productShareText } from "../lib/shareLinks";
 import { Search, ChevronRight, X, Check, MessageCircle, Plus, Minus, Trash2, Loader2, Star, LayoutGrid, Facebook, Instagram, Youtube, MapPin, Share2 } from "lucide-react";
+import ScrollArrows from "./ScrollArrows";
 import { isWeightDelivery, weightDeliveryFee, orderWeightGrams, formatKg } from "../lib/deliveryWeight";
 import { fetchMarketplaceStore, createOrder, fetchCustomerByPhone, upsertCustomerDetails, fetchServerTime, fetchCombos } from "../lib/api";
 import { calculateOrderGST, INDIAN_STATES } from "../lib/gst";
@@ -590,7 +591,7 @@ const CustomerView = forwardRef(function CustomerView({ store, products, onOrder
         {/* Category chips — Google Images ke "Gehu / Flour / Aashirwad" jaisa:
             har chip ka apna gol thumbnail (product photo ya emoji) + naam
             neeche, sirf plain text pill nahi. */}
-        <div style={{ display: "flex", gap: "10px", overflowX: "auto", padding: "14px 2px 6px" }}>
+        <ScrollArrows style={{ gap: "10px", padding: "14px 2px 6px" }}>
           {categories.map((cat) => {
             const active = cat === activeCategory;
             const rep = cat === "All" ? null : products.find((p) => p.category === cat);
@@ -623,16 +624,16 @@ const CustomerView = forwardRef(function CustomerView({ store, products, onOrder
               </button>
             );
           })}
-        </div>
+        </ScrollArrows>
         {subCategories.length > 0 && (
-          <div style={{ display: "flex", gap: "6px", overflowX: "auto", padding: "4px 2px 4px" }}>
+          <ScrollArrows style={{ gap: "6px", padding: "4px 2px 4px" }}>
             {["All", ...subCategories].map((sc) => {
               const on = sc === activeSub;
               return (
                 <button key={sc} onClick={() => setActiveSub(sc)} style={{ whiteSpace: "nowrap", flexShrink: 0, cursor: "pointer", fontSize: "11.5px", fontWeight: 700, borderRadius: "999px", padding: "6px 12px", border: on ? `1.5px solid ${theme.primary}` : "1px solid #E3DECF", background: on ? theme.primary : "white", color: on ? "white" : "#5C5747" }}>{sc === "All" ? t("All") : sc}</button>
               );
             })}
-          </div>
+          </ScrollArrows>
         )}
       </div>
 
@@ -643,7 +644,7 @@ const CustomerView = forwardRef(function CustomerView({ store, products, onOrder
       {combos.length > 0 && (
         <div id="ddemo-combos" style={{ padding: "6px 18px 4px", scrollMarginTop: "8px" }}>
           <div style={{ fontSize: "13px", fontWeight: 700, marginBottom: "10px", fontFamily: "'Fraunces', serif" }}>{t("🔥 Combo Deals")}</div>
-          <div style={{ display: "flex", gap: "10px", overflowX: "auto", paddingBottom: "6px" }}>
+          <ScrollArrows style={{ gap: "10px", paddingBottom: "6px" }}>
             {combos.map((combo) => (
               <ComboCard
                 key={combo.id}
@@ -655,7 +656,7 @@ const CustomerView = forwardRef(function CustomerView({ store, products, onOrder
                 theme={theme}
               />
             ))}
-          </div>
+          </ScrollArrows>
         </div>
       )}
 

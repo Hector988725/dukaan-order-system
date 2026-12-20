@@ -7,6 +7,7 @@ import { updateOrderStatus, updatePaymentStatus, adjustVariantStock, assignDeliv
 
 import { friendlyError } from "../lib/errors";
 import PushToggle from "./PushToggle";
+import ScrollArrows from "./ScrollArrows";
 // Order Status flow (extend hui hai — existing column/values nahi badle,
 // bas ek naya intermediate "Ready" status add kiya hai):
 // New → Accepted → Preparing (UI mein "Packing" dikhta hai) → Ready →
@@ -221,7 +222,7 @@ export default function DashboardView({ store, products, orders, deliveryBoys, h
           neeche ki list mein — dobara tap karke filter hat jaata hai. */}
       <div style={{ padding: "12px 18px 0" }}>
         <div style={{ fontSize: "11px", fontWeight: 700, color: "#8B8576", marginBottom: "6px", textTransform: "uppercase", letterSpacing: "0.03em" }}>Aaj ke Orders — Stage Se Dekhein</div>
-        <div style={{ display: "flex", gap: "8px", overflowX: "auto", paddingBottom: "4px" }}>
+        <ScrollArrows style={{ gap: "8px", paddingBottom: "4px" }}>
           {PIPELINE_STAGES.map((stage) => {
             const meta = statusMeta[stage];
             const count = pipelineCounts[stage];
@@ -243,7 +244,7 @@ export default function DashboardView({ store, products, orders, deliveryBoys, h
               </button>
             );
           })}
-        </div>
+        </ScrollArrows>
       </div>
 
       {(lowStock + outOfStock) > 0 && (
