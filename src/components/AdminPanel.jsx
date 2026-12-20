@@ -21,6 +21,7 @@ import AccountSettings from "./AccountSettings";
 import ComboManager from "./ComboManager";
 import TableQR from "./TableQR";
 import SellerManager from "./SellerManager";
+import MarketplaceShare from "./MarketplaceShare";
 
 export default function AdminPanel({ store, products, user, onRefresh, initialTab }) {
   return <AdminContent store={store} products={products} user={user} onRefresh={onRefresh} initialTab={initialTab} />;
@@ -60,7 +61,7 @@ function AdminContent({ store, products, user, onRefresh, initialTab }) {
     { id: "customers", label: "Customers", icon: <Users size={14} /> },
     ...(isBookingCategory(store.business_type) ? [] : [{ id: "delivery", label: "Delivery", icon: <Bike size={14} /> }]),
     ...(store.business_type === "restaurant" ? [{ id: "tableqr", label: "Table QR", icon: <Package size={14} /> }] : []),
-    ...(store.marketplace_enabled ? [{ id: "sellers", label: "Sellers", icon: <Store size={14} /> }] : []),
+    ...(store.marketplace_enabled ? [{ id: "sellers", label: "Sellers", icon: <Store size={14} /> }, { id: "share", label: "Share & QR", icon: <Share2 size={14} /> }] : []),
     { id: "staff", label: "Staff", icon: <Users size={14} /> },
     { id: "settings", label: "Store Settings", icon: <Settings size={14} /> },
     { id: "account", label: "Account", icon: <UserCircle size={14} /> },
@@ -93,6 +94,7 @@ function AdminContent({ store, products, user, onRefresh, initialTab }) {
       {tab === "customers" && <CustomerBroadcast store={store} products={products} />}
       {tab === "delivery" && <DeliveryBoyManager store={store} onAddBoy={() => { setStaffPreset("delivery"); setTab("staff"); }} />}
       {tab === "sellers" && <SellerManager store={store} />}
+      {tab === "share" && <MarketplaceShare store={store} />}
       {tab === "staff" && <ShopStaffManager store={store} preset={staffPreset} onPresetDone={() => setStaffPreset(null)} />}
       {tab === "tableqr" && <TableQR store={store} />}
       {tab === "settings" && <StoreSettingsForm store={store} onRefresh={onRefresh} />}
