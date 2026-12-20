@@ -29,4 +29,12 @@ describe("CustomerView marketplace grid", () => {
     expect(html).not.toContain("sellers");
     expect(html).not.toContain("Sold by");
   });
+  it("marketplace with 2+ departments: All shows department tiles, not mixed products", () => {
+    const products = [prod("a", "Colgate Strong", "1", "Rich Mart", 80), { ...prod("t", "Cotton T-Shirt", "2", "Ram Store", 300), category: "Clothing" }];
+    const html = renderToStaticMarkup(<CustomerView store={store} products={products} onOrderPlaced={() => {}} />);
+    expect(html).toContain("Shop by department");
+    expect(html).toContain("Clothing");
+    expect(html).not.toContain("Cotton T-Shirt");
+    expect(html).not.toContain("Colgate Strong");
+  });
 });

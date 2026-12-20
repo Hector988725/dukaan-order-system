@@ -1,4 +1,4 @@
-import { orderCategories, groupSellerProducts, sellerLabel, groupMinPrice } from "../lib/marketplace";
+import { orderCategories, groupSellerProducts, sellerLabel, groupMinPrice, DEPARTMENTS } from "../lib/marketplace";
 import React, { useState, useEffect, useMemo, useRef, forwardRef, useImperativeHandle } from "react";
 import { readProductParam, findLinkedProduct, productLink, productShareText } from "../lib/shareLinks";
 import { Search, ChevronRight, X, Check, MessageCircle, Plus, Minus, Trash2, Loader2, Star, LayoutGrid, Facebook, Instagram, Youtube, MapPin, Share2 } from "lucide-react";
@@ -231,6 +231,8 @@ const CustomerView = forwardRef(function CustomerView({ store, products, onOrder
   // Marketplace (Saubhagya): same naam wale products ek card me, customer seller chunta hai
   const isMarketplace = products.some((p) => p.seller_id);
   const prepaidOnly = marketStore || isMarketplace;
+  // Marketplace me "All" par sab mix dikhane ke bajaye department tiles; tile dabao to wahi section khulta hai.
+  const showDeptTiles = isMarketplace && categories.length > 2 && activeCategory === "All" && !search.trim();
   const gridEntries = useMemo(() => groupSellerProducts(filtered, isMarketplace), [filtered, isMarketplace]);
 
   // Flat lookup: variantId -> { product, variant }
@@ -649,7 +651,26 @@ const CustomerView = forwardRef(function CustomerView({ store, products, onOrder
           ab bhi ek jaisi "photo tile" design follow karte hain (gradient +
           bada emoji), sirf height/aspect deliberately alag hai taaki grid
           Pinterest jaisa saaf-sundar dikhe. */}
-      <div id="ddemo-products" className="ddemo-masonry" style={{ padding: "8px 18px 90px" }}>
+      {showDeptTiles && (
+        <div id="ddemo-products" style={{ padding: "8px 18px 90px" }}>
+          <div style={{ fontSize: "13px", fontWeight: 700, marginBottom: "10px", fontFamily: "'Fraunces', serif" }}>{t("Shop by department")}</div>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
+            {categories.filter((c) => c !== "All").map((cat) => {
+              const n = products.filter((p) => p.category === cat).length;
+              const emoji = (DEPARTMENTS.find((d) => d.name === cat) || {}).emoji || "🛍️";
+              return (
+                <button key={cat} onClick={() => { setActiveCategory(cat); setActiveSub("All"); window.scrollTo({ top: 0, behavior: "smooth" }); }}
+                  style={{ background: "white", border: "1px solid #E3DECF", borderRadius: "14px", padding: "16px 10px", cursor: "pointer", display: "flex", flexDirection: "column", alignItems: "center", gap: "6px", fontFamily: "inherit" }}>
+                  <span style={{ fontSize: "30px", lineHeight: 1 }}>{emoji}</span>
+                  <span style={{ fontSize: "13px", fontWeight: 700, color: theme.primary, textAlign: "center" }}>{cat}</span>
+                  <span style={{ fontSize: "11px", color: "#8B8576" }}>{n} {t("items")}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+      {!showDeptTiles && <div id="ddemo-products" className="ddemo-masonry" style={{ padding: "8px 18px 90px" }}>
         {filtered.length === 0 && (
           <div style={{ textAlign: "center", padding: "40px 0", color: "#8B8576", fontSize: "13px" }}>
             {t("No products found.")}
@@ -677,7 +698,7 @@ const CustomerView = forwardRef(function CustomerView({ store, products, onOrder
             serverOffsetMs={serverOffsetMs}
           />
         ))}
-      </div>
+      </div>}
 
       {/* Location — Address text ke saath ek "Get Directions" button.
           Agar dukaandar ne exact Google Maps link di hai to wahi use

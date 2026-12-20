@@ -123,6 +123,7 @@ export const HI = {
   "Pay via UPI": "UPI से भुगतान",
   "UPI QR Code": "UPI QR कोड",
   "Scan or send to this UPI ID:": "स्कैन करें या इस UPI ID पर भेजें:",
+  "Shop by department": "विभाग के अनुसार खरीदें",
   "This store accepts prepaid orders only. Pay via UPI to place your order.": "यह दुकान सिर्फ़ प्रीपेड ऑर्डर लेती है। ऑर्डर देने के लिए UPI से पेमेंट करें।",
   "This store has not set up UPI yet. Please contact the store.": "इस दुकान ने अभी UPI नहीं जोड़ा है। कृपया दुकान से संपर्क करें।",
   "Store hasn't set up a UPI ID yet. Please choose Cash on Delivery.": "दुकान ने अभी UPI ID नहीं जोड़ी है। कृपया डिलीवरी पर नकद चुनें।",
