@@ -436,7 +436,7 @@ export async function deleteProduct(productId) {
 }
 
 // ---- Variant CRUD ----
-export async function createVariant(productId, { label, unit, price, stock, barcode, mrp, offer_enabled, offer_price, offer_starts_at, offer_ends_at, qty_deal_tiers, gst_rate }) {
+export async function createVariant(productId, { label, unit, price, stock, barcode, mrp, offer_enabled, offer_price, offer_starts_at, offer_ends_at, qty_deal_tiers, gst_rate, weight_grams }) {
   const { data, error } = await supabase
     .from("variants")
     .insert({
@@ -445,6 +445,7 @@ export async function createVariant(productId, { label, unit, price, stock, barc
       offer_starts_at: offer_starts_at || null, offer_ends_at: offer_ends_at || null,
       qty_deal_tiers: qty_deal_tiers && qty_deal_tiers.length > 0 ? qty_deal_tiers : null,
       gst_rate: gst_rate || 0,
+      ...(weight_grams === undefined ? {} : { weight_grams: weight_grams || null }),
     })
     .select()
     .single();
@@ -452,7 +453,7 @@ export async function createVariant(productId, { label, unit, price, stock, barc
   return data;
 }
 
-export async function updateVariant(variantId, { label, unit, price, stock, barcode, mrp, offer_enabled, offer_price, offer_starts_at, offer_ends_at, qty_deal_tiers, gst_rate }) {
+export async function updateVariant(variantId, { label, unit, price, stock, barcode, mrp, offer_enabled, offer_price, offer_starts_at, offer_ends_at, qty_deal_tiers, gst_rate, weight_grams }) {
   const { error } = await supabase
     .from("variants")
     .update({
@@ -461,6 +462,7 @@ export async function updateVariant(variantId, { label, unit, price, stock, barc
       offer_starts_at: offer_starts_at || null, offer_ends_at: offer_ends_at || null,
       qty_deal_tiers: qty_deal_tiers && qty_deal_tiers.length > 0 ? qty_deal_tiers : null,
       gst_rate: gst_rate || 0,
+      ...(weight_grams === undefined ? {} : { weight_grams: weight_grams || null }),
     })
     .eq("id", variantId);
   if (error) throw error;
@@ -695,7 +697,7 @@ export async function fetchServerTime() {
 export async function fetchCombos(storeId) {
   const { data, error } = await supabase
     .from("combos")
-    .select("*, combo_items(id, qty, variants(id, label, unit, price, stock, gst_rate, product_id, products(id, name, emoji, image_url)))")
+    .select("*, combo_items(id, qty, variants(id, label, unit, price, stock, gst_rate, weight_grams, product_id, products(id, name, emoji, image_url)))")
     .eq("store_id", storeId)
     .eq("active", true)
     .order("created_at", { ascending: true });

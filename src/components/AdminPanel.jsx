@@ -786,6 +786,7 @@ function ProductManager({ store, products, onRefresh }) {
             storeName={store.name}
             businessType={store.business_type}
             gstEnabled={store.gst_enabled}
+            showWeight={!!store.marketplace_enabled}
             expanded={expandedId === p.id}
             onToggle={() => setExpandedId(expandedId === p.id ? null : p.id)}
             onRefresh={onRefresh}
@@ -1011,7 +1012,7 @@ function MultiImagePicker({ images, storeId, onChange }) {
 // ============================================================
 // PRODUCT ROW
 // ============================================================
-function ProductRow({ product, storeId, storeSlug, storeName, businessType, gstEnabled, expanded, onToggle, onRefresh, onMoveUp, onMoveDown, reordering, catalogGone }) {
+function ProductRow({ product, storeId, storeSlug, storeName, businessType, gstEnabled, showWeight, expanded, onToggle, onRefresh, onMoveUp, onMoveDown, reordering, catalogGone }) {
   const [editing, setEditing] = useState(false);
   const [addingVariant, setAddingVariant] = useState(false);
   const [togglingFeatured, setTogglingFeatured] = useState(false);
@@ -1095,12 +1096,13 @@ function ProductRow({ product, storeId, storeSlug, storeName, businessType, gstE
       {expanded && (
         <div style={{ borderTop: "1px solid #E3DECF", padding: "12px 13px", background: "#FBFAF6" }}>
           {product.variants.map((v) => (
-            <VariantRow key={v.id} variant={v} businessType={businessType} gstEnabled={gstEnabled} onRefresh={onRefresh} />
+            <VariantRow key={v.id} variant={v} businessType={businessType} gstEnabled={gstEnabled} showWeight={showWeight} onRefresh={onRefresh} />
           ))}
           {addingVariant ? (
             <NewVariantForm
               businessType={businessType}
               gstEnabled={gstEnabled}
+              showWeight={showWeight}
               onCancel={() => setAddingVariant(false)}
               onSave={async (form) => { await createVariant(product.id, form); setAddingVariant(false); onRefresh(); }}
             />
@@ -1170,7 +1172,7 @@ function EditProductForm({ product, storeId, businessType, onCancel, onSave }) {
 // ============================================================
 // VARIANT MANAGEMENT
 // ============================================================
-function VariantRow({ variant, businessType, gstEnabled, onRefresh }) {
+function VariantRow({ variant, businessType, gstEnabled, showWeight, onRefresh }) {
   const [editing, setEditing] = useState(false);
 
   const handleDelete = async () => {
@@ -1185,6 +1187,7 @@ function VariantRow({ variant, businessType, gstEnabled, onRefresh }) {
         variant={variant}
         businessType={businessType}
         gstEnabled={gstEnabled}
+        showWeight={showWeight}
         onCancel={() => setEditing(false)}
         onSave={async (form) => { await updateVariant(variant.id, form); setEditing(false); onRefresh(); }}
       />
@@ -1220,13 +1223,14 @@ function fromDatetimeLocal(localStr) {
   return localStr ? new Date(localStr).toISOString() : null;
 }
 
-function EditVariantForm({ variant, businessType, gstEnabled, onCancel, onSave }) {
+function EditVariantForm({ variant, businessType, gstEnabled, showWeight, onCancel, onSave }) {
   const [label, setLabel] = useState(variant.label);
   const [unit, setUnit] = useState(variant.unit);
   const [price, setPrice] = useState(String(variant.price));
   const [mrp, setMrp] = useState(variant.mrp != null ? String(variant.mrp) : "");
   const [stock, setStock] = useState(String(variant.stock));
   const [gstRate, setGstRate] = useState(String(variant.gst_rate ?? 0));
+  const [weightG, setWeightG] = useState(variant.weight_grams != null ? String(variant.weight_grams) : "");
   const [barcode, setBarcode] = useState(variant.barcode || "");
   const [offerEnabled, setOfferEnabled] = useState(variant.offer_enabled || false);
   const [offerPrice, setOfferPrice] = useState(variant.offer_price != null ? String(variant.offer_price) : "");
@@ -1275,6 +1279,7 @@ function EditVariantForm({ variant, businessType, gstEnabled, onCancel, onSave }
       offer_ends_at: offerEnabled ? fromDatetimeLocal(offerEnd) : null,
       qty_deal_tiers: cleanTiers,
       gst_rate: Number(gstRate) || 0,
+      ...(showWeight ? { weight_grams: Number(weightG) > 0 ? Math.round(Number(weightG)) : null } : {}),
     });
     setSaving(false);
   };
@@ -1295,6 +1300,7 @@ function EditVariantForm({ variant, businessType, gstEnabled, onCancel, onSave }
           </div>
         )}
         {gstEnabled && <GstRateField value={gstRate} onChange={setGstRate} />}
+        {showWeight && <Field label="Ek piece ka weight (gram) — delivery charge ke liye (optional)" value={weightG} onChange={(v) => setWeightG(v.replace(/[^\d]/g, ""))} placeholder="jaise 500" />}
         <Field label="Barcode (optional)" value={barcode} onChange={setBarcode} placeholder="jaise 8901234567890" />
         <LimitedTimeDealFields
           enabled={offerEnabled} onEnabledChange={setOfferEnabled}
@@ -1405,7 +1411,7 @@ function QuantityDealFields({ tiers, onChange, basePrice }) {
   );
 }
 
-function NewVariantForm({ businessType, gstEnabled, onCancel, onSave, prefillBarcode }) {
+function NewVariantForm({ businessType, gstEnabled, showWeight, onCancel, onSave, prefillBarcode }) {
   const [label, setLabel] = useState("");
   const [unit, setUnit] = useState(getUnitPresets(businessType)[0]);
   const [price, setPrice] = useState("");
@@ -1416,6 +1422,7 @@ function NewVariantForm({ businessType, gstEnabled, onCancel, onSave, prefillBar
   // zyada rakha (dukaandar ko is field ki chinta hi na karni pade).
   const [stock, setStock] = useState(businessType === "salon" ? "9999" : "0");
   const [gstRate, setGstRate] = useState("0");
+  const [weightG, setWeightG] = useState("");
   const [barcode, setBarcode] = useState(prefillBarcode || "");
   const [offerEnabled, setOfferEnabled] = useState(false);
   const [offerPrice, setOfferPrice] = useState("");
@@ -1462,6 +1469,7 @@ function NewVariantForm({ businessType, gstEnabled, onCancel, onSave, prefillBar
       offer_ends_at: offerEnabled ? fromDatetimeLocal(offerEnd) : null,
       qty_deal_tiers: cleanTiers,
       gst_rate: Number(gstRate) || 0,
+      ...(showWeight ? { weight_grams: Number(weightG) > 0 ? Math.round(Number(weightG)) : null } : {}),
     });
     setSaving(false);
   };
@@ -1487,6 +1495,7 @@ function NewVariantForm({ businessType, gstEnabled, onCancel, onSave, prefillBar
           </div>
         )}
         {gstEnabled && <GstRateField value={gstRate} onChange={setGstRate} />}
+        {showWeight && <Field label="Ek piece ka weight (gram) — delivery charge ke liye (optional)" value={weightG} onChange={(v) => setWeightG(v.replace(/[^\d]/g, ""))} placeholder="jaise 500" />}
         <Field label="Barcode (optional)" value={barcode} onChange={setBarcode} placeholder="jaise 8901234567890" />
         <LimitedTimeDealFields
           enabled={offerEnabled} onEnabledChange={setOfferEnabled}

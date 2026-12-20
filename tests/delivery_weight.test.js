@@ -47,3 +47,18 @@ describe("order weight + fee", () => {
     expect(isWeightDelivery(null)).toBe(false);
   });
 });
+
+import { variantsPayload, variantToForm, emptyVariant } from "../src/lib/marketplace";
+describe("per-item weight", () => {
+  it("explicit weight wins over the name", () => {
+    expect(orderWeightGrams([{ label: "1 kg", weight_grams: 1200, qty: 2 }], 500)).toBe(2400);
+    expect(orderWeightGrams([{ label: "Large", weight_grams: 300, qty: 1 }], 500)).toBe(300);
+    expect(orderWeightGrams([{ label: "Large", weight_grams: null, qty: 1 }], 500)).toBe(500);
+  });
+  it("seller form carries weight_grams", () => {
+    const row = { ...emptyVariant(), label: "5 kg", price: "200", stock: "3", weight_grams: "5000" };
+    expect(variantsPayload([row])[0].weight_grams).toBe(5000);
+    expect(variantsPayload([{ ...row, weight_grams: "" }])[0].weight_grams).toBeNull();
+    expect(variantToForm({ id: "1", label: "5 kg", price: 200, stock: 3, weight_grams: 5000 }).weight_grams).toBe("5000");
+  });
+});

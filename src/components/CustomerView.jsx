@@ -304,8 +304,8 @@ const CustomerView = forwardRef(function CustomerView({ store, products, onOrder
   const weightDelivery = useMemo(() => {
     if (!marketCfg || !isWeightDelivery(marketCfg)) return null;
     const lines = [
-      ...cartItems.map((it) => ({ label: it.label, unit: it.unit, qty: it.qty })),
-      ...comboCartItems.flatMap((c) => (c.combo_items || []).map((ci) => ({ label: ci.variants?.label, unit: ci.variants?.unit, qty: (ci.qty || 1) * c.qty }))),
+      ...cartItems.map((it) => ({ label: it.label, unit: it.unit, weight_grams: it.weight_grams, qty: it.qty })),
+      ...comboCartItems.flatMap((c) => (c.combo_items || []).map((ci) => ({ label: ci.variants?.label, unit: ci.variants?.unit, weight_grams: ci.variants?.weight_grams, qty: (ci.qty || 1) * c.qty }))),
     ];
     return { cfg: marketCfg, grams: orderWeightGrams(lines, marketCfg.delivery_default_item_grams) };
   }, [marketCfg, cartItems, comboCartItems]);

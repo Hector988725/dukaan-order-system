@@ -62,7 +62,7 @@ export function validateSellerForm({ shopName, ownerName, phone }) {
 
 // ---------- Seller product form ----------
 export function emptyVariant() {
-  return { label: "", unit: "piece", mrp: "", price: "", stock: "", offer_enabled: false, offer_price: "", offer_starts_at: "", offer_ends_at: "" };
+  return { label: "", unit: "piece", weight_grams: "", mrp: "", price: "", stock: "", offer_enabled: false, offer_price: "", offer_starts_at: "", offer_ends_at: "" };
 }
 
 // Variant row ko server ke format me badalta hai; galti ho to { error } deta hai.
@@ -97,6 +97,7 @@ export function variantsPayload(variants) {
     ...(v.id ? { id: v.id } : {}),
     label: String(v.label || "").trim() || "Standard",
     unit: String(v.unit || "").trim() || "piece",
+    weight_grams: Number(v.weight_grams) > 0 ? Math.round(Number(v.weight_grams)) : null,
     mrp: String(v.mrp ?? "").trim() === "" ? null : Number(v.mrp),
     price: Number(v.price),
     stock: Number(v.stock),
@@ -111,7 +112,7 @@ export function variantsPayload(variants) {
 export function variantToForm(v) {
   const loc = (iso) => { if (!iso) return ""; const d = new Date(iso); const p = (n) => String(n).padStart(2, "0"); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; };
   return {
-    id: v.id, label: v.label === "Standard" ? "" : (v.label || ""), unit: v.unit || "piece",
+    id: v.id, label: v.label === "Standard" ? "" : (v.label || ""), unit: v.unit || "piece", weight_grams: v.weight_grams == null ? "" : String(v.weight_grams),
     mrp: v.mrp == null ? "" : String(v.mrp), price: String(v.price ?? ""), stock: String(v.stock ?? ""),
     offer_enabled: !!v.offer_enabled, offer_price: v.offer_price == null ? "" : String(v.offer_price),
     offer_starts_at: loc(v.offer_starts_at), offer_ends_at: loc(v.offer_ends_at),

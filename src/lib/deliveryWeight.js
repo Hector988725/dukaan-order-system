@@ -33,7 +33,8 @@ export function orderWeightGrams(lines, defaultItemGrams = 500) {
   for (const it of lines || []) {
     const qty = Number(it.qty) || 0;
     if (qty <= 0) continue;
-    const g = parseGrams(it.label, it.unit);
+    const explicit = Number(it.weight_grams);
+    const g = explicit > 0 ? explicit : parseGrams(it.label, it.unit);   // owner/seller ne jo weight likha wahi pehle
     total += (g == null ? def : g) * qty;
   }
   return total;

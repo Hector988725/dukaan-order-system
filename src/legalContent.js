@@ -23,7 +23,7 @@ export const GRIEVANCE_OFFICER = {
   address: "110/4, Ward 3, Chachai, Anuppur, M.P. - 484116",
 };
 const GRIEVANCE_TEXT = `Grievance Officer: ${GRIEVANCE_OFFICER.name}\nEmail: ${GRIEVANCE_OFFICER.email}\nMobile: ${GRIEVANCE_OFFICER.phone}\nAddress: ${GRIEVANCE_OFFICER.address}`;
-export const LAST_UPDATED = "10 November 2026";
+export const LAST_UPDATED = "20 December 2026";
 
 export const TERMS_CONTENT = [
   {
@@ -78,7 +78,17 @@ ${PLATFORM_NAME} is NOT a lender, NBFC, or financial institution, does not exten
     body: `Where the Platform facilitates payment collection (UPI/online payment display for your own customers, or your own subscription payment to us), such payments are processed through third-party payment gateways (e.g., Razorpay). We do not store your customers' full payment card or banking credentials. You are responsible for maintaining a valid UPI ID/payment details for receiving payments from your customers — ${PLATFORM_NAME} is not liable for misdirected payments due to incorrect details entered by you.`,
   },
   {
-    heading: "9. Prohibited Use",
+    heading: "9. Marketplace Stores (Sellers & Prepaid Orders)",
+    body: [
+      "Some stores on the Platform (for example, a local marketplace store) may let other local shopkeepers (\"Sellers\") list their products in that store. The store owner approves Sellers and may pause or remove a Seller or a product at any time.",
+      "In such a store, the customer pays the full amount (items plus delivery charge) to the store online, and orders are prepaid. The store delivers the order and pays each Seller the price of that Seller's delivered items. Cancelled or returned orders are not credited to Sellers.",
+      "The store keeps only the delivery charge unless it tells its Sellers otherwise. The delivery charge may be fixed or based on the weight of the order, as set by the store.",
+      "If a prepaid order is cancelled, the store is responsible for refunding the customer. Each Seller is responsible for the accuracy of their product details, prices, stock and quality.",
+      `${PLATFORM_NAME} only provides the technology. We are not a party to the sale between the customer, the store and the Sellers, and we do not hold or transfer their money.`,
+    ],
+  },
+  {
+    heading: "10. Prohibited Use",
     body: [
       "Using the Platform to sell illegal, counterfeit, or prohibited goods.",
       "Attempting to interfere with, hack, or disrupt the Platform's systems.",
@@ -87,23 +97,23 @@ ${PLATFORM_NAME} is NOT a lender, NBFC, or financial institution, does not exten
     ],
   },
   {
-    heading: "10. Suspension & Termination",
+    heading: "11. Suspension & Termination",
     body: `We may suspend or terminate your account if you breach these Terms, engage in fraudulent activity, or fail to pay subscription fees. You may stop using the Platform and request account closure at any time by contacting us — see our Refund & Cancellation Policy for billing implications.`,
   },
   {
-    heading: "11. Limitation of Liability",
+    heading: "12. Limitation of Liability",
     body: `To the maximum extent permitted by law, ${PLATFORM_NAME} shall not be liable for any indirect, incidental, or consequential damages (including loss of business, revenue, or data) arising from your use of the Platform. Our total liability for any claim shall not exceed the subscription fees paid by you in the three (3) months preceding the claim.`,
   },
   {
-    heading: "12. Changes to These Terms",
+    heading: "13. Changes to These Terms",
     body: `We may update these Terms from time to time. Material changes will be notified through the Platform or via the contact details on your account. Continued use after changes take effect constitutes acceptance of the updated Terms.`,
   },
   {
-    heading: "13. Governing Law",
+    heading: "14. Governing Law",
     body: `These Terms are governed by the laws of India. Any disputes shall be subject to the exclusive jurisdiction of the courts at Anuppur, Madhya Pradesh.`,
   },
   {
-    heading: "14. Contact Us",
+    heading: "15. Contact Us",
     body: `For any questions about these Terms, contact us at:\n${SUPPORT_EMAIL} | ${SUPPORT_PHONE}\n${BUSINESS_ADDRESS}`,
   },
 ];
@@ -118,6 +128,7 @@ export const PRIVACY_CONTENT = [
     body: [
       "Merchant account information: name, email, phone number, business name, address, UPI ID, business type, and login credentials.",
       "Customer order information (collected on behalf of Merchants): name, phone number, delivery address, and order details, provided by customers when placing an order on a Merchant's storefront.",
+      "Seller accounts (marketplace stores): shop name, owner name, mobile number (or email), address, the products a Seller lists, and the earnings and payout records for that Seller's orders. A Seller's login may use a mobile number instead of an email.",
       "Khata records: credit/payment entries a Merchant records against a customer's phone number.",
       "Payment information: processed by our payment partner (Razorpay) for subscription billing. We do not store full card numbers or banking credentials on our own servers.",
       "Delivery/staff accounts: if you add delivery boys or staff, their name, phone number and the orders assigned to them are stored so the Platform can work.",
@@ -130,6 +141,7 @@ export const PRIVACY_CONTENT = [
     body: [
       "To create and manage Merchant accounts and storefronts.",
       "To enable order placement, delivery tracking, and Khata record-keeping between Merchants and their customers.",
+      "To show a Seller the orders for their own items, and to calculate and record what the store owes the Seller.",
       "To process subscription billing and send related notifications.",
       "To provide customer support and respond to queries.",
       "To improve, secure, and maintain the Platform.",

@@ -165,6 +165,7 @@ function ProductForm({ seller, product, onClose, onSaved }) {
                 {multi && <button onClick={() => setVariants(variants.filter((_, j) => j !== i))} style={{ border: "none", background: "none", color: "#B3261E", cursor: "pointer" }}><Trash2 size={15} /></button>}
               </div>
             )}
+            <label style={lab}>Weight of one piece in grams (optional — used for delivery charge)<input type="number" inputMode="numeric" value={v.weight_grams} onChange={(e) => setV(i, { weight_grams: e.target.value })} placeholder="e.g. 500" style={inp} /></label>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 6 }}>
               <label style={lab}>MRP ₹<input type="number" inputMode="decimal" value={v.mrp} onChange={(e) => setV(i, { mrp: e.target.value })} style={inp} /></label>
               <label style={lab}>Your price ₹ *<input type="number" inputMode="decimal" value={v.price} onChange={(e) => setV(i, { price: e.target.value })} style={inp} /></label>

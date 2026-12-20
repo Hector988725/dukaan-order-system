@@ -59,6 +59,7 @@ const paymentStatusMeta = {
   "Pending Verification": { color: "#9A6B00", bg: "#FFF4DB" },
   "Pay at Table": { color: "#9A6B00", bg: "#FFF4DB" },
   "Payment Confirmed": { color: "#1B4332", bg: "#E7F0EA" },
+  "Refunded": { color: "#5C5747", bg: "#F0EEE6" },
 };
 
 function isToday(dateStr) {
@@ -186,6 +187,16 @@ export default function DashboardView({ store, products, orders, deliveryBoys, h
     }
   };
 
+  // Cancel hue UPI order ka paisa customer ko wapas kar diya -> "Refunded" mark
+  const handleRefunded = async (order) => {
+    try {
+      await updatePaymentStatus(order.id, "Refunded");
+      onRefresh();
+    } catch (e) {
+      alert("Refund mark nahi ho paaya: " + friendlyError(e));
+    }
+  };
+
   const handleStockChange = async (variant, delta) => {
     try {
       await adjustVariantStock(variant.id, delta);
@@ -279,6 +290,7 @@ export default function DashboardView({ store, products, orders, deliveryBoys, h
                 centralRow={central.byOrder[o.id]}
                 onAdvance={() => handleAdvance(o)}
                 onPaymentConfirm={() => handlePaymentConfirm(o)}
+                onRefunded={() => handleRefunded(o)}
                 onAssignDeliveryBoy={(id) => handleAssignDeliveryBoy(o, id)}
                 onDelete={() => handleDeleteOrder(o)}
                 onCancel={() => handleCancelOrder(o)}
@@ -352,10 +364,11 @@ function StatCard({ icon, label, value, highlight }) {
   );
 }
 
-function OrderCard({ order, store, deliveryBoys, centralAllowed, centralRow, onAdvance, onPaymentConfirm, onAssignDeliveryBoy, onDelete, onCancel }) {
+function OrderCard({ order, store, deliveryBoys, centralAllowed, centralRow, onAdvance, onPaymentConfirm, onRefunded, onAssignDeliveryBoy, onDelete, onCancel }) {
   const meta = statusMeta[order.status] || statusMeta.New;
   const payMeta = paymentStatusMeta[order.payment_status] || paymentStatusMeta["Cash on Delivery"];
-  const needsPaymentVerification = order.payment_method === "UPI" && order.payment_status === "Pending Verification";
+  const needsRefund = order.status === "Cancelled" && order.payment_method === "UPI" && ["Payment Confirmed", "Pending Verification"].includes(order.payment_status);
+  const needsPaymentVerification = order.status !== "Cancelled" && order.payment_method === "UPI" && order.payment_status === "Pending Verification";
   const isPickup = order.order_type === "Pickup";
   const isAppointment = order.order_type === "Appointment";
   const isDineIn = order.order_type === "Dine In";
@@ -572,6 +585,20 @@ function OrderCard({ order, store, deliveryBoys, centralAllowed, centralRow, onA
         >
           Cancel order
         </button>
+      )}
+      {needsRefund && (
+        <div style={{ marginTop: "8px", background: "#FFF4DB", border: "1px solid #F0D79A", borderRadius: "9px", padding: "10px" }}>
+          <div style={{ fontSize: "12px", fontWeight: 700, color: "#9A6B00" }}>Refund due: ₹{order.total}</div>
+          <div style={{ fontSize: "11px", color: "#5C5747", margin: "3px 0 8px", lineHeight: 1.5 }}>
+            {order.payment_status === "Payment Confirmed" ? "The customer paid online and this order is cancelled. Send the money back on UPI." : "The customer may have paid. Check your UPI app and refund if the money came."} Then tap the button below.
+          </div>
+          <button onClick={onRefunded} className="ddemo-btn" style={{ width: "100%", background: "#9A6B00", color: "white", border: "none", fontSize: "12.5px", fontWeight: 700, borderRadius: "9px", padding: "9px 0", cursor: "pointer" }}>
+            Refund done
+          </button>
+          <div style={{ marginTop: "6px" }}>
+            <a href={`https://wa.me/91${String(order.customer_phone || "").replace(/\D/g, "").slice(-10)}`} target="_blank" rel="noreferrer" style={{ fontSize: "11.5px", color: "#1B4332", fontWeight: 700 }}>WhatsApp the customer</a>
+          </div>
+        </div>
       )}
       {needsTablePayment && (
         <button onClick={onPaymentConfirm} className="ddemo-btn" style={{ width: "100%", marginTop: "8px", background: "#9A6B00", color: "white", border: "none", fontSize: "12.5px", fontWeight: 700, borderRadius: "9px", padding: "10px 0", cursor: "pointer" }}>
