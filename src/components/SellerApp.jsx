@@ -3,6 +3,7 @@ import { Store, Mail, Lock, Phone, Eye, EyeOff, LogOut, Loader2, Clock, CheckCir
 import AccountSwitcher from "./AccountSwitcher";
 import PasswordMeter from "./PasswordMeter";
 import SyncButton from "./SyncButton";
+import MarketplaceShare from "./MarketplaceShare";
 import SellerCombos from "./SellerCombos";
 import SellerProducts from "./SellerProducts";
 import SellerOrders from "./SellerOrders";
@@ -166,7 +167,7 @@ function SellerAuth({ slug, onAuthed }) {
       </div>
       <div style={{ display: "flex", background: "#F0EBDC", borderRadius: 10, padding: 3, marginBottom: 14 }}>
         {[["signup", "Sign up"], ["login", "Login"]].map(([k, l]) => (
-          <button key={k} onClick={() => { setMode(k); setError(""); }} style={{ flex: 1, padding: "8px 0", borderRadius: 8, border: "none", fontSize: 12.5, fontWeight: 700, cursor: "pointer", background: mode === k ? "white" : "transparent", color: mode === k ? "#1B4332" : "#8B8576" }}>{l}</button>
+          <button key={k} onClick={() => { setMode(k); setError(""); }} style={{ flex: 1, padding: "8px 0", borderRadius: 8, border: "none", fontSize: 12, fontWeight: 700, cursor: "pointer", background: mode === k ? "white" : "transparent", color: mode === k ? "#1B4332" : "#8B8576" }}>{l}</button>
         ))}
       </div>
       <div style={card}>
@@ -360,19 +361,20 @@ function SellerResetPassword({ email, onDone }) {
 // ---------- Approved seller: Orders | Products | Earnings ----------
 function SellerMain({ rec, reloadKey }) {
   const [tab, setTab] = useState("orders");
-  const TABS = [["orders", "Orders"], ["products", "Products"], ["combos", "Combos"], ["earnings", "Earnings"]];
+  const TABS = [["orders", "Orders"], ["products", "Products"], ["combos", "Combos"], ["earnings", "Earnings"], ["share", "Share"]];
   return (
     <>
       <Header title={rec.shop_name} sub={`Seller at ${rec.stores?.name || "the store"}`} />
       <div style={{ display: "flex", background: "#F0EBDC", borderRadius: 10, padding: 3, marginBottom: 14 }}>
         {TABS.map(([k, l]) => (
-          <button key={k} onClick={() => setTab(k)} style={{ flex: 1, padding: "8px 0", borderRadius: 8, border: "none", fontSize: 12.5, fontWeight: 700, cursor: "pointer", background: tab === k ? "white" : "transparent", color: tab === k ? "#1B4332" : "#8B8576" }}>{l}</button>
+          <button key={k} onClick={() => setTab(k)} style={{ flex: 1, padding: "8px 0", borderRadius: 8, border: "none", fontSize: 12, fontWeight: 700, cursor: "pointer", background: tab === k ? "white" : "transparent", color: tab === k ? "#1B4332" : "#8B8576" }}>{l}</button>
         ))}
       </div>
       {tab === "orders" && <div style={{ marginBottom: 10 }}><PushToggle role="seller" color="#0F766E" label="Get new order alerts" compact /></div>}
       {tab === "orders" && <SellerOrders seller={rec} reloadKey={reloadKey} />}
       {tab === "products" && <SellerProducts seller={rec} />}
       {tab === "combos" && <SellerCombos seller={rec} />}
+      {tab === "share" && <MarketplaceShare store={{ slug: rec.stores?.slug, name: rec.stores?.name || "the store" }} only="customer" sellerName={rec.shop_name} />}
       {tab === "earnings" && <SellerEarnings seller={rec} reloadKey={reloadKey} />}
     </>
   );
