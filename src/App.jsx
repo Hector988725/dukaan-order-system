@@ -237,6 +237,8 @@ const DEMO_STORES = [
   { businessType: "salon", slug: "demo-salon", name: "Glamour Salon & Spa" },
   { businessType: "cosmetics", slug: "demo-cosmetics", name: "Rose & Glow Cosmetics" },
   { businessType: "giftstoy", slug: "demo-toys", name: "Happy Kids Toys & Gifts" },
+  { businessType: "vegetables", slug: "demo-vegetables", name: "Taaza Sabzi Mandi" },
+  { businessType: "petfood", slug: "demo-petfood", name: "Paws & Tails Pet Shop" },
 ];
 
 const DEMO_ICONS = { Store, Pill, Wrench, Smartphone, Shirt, BookOpen, Cake, Scissors, UtensilsCrossed, Footprints, Sparkles, Gift };
