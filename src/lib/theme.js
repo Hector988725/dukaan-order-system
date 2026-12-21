@@ -138,6 +138,26 @@ export const BUSINESS_THEMES = {
     description: "Toys, games, gifts aur bachchon ka saaman — har khushi ke liye",
     emojis: ["🧸", "🎁", "🎈", "🧩"],
   },
+  vegetables: {
+    label: "Vegetables & Fruits (Sabzi)",
+    primary: "#2E7D32",
+    primaryDark: "#1B5E20",
+    accent: "#F9A825",
+    accentDark: "#C77F00",
+    icon: "Store",
+    description: "Taazi sabzi aur phal — seedha mandi se ghar tak",
+    emojis: ["🥬", "🍅", "🥕", "🍎"],
+  },
+  petfood: {
+    label: "Pet Food / Pet Shop",
+    primary: "#6D4C41",
+    primaryDark: "#4E342E",
+    accent: "#FF8F00",
+    accentDark: "#C56000",
+    icon: "Store",
+    description: "Dog, cat aur doosre pets ka khana aur saaman",
+    emojis: ["🐶", "🐱", "🦴", "🐟"],
+  },
   general: {
     label: "Koi Aur Business",
     primary: "#1B4332",
@@ -201,6 +221,8 @@ const UNIT_PRESETS_BY_TYPE = {
   footwear: ["pair"],
   cosmetics: ["piece", "ml", "gram", "bottle", "tube", "box", "set"],
   giftstoy: ["piece", "set", "box", "packet", "pack"],
+  vegetables: ["kg", "gram", "piece", "dozen", "bunch", "packet"],
+  petfood: ["kg", "gram", "piece", "packet", "pouch", "bottle", "box"],
   general: ["piece", "kg", "gram", "litre", "ml", "packet", "box", "dozen"],
 };
 

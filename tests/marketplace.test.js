@@ -74,8 +74,8 @@ describe("seller record lookup does not depend on stores table", () => {
 
 import { DEPARTMENTS, DEPARTMENT_NAMES, orderCategories } from "../src/lib/marketplace";
 describe("departments", () => {
-  it("has 11 departments (12 shop types minus salon) and none is Salon", () => {
-    expect(DEPARTMENTS).toHaveLength(11);
+  it("has 13 departments (14 shop types minus salon) and none is Salon", () => {
+    expect(DEPARTMENTS).toHaveLength(13);
     expect(DEPARTMENT_NAMES.join(" ").toLowerCase()).not.toContain("salon");
   });
   it("orders marketplace chips by department order, leaves other stores alone", () => {
@@ -83,7 +83,8 @@ describe("departments", () => {
     expect(orderCategories(["Atta", "Clothing"], false)).toEqual(["Atta", "Clothing"]);
   });
   it("SQL department list matches JS list", () => {
-    const sql = readFileSync("migrations/migration_marketplace_d.sql", "utf8");
+    // Part D ne pehle 11 diye, Part M ne Vegetables & Pet Food jode
+    const sql = readFileSync("migrations/migration_marketplace_d.sql", "utf8") + readFileSync("migrations/migration_marketplace_m_new_shop_types.sql", "utf8");
     for (const n of DEPARTMENT_NAMES) expect(sql).toContain(`'${n}'`);
   });
 });

@@ -19,6 +19,8 @@ export const DEPARTMENTS = [
   { key: "restaurant", name: "Restaurant & Food", emoji: "🍛", bt: "restaurant" },
   { key: "cosmetics", name: "Cosmetics", emoji: "💄", bt: "cosmetics" },
   { key: "giftstoy", name: "Gifts & Toys", emoji: "🧸", bt: "giftstoy" },
+  { key: "vegetables", name: "Vegetables & Fruits", emoji: "🥬", bt: "vegetables" },
+  { key: "petfood", name: "Pet Food", emoji: "🐶", bt: "petfood" },
 ];
 export const DEPARTMENT_NAMES = DEPARTMENTS.map((d) => d.name);
 
