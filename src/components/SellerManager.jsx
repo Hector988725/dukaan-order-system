@@ -138,6 +138,7 @@ function SellerCard({ r, busy, onAct, bal, onPaid }) {
       </div>
       <SellerPwReset r={r} />
       {r.status === "rejected" && r.reject_reason && <div style={{ fontSize: "12px", color: "#B3261E" }}>Reason: {r.reject_reason}</div>}
+      {bal && (r.status === "approved" || r.status === "suspended") && (Number(bal.balance) > 0 || Number(bal.pending_total) > 0) && <div style={{ fontSize: 11, color: "#8B8576" }}>To remove this seller: pay the balance and finish pending orders first.</div>}
       {bal && (r.status === "approved" || r.status === "suspended") && <SellerPay r={r} bal={bal} onPaid={onPaid} />}
 
 
@@ -160,6 +161,17 @@ function SellerCard({ r, busy, onAct, bal, onPaid }) {
             <button disabled={busy} onClick={() => onAct(r.id, "suspended")} style={btn("#F0EBDC", "#5C5747")}><Pause size={13} /> Pause</button>
           </>}
           {r.status === "suspended" && <button disabled={busy} onClick={() => onAct(r.id, "approved")} style={btn("#1B4332", "white")}><Play size={13} /> Resume</button>}
+          {r.status === "rejected" && <button disabled={busy} onClick={() => onAct(r.id, "approved")} style={btn("#1B4332", "white")}><Check size={13} /> Approve again</button>}
+          {(r.status === "approved" || r.status === "suspended") && (() => {
+            const owed = bal ? Number(bal.balance) : 0;
+            const pend = bal ? Number(bal.pending_total) : 0;
+            const blocked = owed > 0 || pend > 0;
+            return (
+              <button disabled={busy || blocked} title={blocked ? "Pay the seller and finish pending orders first" : ""} onClick={() => {
+                if (confirm(`Remove ${r.shop_name}? All their products will be hidden from customers. You can approve them again later.`)) onAct(r.id, "rejected", { reason: "Removed by store" });
+              }} style={{ ...btn("#F3E1DF", "#B3261E"), opacity: blocked ? 0.5 : 1 }}><X size={13} /> Remove</button>
+            );
+          })()}
         </div>
       )}
     </div>
