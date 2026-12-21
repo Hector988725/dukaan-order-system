@@ -6,13 +6,20 @@ const mime = (u) => {
   return e === "jpg" || e === "jpeg" ? "image/jpeg" : e === "svg" ? "image/svg+xml" : `image/${e}`;
 };
 
+// Logo badalne par icon ka address bhi badle (?v=...) — warna Chrome/phone purana icon hi pakde rehte hain.
+export function iconSrc(slug, logo) {
+  let h = 0;
+  for (const ch of String(logo || "")) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return `/shop-icon/${slug}?v=${h.toString(36)}`;
+}
+
 export function buildManifest(store, slug, owner = false) {
   const logo = store.logo_url && /^https:\/\//.test(store.logo_url) ? store.logo_url : null;
   // Logo apne domain ke /shop-icon/<slug> se (same-origin proxy) — Chrome ko icon pakka mile
   const icons = logo
     ? [
-        { src: `/shop-icon/${slug}`, sizes: "192x192", purpose: "any" },
-        { src: `/shop-icon/${slug}`, sizes: "512x512", purpose: "any" },
+        { src: iconSrc(slug, logo), sizes: "192x192", purpose: "any" },
+        { src: iconSrc(slug, logo), sizes: "512x512", purpose: "any" },
       ]
     : [
         { src: "/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },

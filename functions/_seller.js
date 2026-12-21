@@ -1,3 +1,4 @@
+import { iconSrc } from "./_manifest.js";
 // Seller app ka install-manifest + HTML tweak (har marketplace store ka apna "<Dukaan> Seller" app). Helper — route nahi banta.
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 
@@ -9,8 +10,8 @@ export function buildSellerManifest(store, slug) {
   const logo = store.logo_url && /^https:\/\//.test(store.logo_url);
   const icons = logo
     ? [
-        { src: `/shop-icon/${slug}`, sizes: "192x192", purpose: "any" },
-        { src: `/shop-icon/${slug}`, sizes: "512x512", purpose: "any" },
+        { src: iconSrc(slug, store.logo_url), sizes: "192x192", purpose: "any" },
+        { src: iconSrc(slug, store.logo_url), sizes: "512x512", purpose: "any" },
       ]
     : [
         { src: "/icon-seller-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
@@ -35,7 +36,7 @@ export function buildSellerManifest(store, slug) {
 
 export function injectSellerPage(html, store, slug) {
   const name = sellerAppName(store);
-  const logo = store.logo_url && /^https:\/\//.test(store.logo_url) ? `/shop-icon/${slug}` : null;
+  const logo = store.logo_url && /^https:\/\//.test(store.logo_url) ? iconSrc(slug, store.logo_url) : null;
   let out = html
     .replace(/<link rel="manifest"[^>]*>/, `<link rel="manifest" href="/seller-manifest/${esc(slug)}" />`)
     .replace(/<meta name="apple-mobile-web-app-title"[^>]*>/, `<meta name="apple-mobile-web-app-title" content="${esc(sellerShortName(store))}" />`)
