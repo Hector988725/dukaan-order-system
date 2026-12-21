@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback, useRef } from "react";
 import { Plus, Pencil, Trash2, X, Loader2, ImagePlus, Eye, EyeOff } from "lucide-react";
 import { fetchSellerProducts, saveSellerProduct, deleteSellerProduct, setSellerProductAvailable, uploadSellerImage, fetchSubCategorySuggestions } from "../lib/api";
 import { friendlyError } from "../lib/errors";
-import { DEPARTMENTS, emptyVariant, validateSellerProduct, variantsPayload, variantToForm, savingsText, productStatus } from "../lib/marketplace";
+import { DEPARTMENTS, subCategoriesFor, emptyVariant, validateSellerProduct, variantsPayload, variantToForm, savingsText, productStatus } from "../lib/marketplace";
 
 // Approved seller ka "My Products" screen
 const STATUS_COLOR = { live: "#1B4332", pending: "#B26A00", rejected: "#B3261E", hidden: "#5C5747" };
@@ -116,7 +116,7 @@ function ProductForm({ seller, product, onClose, onSaved }) {
     if (v) { setError(v); return; }
     setBusy(true); setError("");
     try {
-      await saveSellerProduct(seller.id, product?.id, { name, category, subCategory, imageUrls: images, description, brand, variants: variantsPayload(variants) });
+      await saveSellerProduct(seller.id, product?.id, { name, category, subCategory: subCategoriesFor(category).includes(subCategory) ? subCategory : "", imageUrls: images, description, brand, variants: variantsPayload(variants) });
       onSaved();
     } catch (e) { setError(friendlyError(e, "en")); } finally { setBusy(false); }
   };
@@ -136,8 +136,10 @@ function ProductForm({ seller, product, onClose, onSaved }) {
           {category && !DEPARTMENTS.some((d) => d.name === category) && <option value={category}>{category}</option>}
           {DEPARTMENTS.map((d) => <option key={d.key} value={d.name}>{d.emoji} {d.name}</option>)}
         </select>
-        <input value={subCategory} onChange={(e) => setSubCategory(e.target.value)} list="seller-subcats" placeholder="Type (optional, e.g. Toothpaste, T-shirt)" style={inp} maxLength={60} />
-        <datalist id="seller-subcats">{cats.map((c) => <option key={c} value={c} />)}</datalist>
+        <select value={subCategoriesFor(category).includes(subCategory) ? subCategory : ""} onChange={(e) => setSubCategory(e.target.value)} disabled={!category} style={{ ...inp, color: subCategory ? "#1A1A1A" : "#8B8576" }}>
+          <option value="">{category ? "Type (optional, choose one)" : "Choose a category first"}</option>
+          {subCategoriesFor(category).map((sc) => <option key={sc} value={sc}>{sc}</option>)}
+        </select>
         <input value={brand} onChange={(e) => setBrand(e.target.value)} placeholder="Brand (optional)" style={inp} maxLength={60} />
 
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>

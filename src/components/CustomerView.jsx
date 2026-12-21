@@ -1,4 +1,4 @@
-import { orderCategories, groupSellerProducts, sellerLabel, groupMinPrice, DEPARTMENTS } from "../lib/marketplace";
+import { orderCategories, groupSellerProducts, sellerLabel, groupMinPrice, DEPARTMENTS, subCategoriesFor } from "../lib/marketplace";
 import React, { useState, useEffect, useMemo, useRef, forwardRef, useImperativeHandle } from "react";
 import { readProductParam, findLinkedProduct, productLink, productShareText } from "../lib/shareLinks";
 import { Search, ChevronRight, X, Check, MessageCircle, Plus, Minus, Trash2, Loader2, Star, LayoutGrid, Facebook, Instagram, Youtube, MapPin, Share2 } from "lucide-react";
@@ -226,7 +226,9 @@ const CustomerView = forwardRef(function CustomerView({ store, products, onOrder
   // Sub-category chips (Cosmetics / Gift-Toys): sirf tab jab chuni hui category ke
   // products mein sub_category bhari ho. Purane shops mein yeh row kabhi dikhti hi nahi.
   const subCategories = activeCategory === "All" ? [] :
-    Array.from(new Set(products.filter((p) => p.category === activeCategory && p.sub_category).map((p) => p.sub_category)));
+    Array.from(new Set(products.filter((p) => p.category === activeCategory && p.sub_category).map((p) => p.sub_category)))
+      // Marketplace me sirf tay sub-categories ke chips (seller ke free-text naam chips me nahi aate)
+      .filter((sc) => !products.some((p) => p.seller_id) || subCategoriesFor(activeCategory).includes(sc));
   const filtered = products.filter(
     (p) => (activeCategory === "All" || p.category === activeCategory)
       && (activeSub === "All" || p.sub_category === activeSub)

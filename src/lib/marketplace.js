@@ -24,6 +24,26 @@ export const DEPARTMENTS = [
 ];
 export const DEPARTMENT_NAMES = DEPARTMENTS.map((d) => d.name);
 
+// Har department ki tay sub-categories. Seller sirf inme se chunta hai (free text nahi) aur
+// customer ko sirf yehi chips dikhte hain — warna har seller apna alag naam likh deta hai
+// ("Neem oil", "Rose soap 4N") aur chips ki lambi ganda list ban jaati hai.
+export const SUB_CATEGORIES = {
+  Kirana: ["Atta, Rice & Dal", "Oil & Ghee", "Masala & Spices", "Sugar, Salt & Tea", "Biscuits", "Snacks & Namkeen", "Beverages", "Packaged Food", "Dairy & Eggs", "Household Cleaning", "Personal Care", "Baby Care"],
+  Medical: ["Medicines", "Vitamins & Supplements", "First Aid", "Baby Care", "Health Devices", "Personal Hygiene"],
+  Hardware: ["Tools", "Electrical", "Plumbing", "Paint & Brushes", "Fasteners", "Locks & Safety"],
+  "Mobile & Electronics": ["Mobiles", "Chargers & Cables", "Earphones & Speakers", "Covers & Guards", "Power Banks", "Small Electronics"],
+  Clothing: ["Men", "Women", "Kids", "Innerwear", "Ethnic Wear", "Winter Wear"],
+  Footwear: ["Men", "Women", "Kids", "Sandals & Slippers", "Shoes"],
+  Stationery: ["Notebooks & Registers", "Pens & Pencils", "School Supplies", "Art & Craft", "Office Supplies", "Books"],
+  Bakery: ["Cakes", "Bread & Buns", "Biscuits & Cookies", "Sweets (Mithai)", "Namkeen & Snacks"],
+  "Restaurant & Food": ["Meals", "Snacks", "Fast Food", "Beverages", "Desserts"],
+  Cosmetics: ["Skin Care", "Hair Care", "Makeup", "Fragrance", "Bath & Body", "Personal Care"],
+  "Gifts & Toys": ["Toys", "Games", "Soft Toys", "Gift Items", "Home Decor"],
+  "Vegetables & Fruits": ["Vegetables", "Fruits", "Leafy & Herbs"],
+  "Pet Food": ["Dog Food", "Cat Food", "Treats", "Accessories", "Grooming & Care"],
+};
+export const subCategoriesFor = (department) => SUB_CATEGORIES[department] || [];
+
 // Customer chips ka order: marketplace store (jisme seller products hain) me departments ka tay order,
 // baaki (purani) categories unke baad. Aam stores ka order bilkul nahi badalta.
 export function orderCategories(categories, isMarketplace) {

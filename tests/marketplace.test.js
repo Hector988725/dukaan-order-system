@@ -156,3 +156,12 @@ describe("seller combo validation", () => {
     expect(validateSellerCombo({ ...ok, price: "300" }, V)).toMatch(/less than/);
   });
 });
+
+import { SUB_CATEGORIES, DEPARTMENT_NAMES as DN, subCategoriesFor } from "../src/lib/marketplace";
+describe("sub-categories", () => {
+  it("every department has a list, no duplicates, no unknown department", () => {
+    for (const d of DN) { expect(subCategoriesFor(d).length).toBeGreaterThan(2); expect(new Set(subCategoriesFor(d)).size).toBe(subCategoriesFor(d).length); }
+    for (const k of Object.keys(SUB_CATEGORIES)) expect(DN).toContain(k);
+    expect(subCategoriesFor("Nope")).toEqual([]);
+  });
+});
