@@ -9,10 +9,19 @@ export async function onRequestGet({ env, params, request }) {
     const SB_URL = env.SUPABASE_URL || env.VITE_SUPABASE_URL;
     const SB_KEY = env.SUPABASE_ANON_KEY || env.VITE_SUPABASE_ANON_KEY;
     if (!/^[a-z0-9-]{2,60}$/.test(slug) || !SB_URL || !SB_KEY) return fallback(!SB_URL || !SB_KEY ? "env-missing" : "bad-slug");
+    const h = { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}` };
     const r = await fetch(`${SB_URL}/rest/v1/public_stores?slug=eq.${encodeURIComponent(slug)}&select=logo_url&limit=1`, {
-      headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}` }, cf: { cacheTtl: 300, cacheEverything: true },
+      headers: h, cf: { cacheTtl: 300, cacheEverything: true },
     });
-    const logo = r.ok ? ((await r.json())[0] || {}).logo_url : null;
+    let logo = r.ok ? ((await r.json())[0] || {}).logo_url : null;
+    if (new URL(request.url).searchParams.get("app") === "seller") {
+      // Seller app: alag logo (khali ho to upar wala hi)
+      try {
+        const q = await fetch(`${SB_URL}/rest/v1/rpc/get_seller_logo`, { method: "POST", headers: { ...h, "content-type": "application/json" }, body: JSON.stringify({ p_slug: slug }), cf: { cacheTtl: 300, cacheEverything: true } });
+        const l = q.ok ? await q.json() : null;
+        if (typeof l === "string" && l) logo = l;
+      } catch { /* normal logo */ }
+    }
     if (!logo || !/^https:\/\//.test(logo)) return fallback("no-logo");
     const img = await fetch(logo, { cf: { cacheTtl: 86400, cacheEverything: true } });
     let type = img.headers.get("content-type") || "";

@@ -7,10 +7,10 @@ const mime = (u) => {
 };
 
 // Logo badalne par icon ka address bhi badle (?v=...) — warna Chrome/phone purana icon hi pakde rehte hain.
-export function iconSrc(slug, logo) {
+export function iconSrc(slug, logo, app) {
   let h = 0;
   for (const ch of String(logo || "")) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  return `/shop-icon/${slug}?v=${h.toString(36)}`;
+  return `/shop-icon/${slug}?${app ? `app=${app}&` : ""}v=${h.toString(36)}`;
 }
 
 export function buildManifest(store, slug, owner = false) {

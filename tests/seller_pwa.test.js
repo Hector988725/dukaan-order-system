@@ -13,7 +13,7 @@ describe("seller app per store (PWA)", () => {
     expect(m.id).toBe("/seller/saubhagya");
     expect(m.start_url).toBe("/seller/saubhagya");
     expect(m.scope).toBe("/seller/saubhagya");
-    expect(m.icons[0].src).toMatch(/^\/shop-icon\/saubhagya\?v=\w+$/);
+    expect(m.icons[0].src).toMatch(/^\/shop-icon\/saubhagya\?app=seller&v=\w+$/);
   });
   it("falls back to seller icons without logo, and shortens long names", () => {
     const m = buildSellerManifest({ name: "Bahut Lamba Naam Store" }, "lamba");
@@ -25,7 +25,7 @@ describe("seller app per store (PWA)", () => {
     expect(out).toContain('href="/seller-manifest/saubhagya"');
     expect(out).not.toContain('href="/manifest.json"');
     expect(out).toContain("<title>Saubhagya Seller</title>");
-    expect(out).toMatch(/rel="apple-touch-icon" href="\/shop-icon\/saubhagya\?v=\w+"/);
+    expect(out).toMatch(/rel="apple-touch-icon" href="\/shop-icon\/saubhagya\?app=seller&v=\w+"/);
     expect(out).toContain('content="Saubhagya Seller"');
   });
   it("name helper", () => { expect(sellerAppName(store)).toBe("Saubhagya Seller"); });
@@ -37,5 +37,13 @@ describe("icon cache-bust", () => {
     const a = iconSrc("s", "https://x/a.png"), b = iconSrc("s", "https://x/b.png");
     expect(a).not.toBe(b);
     expect(a).toBe(iconSrc("s", "https://x/a.png"));
+  });
+});
+
+describe("seller logo", () => {
+  it("seller icon url is marked app=seller", () => {
+    expect(iconSrc("s", "https://x/a.png", "seller")).toMatch(/^\/shop-icon\/s\?app=seller&v=\w+$/);
+    const m = buildSellerManifest({ name: "Saubhagya", logo_url: "https://x/g.png" }, "saubhagya");
+    expect(m.icons[0].src).toContain("app=seller");
   });
 });

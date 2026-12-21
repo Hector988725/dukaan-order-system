@@ -184,6 +184,7 @@ function StoreSettingsForm({ store, onRefresh }) {
   const [upi, setUpi] = useState(store.upi_id || "");
   const [address, setAddress] = useState(store.address || "");
   const [logoUrl, setLogoUrl] = useState(store.logo_url || "");
+  const [sellerLogoUrl, setSellerLogoUrl] = useState(store.seller_logo_url || "");
   const [tagline, setTagline] = useState(store.tagline || "");
   const [timings, setTimings] = useState(store.timings || "");
   const [autoHours, setAutoHours] = useState(!!store.auto_hours_enabled);
@@ -230,6 +231,35 @@ function StoreSettingsForm({ store, onRefresh }) {
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
 
+  // Logo / banner photo: chunte hi apne aap save (Save button dabana yaad rakhna nahi padta)
+  const [autoMsg, setAutoMsg] = useState("");
+  const autoSave = async (patch, apply) => {
+    apply();
+    setAutoMsg("Saving...");
+    try {
+      await updateStoreSettings(store.id, patch);
+      onRefresh();
+      setAutoMsg("✓ Saved");
+    } catch (e) {
+      setAutoMsg("");
+      alert("Save nahi ho paaya: " + friendlyError(e));
+    }
+    setTimeout(() => setAutoMsg(""), 2500);
+  };
+
+  // Baaki sab fields: badlav hote hi niche "Unsaved changes" bar dikhta hai, aur page chhodne par chetavni
+  const snapshot = JSON.stringify([name, whatsapp, upi, address, tagline, timings, autoHours, opensAt, closesAt, deliveryFee, freeDeliveryAbove,
+    weightOn, slabRows, extraPerKg, defaultGrams, deliveryEnabled, gstEnabledSetting, gstPriceType, gstState, gstin,
+    facebookUrl, instagramUrl, youtubeUrl, gmbUrl, mapsLink]);
+  const baseline = useRef(snapshot);
+  const dirty = snapshot !== baseline.current;
+  useEffect(() => {
+    if (!dirty) return undefined;
+    const warn = (e) => { e.preventDefault(); e.returnValue = ""; };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
+
   const handleSave = async () => {
     const slabsClean = cleanSlabs(slabRows.map((r) => ({ upto_kg: r.upto, fee: r.fee })));
     if (store.marketplace_enabled && weightOn && slabsClean.length === 0) {
@@ -246,14 +276,14 @@ function StoreSettingsForm({ store, onRefresh }) {
           delivery_extra_per_kg: Math.max(0, Number(extraPerKg) || 0),
           delivery_default_item_grams: Math.max(0, Math.round(Number(defaultGrams) || 0)),
         } : {}),
-        name, whatsapp_number: whatsapp, upi_id: upi, address, logo_url: logoUrl || null, tagline: tagline || null,
+        name, whatsapp_number: whatsapp, upi_id: upi, address,
+        tagline: tagline || null,
         timings: autoHours ? formatTimeRange(opensAt, closesAt) : (timings || null),
         delivery_fee: Number(deliveryFee) || 0,
         free_delivery_above: store.marketplace_enabled || freeDeliveryAbove.trim() === "" ? null : Number(freeDeliveryAbove),
         auto_hours_enabled: autoHours,
         opens_at: autoHours ? opensAt : null,
         closes_at: autoHours ? closesAt : null,
-        banner_images: bannerImages.length > 0 ? bannerImages : null,
         facebook_url: facebookUrl.trim() || null,
         instagram_url: instagramUrl.trim() || null,
         youtube_url: youtubeUrl.trim() || null,
@@ -265,6 +295,7 @@ function StoreSettingsForm({ store, onRefresh }) {
         gst_state: gstState || null,
         gstin: gstin.trim() || null,
       });
+      baseline.current = snapshot;
       setSaved(true);
       onRefresh();
       setTimeout(() => setSaved(false), 2500);
@@ -279,7 +310,10 @@ function StoreSettingsForm({ store, onRefresh }) {
     <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
       <SlugChangeSection store={store} onRefresh={onRefresh} />
       <div style={{ background: "white", border: "1px solid #E3DECF", borderRadius: "12px", padding: "18px", display: "flex", flexDirection: "column", gap: "12px" }}>
-      <StoreLogoPicker currentLogo={logoUrl} storeId={store.id} onChange={setLogoUrl} />
+      <StoreLogoPicker currentLogo={logoUrl} storeId={store.id} onChange={(u) => autoSave({ logo_url: u || null }, () => setLogoUrl(u))} label={store.marketplace_enabled ? "App logo (customer + owner app)" : undefined} />
+      {store.marketplace_enabled && (
+        <StoreLogoPicker currentLogo={sellerLogoUrl} storeId={store.id} onChange={(u) => autoSave({ seller_logo_url: u || null }, () => setSellerLogoUrl(u))} label="Seller app logo (different colour)" hint="If empty, the app logo above is used for the seller app too." />
+      )}
       <StorageUsageBar usedBytes={store.storage_used_bytes} limitBytes={store.storage_limit_bytes} />
       <Field label="Dukaan ka Naam" value={name} onChange={setName} />
       <Field label="Ek Line Tagline (naam ke neeche dikhegi, optional)" value={tagline} onChange={setTagline} placeholder="jaise Sabse sasta kirana, ghar tak!" />
@@ -307,7 +341,7 @@ function StoreSettingsForm({ store, onRefresh }) {
         <div style={{ fontSize: "10.5px", color: "#8B8576", marginBottom: "10px" }}>
           2-4 photos daalein (offers, naye products, festival greeting) — customer storefront ke top par ghoomti rahengi. Apni khud khichi photo hi daalein.
         </div>
-        <MultiImagePicker images={bannerImages} storeId={store.id} onChange={setBannerImages} />
+        <MultiImagePicker images={bannerImages} storeId={store.id} onChange={(imgs) => autoSave({ banner_images: imgs.length > 0 ? imgs : null }, () => setBannerImages(imgs))} />
       </div>
       <div style={{ borderTop: "1px solid #E3DECF", paddingTop: "12px", marginTop: "2px" }}>
         <label style={{ display: "flex", alignItems: "center", gap: "8px", cursor: "pointer", marginBottom: autoHours ? "10px" : 0 }}>
@@ -451,6 +485,13 @@ function StoreSettingsForm({ store, onRefresh }) {
           <Field label="Google Business Profile Link" value={gmbUrl} onChange={setGmbUrl} placeholder="Google Maps par dukaan ki listing ka link" />
         </div>
       </div>
+      {autoMsg && <div style={{ fontSize: "12px", fontWeight: 700, color: "#1B4332", textAlign: "center" }}>{autoMsg}</div>}
+      {dirty && (
+        <div style={{ position: "sticky", bottom: 8, zIndex: 20, background: "#123026", color: "white", borderRadius: "12px", padding: "10px 12px", display: "flex", alignItems: "center", gap: "10px", boxShadow: "0 4px 14px rgba(0,0,0,.25)" }}>
+          <span style={{ flex: 1, fontSize: "12.5px", fontWeight: 600 }}>You have unsaved changes</span>
+          <button onClick={handleSave} disabled={saving} style={{ background: "#D4A24C", color: "#123026", fontWeight: 800, fontSize: "12.5px", border: "none", borderRadius: "8px", padding: "8px 14px", cursor: "pointer" }}>{saving ? "Saving..." : "Save now"}</button>
+        </div>
+      )}
       <button onClick={handleSave} disabled={saving} className="ddemo-btn" style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", background: saved ? "#1B4332" : "#D4A24C", color: saved ? "white" : "#123026", fontWeight: 800, fontSize: "13.5px", border: "none", borderRadius: "10px", padding: "12px 0", cursor: "pointer", marginTop: "6px" }}>
         {saved ? <><Check size={15} /> Save Ho Gaya</> : <><Save size={15} /> {saving ? "Save ho raha hai..." : "Changes Save Karein"}</>}
       </button>
@@ -621,7 +662,7 @@ function StorageUsageBar({ usedBytes, limitBytes }) {
   );
 }
 
-function StoreLogoPicker({ currentLogo, storeId, onChange }) {
+function StoreLogoPicker({ currentLogo, storeId, onChange, label, hint }) {
   const [uploading, setUploading] = useState(false);
   const fileRef = useRef(null);
 
@@ -646,7 +687,8 @@ function StoreLogoPicker({ currentLogo, storeId, onChange }) {
         {currentLogo ? <img src={currentLogo} alt="Dukaan Logo" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <Store size={22} color="#123026" />}
       </div>
       <div style={{ flex: 1 }}>
-        <div style={{ fontSize: "11.5px", fontWeight: 600, color: "#5C5747", marginBottom: "4px" }}>Dukaan ka Logo</div>
+        <div style={{ fontSize: "11.5px", fontWeight: 600, color: "#5C5747", marginBottom: "4px" }}>{label || "Dukaan ka Logo"}</div>
+        {hint && <div style={{ fontSize: "10.5px", color: "#8A846F", marginBottom: "4px" }}>{hint}</div>}
         <div style={{ display: "flex", gap: "8px" }}>
           <button onClick={() => fileRef.current?.click()} disabled={uploading} className="ddemo-btn" style={{ fontSize: "11.5px", fontWeight: 700, border: "1px solid #1B4332", color: "#1B4332", background: "white", borderRadius: "7px", padding: "6px 10px", cursor: "pointer" }}>
             {uploading ? "Upload ho raha hai..." : currentLogo ? "Logo Badlein" : "Logo Upload Karein"}

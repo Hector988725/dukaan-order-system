@@ -10,8 +10,8 @@ export function buildSellerManifest(store, slug) {
   const logo = store.logo_url && /^https:\/\//.test(store.logo_url);
   const icons = logo
     ? [
-        { src: iconSrc(slug, store.logo_url), sizes: "192x192", purpose: "any" },
-        { src: iconSrc(slug, store.logo_url), sizes: "512x512", purpose: "any" },
+        { src: iconSrc(slug, store.logo_url, "seller"), sizes: "192x192", purpose: "any" },
+        { src: iconSrc(slug, store.logo_url, "seller"), sizes: "512x512", purpose: "any" },
       ]
     : [
         { src: "/icon-seller-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
@@ -36,7 +36,7 @@ export function buildSellerManifest(store, slug) {
 
 export function injectSellerPage(html, store, slug) {
   const name = sellerAppName(store);
-  const logo = store.logo_url && /^https:\/\//.test(store.logo_url) ? iconSrc(slug, store.logo_url) : null;
+  const logo = store.logo_url && /^https:\/\//.test(store.logo_url) ? iconSrc(slug, store.logo_url, "seller") : null;
   let out = html
     .replace(/<link rel="manifest"[^>]*>/, `<link rel="manifest" href="/seller-manifest/${esc(slug)}" />`)
     .replace(/<meta name="apple-mobile-web-app-title"[^>]*>/, `<meta name="apple-mobile-web-app-title" content="${esc(sellerShortName(store))}" />`)
@@ -59,5 +59,15 @@ export async function loadStore(env, slug) {
     headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}` }, cf: { cacheTtl: 300, cacheEverything: true },
   });
   const store = r.ok ? (await r.json())[0] : null;
-  return store && store.name ? store : null;
+  if (!store || !store.name) return null;
+  // Seller app ka alag logo (agar owner ne lagaya ho) — RPC na mile to dukaan ka normal logo
+  try {
+    const q = await fetch(`${SB_URL}/rest/v1/rpc/get_seller_logo`, {
+      method: "POST", headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}`, "content-type": "application/json" },
+      body: JSON.stringify({ p_slug: slug }), cf: { cacheTtl: 300, cacheEverything: true },
+    });
+    const l = q.ok ? await q.json() : null;
+    if (typeof l === "string" && /^https:\/\//.test(l)) store.logo_url = l;
+  } catch { /* normal logo hi chalega */ }
+  return store;
 }
