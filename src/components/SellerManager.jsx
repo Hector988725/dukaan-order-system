@@ -1,9 +1,9 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { Check, X, Pause, Play, Phone, MessageCircle, Copy, Share2, Loader2, KeyRound } from "lucide-react";
-import { resetSellerMobilePassword, fetchStoreSellers, decideSeller, fetchPendingSellerProducts, decideProduct, fetchStoreSellerBalances, recordSellerPayout, fetchSellerLedger, deleteSellerPayout } from "../lib/api";
+import { resetSellerMobilePassword, fetchStoreSellers, decideSeller, fetchPendingSellerProducts, decideProduct, fetchStoreSellerBalances, recordSellerPayout, fetchSellerLedger, deleteSellerPayout, saveSellersGroupLink } from "../lib/api";
 import { savingsText, money, canPayAmount } from "../lib/marketplace";
 import { friendlyError } from "../lib/errors";
-import { sellerSignupLink, sellerInviteText, sellerStatusText } from "../lib/marketplace";
+import { cleanGroupLink, groupLinkError, sellerSignupLink, sellerInviteText, sellerStatusText } from "../lib/marketplace";
 import SyncButton from "./SyncButton";
 
 // Store owner (Saubhagya) ka "Sellers" tab: seller approve / reject / pause, commission set.
@@ -94,6 +94,7 @@ export default function SellerManager({ store }) {
         </div>
       )}
 
+      <GroupLinkEditor store={store} />
       <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
         <div style={{ display: "flex", gap: "6px", overflowX: "auto", flex: 1 }}>
           {FILTERS.map(([k, label]) => (
@@ -114,6 +115,40 @@ export default function SellerManager({ store }) {
         </div>
       )}
       {list.map((r) => <SellerCard key={r.id} r={r} busy={busy === r.id} onAct={act} bal={balances[r.id]} onPaid={load} />)}
+    </div>
+  );
+}
+
+// Sellers ke WhatsApp group ka invite link — save karte hi har seller ke app mein "Join" button dikhta hai
+function GroupLinkEditor({ store }) {
+  const [val, setVal] = useState(store.sellers_group_link || "");
+  const [saved, setSaved] = useState(store.sellers_group_link || "");
+  const [msg, setMsg] = useState("");
+  const [busy, setBusy] = useState(false);
+  const err = groupLinkError(val);
+  const dirty = cleanGroupLink(val) !== saved;
+  const save = async () => {
+    if (err) return;
+    setBusy(true); setMsg("");
+    try {
+      const clean = cleanGroupLink(val);
+      await saveSellersGroupLink(store.id, clean);
+      setSaved(clean); setVal(clean);
+      setMsg(clean ? "✓ Saved. Sellers can now see the Join button." : "✓ Link removed.");
+    } catch (e) { setMsg(friendlyError(e, "en")); }
+    setBusy(false);
+  };
+  return (
+    <div style={{ background: "white", border: "1px solid #E3DECF", borderRadius: 12, padding: 12, display: "flex", flexDirection: "column", gap: 7 }}>
+      <div style={{ fontWeight: 700, fontSize: 13 }}>💬 Sellers WhatsApp group</div>
+      <div style={{ fontSize: 11.5, color: "#8B8576", lineHeight: 1.45 }}>Paste your group's invite link. Every seller will see a "Join" button in their app. In WhatsApp: open the group → Group info → Invite via link → Copy link.</div>
+      <input value={val} onChange={(e) => { setVal(e.target.value); setMsg(""); }} placeholder="https://chat.whatsapp.com/..." inputMode="url" style={{ width: "100%", boxSizing: "border-box", border: "1px solid " + (err ? "#B3261E" : "#E3DECF"), borderRadius: 8, padding: "9px 10px", fontSize: 12.5 }} />
+      {err && <div style={{ fontSize: 11.5, color: "#B3261E" }}>{err}</div>}
+      <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+        <button disabled={busy || !!err || !dirty} onClick={save} style={{ ...btn("#1B4332", "white"), opacity: busy || err || !dirty ? 0.5 : 1 }}>{busy ? "Saving..." : saved && !cleanGroupLink(val) ? "Remove link" : "Save link"}</button>
+        {saved && <a href={saved} target="_blank" rel="noreferrer" style={{ fontSize: 12, fontWeight: 700, color: "#128C7E" }}>Open group ↗</a>}
+        {msg && <span style={{ fontSize: 12, fontWeight: 700, color: msg.startsWith("✓") ? "#1B4332" : "#B3261E" }}>{msg}</span>}
+      </div>
     </div>
   );
 }

@@ -165,3 +165,14 @@ describe("sub-categories", () => {
     expect(subCategoriesFor("Nope")).toEqual([]);
   });
 });
+
+import { groupLinkError, cleanGroupLink } from "../src/lib/marketplace";
+describe("whatsapp group link", () => {
+  it("accepts only chat.whatsapp.com invite links", () => {
+    expect(groupLinkError("")).toBe("");
+    expect(groupLinkError("https://chat.whatsapp.com/AbCdEf1234567890xyz")).toBe("");
+    expect(groupLinkError("  https://chat.whatsapp.com/AbCdEf1234567890xyz?mode=r_c  ")).toBe("");
+    expect(cleanGroupLink("https://chat.whatsapp.com/AbCdEf1234567890xyz/?x=1")).toBe("https://chat.whatsapp.com/AbCdEf1234567890xyz");
+    for (const bad of ["http://chat.whatsapp.com/AbCdEf1234567890xyz", "https://evil.com/AbCdEf1234567890xyz", "https://chat.whatsapp.com/x", "javascript:alert(1)", "wa.me/919999999999"]) expect(groupLinkError(bad)).not.toBe("");
+  });
+});

@@ -229,3 +229,15 @@ export function validateSellerCombo({ name, price, rows }, variants) {
   if (p >= total) return `Combo price must be less than the total of the items (₹${Math.round(total)}).`;
   return "";
 }
+
+// WhatsApp group invite link: https://chat.whatsapp.com/<code>  (khaali = link hatao)
+export const WA_GROUP_RE = /^https:\/\/chat\.whatsapp\.com\/[A-Za-z0-9_-]{10,60}$/;
+export function cleanGroupLink(v) {
+  const t = String(v || "").trim().split("?")[0].replace(/\/+$/, "");
+  return t;
+}
+export function groupLinkError(v) {
+  const t = cleanGroupLink(v);
+  if (!t) return "";
+  return WA_GROUP_RE.test(t) ? "" : "Paste the WhatsApp group invite link (it starts with https://chat.whatsapp.com/).";
+}

@@ -10,7 +10,7 @@ import SellerOrders from "./SellerOrders";
 import SellerEarnings from "./SellerEarnings";
 import InstallAppButton from "./InstallAppButton";
 import PushToggle from "./PushToggle";
-import { sellerEmailFromPhone, isSellerMobileEmail, sellerMobileSignup, signUp, signIn, signOut, onAuthChange, fetchMarketplaceStore, applyAsSeller, fetchMySellerRecords, resetPasswordForEmail, updatePassword } from "../lib/api";
+import { sellerEmailFromPhone, isSellerMobileEmail, sellerMobileSignup, signUp, signIn, signOut, onAuthChange, fetchMarketplaceStore, applyAsSeller, fetchMySellerRecords, fetchSellerGroupLink, resetPasswordForEmail, updatePassword } from "../lib/api";
 import { friendlyError } from "../lib/errors";
 import { passwordError } from "../lib/password";
 import { SELLER_CATEGORIES, sellerSlugFromPath, validateSellerForm } from "../lib/marketplace";
@@ -300,6 +300,7 @@ function SellerStatus({ rec, onReapply }) {
   return (
     <>
       <Header title={rec.shop_name} sub={`Seller at ${storeName}`} />
+      {(rec.status === "pending" || rec.status === "approved") && <SellerGroupJoin storeId={rec.store_id} />}
       <div style={{ ...card, alignItems: "center", textAlign: "center" }}>
         {M[0]}
         <div style={{ fontWeight: 700, fontSize: 14 }}>{M[1]}</div>
@@ -359,12 +360,30 @@ function SellerResetPassword({ email, onDone }) {
 }
 
 // ---------- Approved seller: Orders | Products | Earnings ----------
+// Store owner ne sellers ka WhatsApp group link daala ho to seller ko "Join" button
+function SellerGroupJoin({ storeId }) {
+  const [link, setLink] = useState(null);
+  useEffect(() => { let live = true; if (storeId) fetchSellerGroupLink(storeId).then((l) => live && setLink(l)); return () => { live = false; }; }, [storeId]);
+  if (!link) return null;
+  return (
+    <a href={link} target="_blank" rel="noreferrer" style={{ display: "flex", alignItems: "center", gap: 10, background: "#E7F8EE", border: "1px solid #BFE8CF", borderRadius: 12, padding: "11px 13px", textDecoration: "none", marginBottom: 12 }}>
+      <span style={{ fontSize: 22 }}>💬</span>
+      <span style={{ flex: 1 }}>
+        <span style={{ display: "block", fontWeight: 800, fontSize: 13, color: "#14532D" }}>Join the sellers WhatsApp group</span>
+        <span style={{ display: "block", fontSize: 11.5, color: "#3F6B52" }}>Get updates and talk to the store and other sellers.</span>
+      </span>
+      <span style={{ background: "#25D366", color: "white", fontWeight: 800, fontSize: 12, borderRadius: 8, padding: "7px 12px" }}>Join</span>
+    </a>
+  );
+}
+
 function SellerMain({ rec, reloadKey }) {
   const [tab, setTab] = useState("orders");
   const TABS = [["orders", "Orders"], ["products", "Products"], ["combos", "Combos"], ["earnings", "Earnings"], ["share", "Share"]];
   return (
     <>
       <Header title={rec.shop_name} sub={`Seller at ${rec.stores?.name || "the store"}`} />
+      <SellerGroupJoin storeId={rec.store_id} />
       <div style={{ display: "flex", background: "#F0EBDC", borderRadius: 10, padding: 3, marginBottom: 14 }}>
         {TABS.map(([k, l]) => (
           <button key={k} onClick={() => setTab(k)} style={{ flex: 1, padding: "8px 0", borderRadius: 8, border: "none", fontSize: 12, fontWeight: 700, cursor: "pointer", background: tab === k ? "white" : "transparent", color: tab === k ? "#1B4332" : "#8B8576" }}>{l}</button>

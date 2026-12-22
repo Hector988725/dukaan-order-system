@@ -1649,3 +1649,14 @@ export async function deleteSellerPayout(payoutId) {
   const { error } = await supabase.rpc("delete_seller_payout", { p_payout_id: payoutId });
   if (error) throw error;
 }
+
+// Sellers ka WhatsApp group link (owner save karta hai, seller padhta hai)
+export async function saveSellersGroupLink(storeId, link) {
+  const { error } = await supabase.from("stores").update({ sellers_group_link: link || null }).eq("id", storeId);
+  if (error) throw error;
+}
+export async function fetchSellerGroupLink(storeId) {
+  const { data, error } = await supabase.rpc("get_seller_group_link", { p_store_id: storeId });
+  if (error) return null;   // SQL P na chali ho to button bas nahi dikhta
+  return typeof data === "string" && data ? data : null;
+}
