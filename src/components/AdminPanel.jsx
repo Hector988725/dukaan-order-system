@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from "react";
+import { brand } from "../lib/brand";
 import { productLink, productShareText } from "../lib/shareLinks";
 import { Eye, EyeOff, Settings, Package, Plus, Trash2, Edit2, X, Check, ChevronDown, ChevronUp, Save, Upload, Image, CreditCard, AlertCircle, Store, Star, ArrowUp, ArrowDown, Bike, FileSpreadsheet, UserCircle, Gift, Users, Share2 } from "lucide-react";
 import {
@@ -65,8 +66,8 @@ function AdminContent({ store, products, user, onRefresh, initialTab }) {
           <button key={t.id} data-active={tab === t.id ? "true" : "false"} onClick={() => setTab(t.id)} style={{
             display: "flex", alignItems: "center", gap: "6px", padding: "9px 12px", fontSize: "12px", fontWeight: 700,
             border: "none", background: "transparent", cursor: "pointer", whiteSpace: "nowrap", flexShrink: 0,
-            color: tab === t.id ? "#1B4332" : "#8B8576",
-            borderBottom: tab === t.id ? "2.5px solid #1B4332" : "2.5px solid transparent",
+            color: tab === t.id ? brand.primary : "#8B8576",
+            borderBottom: tab === t.id ? `2.5px solid ${brand.primary}` : "2.5px solid transparent",
             marginBottom: "-1px",
           }}>
             {t.icon} {t.label}
@@ -112,13 +113,13 @@ function SubscriptionPanel({ store, onRefresh }) {
     <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
       {/* Status Card */}
       <div style={{
-        background: isActive && !isExpired ? "#E7F0EA" : "#FDECEA",
-        border: `1px solid ${isActive && !isExpired ? "#1B4332" : "#B3261E"}`,
+        background: isActive && !isExpired ? brand.tint : "#FDECEA",
+        border: `1px solid ${isActive && !isExpired ? brand.primary : "#B3261E"}`,
         borderRadius: "12px", padding: "16px 18px"
       }}>
         <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "6px" }}>
-          <div style={{ width: 10, height: 10, borderRadius: "50%", background: isActive && !isExpired ? "#1B4332" : "#B3261E" }} />
-          <div style={{ fontWeight: 700, fontSize: "14px", color: isActive && !isExpired ? "#1B4332" : "#B3261E" }}>
+          <div style={{ width: 10, height: 10, borderRadius: "50%", background: isActive && !isExpired ? brand.primary : "#B3261E" }} />
+          <div style={{ fontWeight: 700, fontSize: "14px", color: isActive && !isExpired ? brand.primary : "#B3261E" }}>
             {isActive && !isExpired ? "Dukaan Active Hai ✅" : isExpired ? "Subscription Expire Ho Gayi ⚠️" : "Dukaan Paused Hai ⏸️"}
           </div>
         </div>
@@ -132,7 +133,7 @@ function SubscriptionPanel({ store, onRefresh }) {
       </div>
 
       {msg && (
-        <div style={{ padding: "10px 14px", borderRadius: "9px", background: msg.type === "success" ? "#E7F0EA" : "#FDECEA", color: msg.type === "success" ? "#1B4332" : "#B3261E", fontSize: "12.5px", fontWeight: 600 }}>
+        <div style={{ padding: "10px 14px", borderRadius: "9px", background: msg.type === "success" ? brand.tint : "#FDECEA", color: msg.type === "success" ? brand.primary : "#B3261E", fontSize: "12.5px", fontWeight: 600 }}>
           {msg.text}
         </div>
       )}
@@ -438,7 +439,7 @@ function StoreSettingsForm({ store, onRefresh }) {
               <div style={{ fontSize: "11px", fontWeight: 600, color: "#5C5747", marginBottom: "4px" }}>Aapke product ki price kaisi hai?</div>
               <div style={{ display: "flex", gap: "8px" }}>
                 {[["exclusive", "GST Exclusive (price ke upar GST judega)"], ["inclusive", "GST Inclusive (price mein GST shamil hai)"]].map(([v, l]) => (
-                  <button key={v} type="button" onClick={() => setGstPriceType(v)} style={{ flex: 1, padding: "9px 8px", borderRadius: "8px", border: gstPriceType === v ? "1.5px solid #1B4332" : "1px solid #E3DECF", background: gstPriceType === v ? "#E7F0EA" : "white", color: gstPriceType === v ? "#1B4332" : "#5C5747", fontWeight: 700, fontSize: "11px", cursor: "pointer", lineHeight: 1.3 }}>
+                  <button key={v} type="button" onClick={() => setGstPriceType(v)} style={{ flex: 1, padding: "9px 8px", borderRadius: "8px", border: gstPriceType === v ? `1.5px solid ${brand.primary}` : "1px solid #E3DECF", background: gstPriceType === v ? brand.tint : "white", color: gstPriceType === v ? brand.primary : "#5C5747", fontWeight: 700, fontSize: "11px", cursor: "pointer", lineHeight: 1.3 }}>
                     {l}
                   </button>
                 ))}
@@ -464,11 +465,11 @@ function StoreSettingsForm({ store, onRefresh }) {
                 <select value={bulkGstRate} onChange={(e) => setBulkGstRate(e.target.value)} style={{ ...inputStyle, flex: 1 }}>
                   {[0, 5, 12, 18, 28].map((r) => <option key={r} value={String(r)}>{r}%</option>)}
                 </select>
-                <button type="button" onClick={handleBulkApplyGst} disabled={bulkApplying} style={{ background: "#1B4332", color: "white", border: "none", borderRadius: "8px", padding: "9px 14px", fontSize: "11.5px", fontWeight: 700, cursor: "pointer", whiteSpace: "nowrap" }}>
+                <button type="button" onClick={handleBulkApplyGst} disabled={bulkApplying} style={{ background: brand.primary, color: "white", border: "none", borderRadius: "8px", padding: "9px 14px", fontSize: "11.5px", fontWeight: 700, cursor: "pointer", whiteSpace: "nowrap" }}>
                   {bulkApplying ? "..." : "Sab Par Apply Karein"}
                 </button>
               </div>
-              {bulkMsg && <div style={{ fontSize: "11px", color: bulkMsg.startsWith("Error") ? "#B3261E" : "#1B4332", fontWeight: 600 }}>{bulkMsg}</div>}
+              {bulkMsg && <div style={{ fontSize: "11px", color: bulkMsg.startsWith("Error") ? "#B3261E" : brand.primary, fontWeight: 600 }}>{bulkMsg}</div>}
             </div>
           </div>
         )}
@@ -485,14 +486,14 @@ function StoreSettingsForm({ store, onRefresh }) {
           <Field label="Google Business Profile Link" value={gmbUrl} onChange={setGmbUrl} placeholder="Google Maps par dukaan ki listing ka link" />
         </div>
       </div>
-      {autoMsg && <div style={{ fontSize: "12px", fontWeight: 700, color: "#1B4332", textAlign: "center" }}>{autoMsg}</div>}
+      {autoMsg && <div style={{ fontSize: "12px", fontWeight: 700, color: brand.primary, textAlign: "center" }}>{autoMsg}</div>}
       {dirty && (
-        <div style={{ position: "sticky", bottom: 8, zIndex: 20, background: "#123026", color: "white", borderRadius: "12px", padding: "10px 12px", display: "flex", alignItems: "center", gap: "10px", boxShadow: "0 4px 14px rgba(0,0,0,.25)" }}>
+        <div style={{ position: "sticky", bottom: 8, zIndex: 20, background: brand.dark, color: "white", borderRadius: "12px", padding: "10px 12px", display: "flex", alignItems: "center", gap: "10px", boxShadow: "0 4px 14px rgba(0,0,0,.25)" }}>
           <span style={{ flex: 1, fontSize: "12.5px", fontWeight: 600 }}>You have unsaved changes</span>
-          <button onClick={handleSave} disabled={saving} style={{ background: "#D4A24C", color: "#123026", fontWeight: 800, fontSize: "12.5px", border: "none", borderRadius: "8px", padding: "8px 14px", cursor: "pointer" }}>{saving ? "Saving..." : "Save now"}</button>
+          <button onClick={handleSave} disabled={saving} style={{ background: "#D4A24C", color: brand.dark, fontWeight: 800, fontSize: "12.5px", border: "none", borderRadius: "8px", padding: "8px 14px", cursor: "pointer" }}>{saving ? "Saving..." : "Save now"}</button>
         </div>
       )}
-      <button onClick={handleSave} disabled={saving} className="ddemo-btn" style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", background: saved ? "#1B4332" : "#D4A24C", color: saved ? "white" : "#123026", fontWeight: 800, fontSize: "13.5px", border: "none", borderRadius: "10px", padding: "12px 0", cursor: "pointer", marginTop: "6px" }}>
+      <button onClick={handleSave} disabled={saving} className="ddemo-btn" style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", background: saved ? brand.primary : "#D4A24C", color: saved ? "white" : brand.dark, fontWeight: 800, fontSize: "13.5px", border: "none", borderRadius: "10px", padding: "12px 0", cursor: "pointer", marginTop: "6px" }}>
         {saved ? <><Check size={15} /> Save Ho Gaya</> : <><Save size={15} /> {saving ? "Save ho raha hai..." : "Changes Save Karein"}</>}
       </button>
       <CloseShopSection store={store} onRefresh={onRefresh} />
@@ -533,7 +534,7 @@ function CloseShopSection({ store, onRefresh }) {
         Sirf naye orders band hote hain. Aapka subscription chalta rehta hai. Dobara kholne ke liye upar ka OPEN button dabayein.
         {isAuto ? " Abhi Auto timings chalu hain, isliye shop apne timing ke hisaab se khulti-band hoti hai. Manual close ke liye upar Settings me \"Auto timings\" band karke Save karein." : ""}
       </div>
-      {msg && <div style={{ padding: "8px 12px", borderRadius: "8px", fontSize: "12px", fontWeight: 600, marginBottom: "10px", background: msg.type === "success" ? "#E7F0EA" : "#FDECEA", color: msg.type === "success" ? "#1B4332" : "#B3261E" }}>{msg.text}</div>}
+      {msg && <div style={{ padding: "8px 12px", borderRadius: "8px", fontSize: "12px", fontWeight: 600, marginBottom: "10px", background: msg.type === "success" ? brand.tint : "#FDECEA", color: msg.type === "success" ? brand.primary : "#B3261E" }}>{msg.text}</div>}
       <button onClick={close} disabled={busy || isClosed || isAuto} style={{ width: "100%", background: "white", border: "1px solid #B3261E", color: "#B3261E", borderRadius: "9px", padding: "10px 0", fontSize: "12.5px", fontWeight: 700, cursor: busy || isClosed || isAuto ? "not-allowed" : "pointer", opacity: isClosed || isAuto ? 0.5 : 1 }}>
         {busy ? "Band ho raha hai..." : isAuto ? "Auto timings chalu hain — abhi manual close nahi ho sakta" : isClosed ? "Shop abhi band hai" : "⏸️ Close Shop (Stop Orders)"}
       </button>
@@ -601,7 +602,7 @@ function SlugChangeSection({ store, onRefresh }) {
       <div style={{ fontSize: "11.5px", color: "#8B8576", marginBottom: "12px" }}>Abhi ka link: <b>{typeof window !== "undefined" ? window.location.host : ""}/{store.slug}</b></div>
 
       {!editing ? (
-        <button onClick={() => setEditing(true)} style={{ background: "white", border: "1px solid #1B4332", color: "#1B4332", borderRadius: "8px", padding: "8px 14px", fontSize: "12px", fontWeight: 700, cursor: "pointer" }}>
+        <button onClick={() => setEditing(true)} style={{ background: "white", border: `1px solid ${brand.primary}`, color: brand.primary, borderRadius: "8px", padding: "8px 14px", fontSize: "12px", fontWeight: 700, cursor: "pointer" }}>
           Link Badlein
         </button>
       ) : (
@@ -620,7 +621,7 @@ function SlugChangeSection({ store, onRefresh }) {
             />
           </div>
           {status === "checking" && <div style={{ fontSize: "11px", color: "#8B8576" }}>Check ho raha hai...</div>}
-          {status === "available" && <div style={{ fontSize: "11px", color: "#1B4332", fontWeight: 600 }}>✓ Yeh link available hai</div>}
+          {status === "available" && <div style={{ fontSize: "11px", color: brand.primary, fontWeight: 600 }}>✓ Yeh link available hai</div>}
           {status === "taken" && <div style={{ fontSize: "11px", color: "#B3261E", fontWeight: 600 }}>✗ Yeh link already liya hua hai ya reserved hai</div>}
           {error && <div style={{ fontSize: "11px", color: "#B3261E", marginTop: "4px" }}>{error}</div>}
           <div style={{ display: "flex", gap: "8px", marginTop: "10px" }}>
@@ -631,7 +632,7 @@ function SlugChangeSection({ store, onRefresh }) {
           </div>
         </>
       )}
-      {success && <div style={{ marginTop: "10px", fontSize: "11.5px", color: "#1B4332", fontWeight: 600 }}>✓ Link safaltapoorvak badal diya gaya.</div>}
+      {success && <div style={{ marginTop: "10px", fontSize: "11.5px", color: brand.primary, fontWeight: 600 }}>✓ Link safaltapoorvak badal diya gaya.</div>}
     </div>
   );
 }
@@ -651,7 +652,7 @@ function StorageUsageBar({ usedBytes, limitBytes }) {
         <div style={{ fontSize: "11px", fontWeight: 700, color: isNearFull ? "#B3261E" : "#5C5747" }}>{usedGB} GB / {limitGB} GB</div>
       </div>
       <div style={{ height: 7, borderRadius: "999px", background: "#E3DECF", overflow: "hidden" }}>
-        <div style={{ height: "100%", width: `${pct}%`, borderRadius: "999px", background: isNearFull ? "#B3261E" : "#1B4332", transition: "width 0.3s ease" }} />
+        <div style={{ height: "100%", width: `${pct}%`, borderRadius: "999px", background: isNearFull ? "#B3261E" : brand.primary, transition: "width 0.3s ease" }} />
       </div>
       {isNearFull && (
         <div style={{ fontSize: "10.5px", color: "#B3261E", marginTop: "6px" }}>
@@ -684,13 +685,13 @@ function StoreLogoPicker({ currentLogo, storeId, onChange, label, hint }) {
   return (
     <div style={{ display: "flex", alignItems: "center", gap: "12px", background: "#F7F5F0", borderRadius: "10px", padding: "12px" }}>
       <div style={{ width: 52, height: 52, borderRadius: "10px", background: currentLogo ? "white" : "#D4A24C", border: "1px solid #E3DECF", display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden", flexShrink: 0 }}>
-        {currentLogo ? <img src={currentLogo} alt="Dukaan Logo" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <Store size={22} color="#123026" />}
+        {currentLogo ? <img src={currentLogo} alt="Dukaan Logo" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <Store size={22} color={brand.dark} />}
       </div>
       <div style={{ flex: 1 }}>
         <div style={{ fontSize: "11.5px", fontWeight: 600, color: "#5C5747", marginBottom: "4px" }}>{label || "Dukaan ka Logo"}</div>
         {hint && <div style={{ fontSize: "10.5px", color: "#8A846F", marginBottom: "4px" }}>{hint}</div>}
         <div style={{ display: "flex", gap: "8px" }}>
-          <button onClick={() => fileRef.current?.click()} disabled={uploading} className="ddemo-btn" style={{ fontSize: "11.5px", fontWeight: 700, border: "1px solid #1B4332", color: "#1B4332", background: "white", borderRadius: "7px", padding: "6px 10px", cursor: "pointer" }}>
+          <button onClick={() => fileRef.current?.click()} disabled={uploading} className="ddemo-btn" style={{ fontSize: "11.5px", fontWeight: 700, border: `1px solid ${brand.primary}`, color: brand.primary, background: "white", borderRadius: "7px", padding: "6px 10px", cursor: "pointer" }}>
             {uploading ? "Upload ho raha hai..." : currentLogo ? "Logo Badlein" : "Logo Upload Karein"}
           </button>
           {currentLogo && (
@@ -758,10 +759,10 @@ function ProductManager({ store, products, onRefresh }) {
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "12px", flexWrap: "wrap", gap: "8px" }}>
         <div style={{ fontSize: "12px", color: "#8B8576" }}>{products.length} products · ⭐ ya ↑↓ se apni dukaan saja sakte hain</div>
         <div style={{ display: "flex", gap: "6px" }}>
-          <button onClick={() => setShowCsvUpload(true)} className="ddemo-btn" style={{ display: "flex", alignItems: "center", gap: "5px", background: "white", border: "1px solid #1B4332", color: "#1B4332", borderRadius: "8px", padding: "8px 11px", fontSize: "12px", fontWeight: 700, cursor: "pointer" }}>
+          <button onClick={() => setShowCsvUpload(true)} className="ddemo-btn" style={{ display: "flex", alignItems: "center", gap: "5px", background: "white", border: `1px solid ${brand.primary}`, color: brand.primary, borderRadius: "8px", padding: "8px 11px", fontSize: "12px", fontWeight: 700, cursor: "pointer" }}>
             <FileSpreadsheet size={13} /> Bulk Upload
           </button>
-          <button onClick={() => (catalogCount > 0 ? setShowCatalog(true) : setAdding(true))} className="ddemo-btn" style={{ display: "flex", alignItems: "center", gap: "6px", background: "#1B4332", color: "white", border: "none", borderRadius: "8px", padding: "8px 14px", fontSize: "12.5px", fontWeight: 700, cursor: "pointer" }}>
+          <button onClick={() => (catalogCount > 0 ? setShowCatalog(true) : setAdding(true))} className="ddemo-btn" style={{ display: "flex", alignItems: "center", gap: "6px", background: brand.primary, color: "white", border: "none", borderRadius: "8px", padding: "8px 14px", fontSize: "12.5px", fontWeight: 700, cursor: "pointer" }}>
             <Plus size={14} /> Add Product
           </button>
         </div>
@@ -925,7 +926,7 @@ function NewProductForm({ storeId, businessType, gstEnabled, onCancel, onSave, p
     <div style={{ background: "#F7F5F0", border: "1px solid #E3DECF", borderRadius: "12px", padding: "14px", marginBottom: "12px" }}>
       <div style={{ fontWeight: 700, fontSize: "13px", marginBottom: "10px" }}>Naya Product</div>
       {prefillBarcode && (
-        <div style={{ fontSize: "11px", color: "#1B4332", fontWeight: 600, marginBottom: "10px", background: "#E7F0EA", padding: "8px 10px", borderRadius: "7px" }}>
+        <div style={{ fontSize: "11px", color: brand.primary, fontWeight: 600, marginBottom: "10px", background: brand.tint, padding: "8px 10px", borderRadius: "7px" }}>
           🔍 Barcode <b>{prefillBarcode}</b> kisi existing product se match nahi hua. Naam/category bharein — save karte hi is barcode ke saath ek variant bhi turant add karne ka option milega.
         </div>
       )}
@@ -946,7 +947,7 @@ function NewProductForm({ storeId, businessType, gstEnabled, onCancel, onSave, p
         />
         <Field label="Description (optional)" value={description} onChange={setDescription} placeholder={isGallery ? "jaise Cotton, Size M-XL available" : "koi khaas jaankari (optional)"} textarea />
         <div style={{ borderTop: "1px solid #E3DECF", paddingTop: "10px", marginTop: "2px" }}>
-          <div style={{ fontSize: "12px", fontWeight: 700, color: "#1B4332", marginBottom: "8px" }}>
+          <div style={{ fontSize: "12px", fontWeight: 700, color: brand.primary, marginBottom: "8px" }}>
             {isBooking ? "Service ka rate" : "Rate aur maal"}
           </div>
           <div style={{ display: "flex", gap: "8px" }}>
@@ -954,7 +955,7 @@ function NewProductForm({ storeId, businessType, gstEnabled, onCancel, onSave, p
             <div style={{ flex: 1 }}><Field label="MRP (₹, optional)" value={mrp} onChange={(v) => setMrp(v.replace(/[^\d.]/g, ""))} placeholder="jaise 60" /></div>
           </div>
           {discount && (
-            <div style={{ fontSize: "11px", color: "#1B4332", fontWeight: 700, background: "#E7F0EA", borderRadius: "6px", padding: "5px 9px", marginTop: "8px" }}>
+            <div style={{ fontSize: "11px", color: brand.primary, fontWeight: 700, background: brand.tint, borderRadius: "6px", padding: "5px 9px", marginTop: "8px" }}>
               Customer ko dikhega: <s style={{ color: "#8B8576" }}>₹{discount.mrp}</s> ₹{discount.price} — {discount.pct}% OFF
             </div>
           )}
@@ -979,7 +980,7 @@ function NewProductForm({ storeId, businessType, gstEnabled, onCancel, onSave, p
           disabled={!valid || saving}
           onClick={handleSave}
           className="ddemo-btn"
-          style={{ flex: 1, background: valid ? "#1B4332" : "#D8D2BF", color: "white", border: "none", borderRadius: "8px", padding: "9px 0", fontSize: "12.5px", fontWeight: 700, cursor: valid ? "pointer" : "not-allowed" }}
+          style={{ flex: 1, background: valid ? brand.primary : "#D8D2BF", color: "white", border: "none", borderRadius: "8px", padding: "9px 0", fontSize: "12.5px", fontWeight: 700, cursor: valid ? "pointer" : "not-allowed" }}
         >
           {saving ? "Add ho raha hai..." : "Add Karein"}
         </button>
@@ -1100,7 +1101,7 @@ function ProductRow({ product, storeId, storeSlug, storeName, businessType, gstE
             <div style={{ fontSize: "10.5px", color: "#9A6B00", fontWeight: 600, marginTop: "2px" }}>⚠ Yeh product Central Catalog se hata diya gaya hai — aapka product safe hai aur chalta rahega</div>
           )}
         </div>
-        <button onClick={handleToggleAvailable} disabled={togglingAvail} title={isAvailable ? "Available hai — dabane par unavailable" : "Unavailable hai — dabane par available"} style={{ ...iconBtnStyle, color: isAvailable ? "#1B4332" : "#B3261E" }}>
+        <button onClick={handleToggleAvailable} disabled={togglingAvail} title={isAvailable ? "Available hai — dabane par unavailable" : "Unavailable hai — dabane par available"} style={{ ...iconBtnStyle, color: isAvailable ? brand.primary : "#B3261E" }}>
           {isAvailable ? <Eye size={15} /> : <EyeOff size={15} />}
         </button>
         <button onClick={handleToggleFeatured} disabled={togglingFeatured} title="Customer ko badi photo ke saath dikhayein" style={{ ...iconBtnStyle, color: product.featured ? "#D4A24C" : "#B7AF9B" }}>
@@ -1136,7 +1137,7 @@ function ProductRow({ product, storeId, storeSlug, storeName, businessType, gstE
               onSave={async (form) => { await createVariant(product.id, form); setAddingVariant(false); onRefresh(); }}
             />
           ) : (
-            <button onClick={() => setAddingVariant(true)} className="ddemo-btn" style={{ display: "flex", alignItems: "center", gap: "6px", background: "white", border: "1px dashed #1B4332", color: "#1B4332", borderRadius: "8px", padding: "8px 12px", fontSize: "12px", fontWeight: 700, cursor: "pointer", marginTop: "6px" }}>
+            <button onClick={() => setAddingVariant(true)} className="ddemo-btn" style={{ display: "flex", alignItems: "center", gap: "6px", background: "white", border: `1px dashed ${brand.primary}`, color: brand.primary, borderRadius: "8px", padding: "8px 12px", fontSize: "12px", fontWeight: 700, cursor: "pointer", marginTop: "6px" }}>
               <Plus size={13} /> Alag size / brand / pack jodein
             </button>
           )}
@@ -1190,7 +1191,7 @@ function EditProductForm({ product, storeId, businessType, onCancel, onSave }) {
       </div>
       <div style={{ display: "flex", gap: "8px", marginTop: "10px" }}>
         <button onClick={onCancel} style={{ flex: 1, background: "white", border: "1px solid #E3DECF", borderRadius: "8px", padding: "9px 0", fontSize: "12.5px", fontWeight: 700, color: "#5C5747", cursor: "pointer" }}>Cancel</button>
-        <button disabled={saving} onClick={handleSave} className="ddemo-btn" style={{ flex: 1, background: "#1B4332", color: "white", border: "none", borderRadius: "8px", padding: "9px 0", fontSize: "12.5px", fontWeight: 700, cursor: "pointer" }}>
+        <button disabled={saving} onClick={handleSave} className="ddemo-btn" style={{ flex: 1, background: brand.primary, color: "white", border: "none", borderRadius: "8px", padding: "9px 0", fontSize: "12.5px", fontWeight: 700, cursor: "pointer" }}>
           {saving ? "Save ho raha hai..." : "Save Karein"}
         </button>
       </div>
@@ -1230,7 +1231,7 @@ function VariantRow({ variant, businessType, gstEnabled, showWeight, onRefresh }
       <div style={{ flex: 1 }}>
         <div style={{ fontWeight: 600, fontSize: "12.5px" }}>{String(variant.label).toLowerCase() === "standard" ? "Rate aur stock" : variant.label}</div>
         <div style={{ fontSize: "10.5px", color: "#8B8576" }}>
-          {discount ? <><s>₹{discount.mrp}</s> ₹{discount.price} <span style={{ color: "#1B4332", fontWeight: 700 }}>({discount.pct}% OFF)</span></> : `₹${variant.price}`} / {variant.unit} · Stock: {variant.stock}
+          {discount ? <><s>₹{discount.mrp}</s> ₹{discount.price} <span style={{ color: brand.primary, fontWeight: 700 }}>({discount.pct}% OFF)</span></> : `₹${variant.price}`} / {variant.unit} · Stock: {variant.stock}
         </div>
       </div>
       <button onClick={() => setEditing(true)} style={iconBtnStyle}><Edit2 size={13} /></button>
@@ -1324,7 +1325,7 @@ function EditVariantForm({ variant, businessType, gstEnabled, showWeight, onCanc
           <div style={{ flex: 1 }}><Field label="Abhi kitna maal (Stock)" value={stock} onChange={(v) => setStock(v.replace(/\D/g, ""))} /></div>
         </div>
         {discount && (
-          <div style={{ fontSize: "11px", color: "#1B4332", fontWeight: 700, background: "#E7F0EA", borderRadius: "6px", padding: "5px 9px" }}>
+          <div style={{ fontSize: "11px", color: brand.primary, fontWeight: 700, background: brand.tint, borderRadius: "6px", padding: "5px 9px" }}>
             Customer ko dikhega: <s style={{ color: "#8B8576" }}>₹{discount.mrp}</s> ₹{discount.price} — {discount.pct}% OFF
           </div>
         )}
@@ -1343,7 +1344,7 @@ function EditVariantForm({ variant, businessType, gstEnabled, showWeight, onCanc
       {formError && <div style={{ color: "#B3261E", fontSize: "11px", marginTop: "6px" }}>{formError}</div>}
       <div style={{ display: "flex", gap: "8px", marginTop: "8px" }}>
         <button onClick={onCancel} style={{ flex: 1, background: "#F7F5F0", border: "1px solid #E3DECF", borderRadius: "7px", padding: "7px 0", fontSize: "11.5px", fontWeight: 700, color: "#5C5747", cursor: "pointer" }}>Cancel</button>
-        <button disabled={saving} onClick={handleSave} className="ddemo-btn" style={{ flex: 1, background: "#1B4332", color: "white", border: "none", borderRadius: "7px", padding: "7px 0", fontSize: "11.5px", fontWeight: 700, cursor: "pointer" }}>
+        <button disabled={saving} onClick={handleSave} className="ddemo-btn" style={{ flex: 1, background: brand.primary, color: "white", border: "none", borderRadius: "7px", padding: "7px 0", fontSize: "11.5px", fontWeight: 700, cursor: "pointer" }}>
           {saving ? "..." : "Save"}
         </button>
       </div>
@@ -1412,7 +1413,7 @@ function QuantityDealFields({ tiers, onChange, basePrice }) {
     <div style={{ border: "1px solid #D4E4D9", background: "#F5FAF6", borderRadius: "8px", padding: "10px" }}>
       <label style={{ display: "flex", alignItems: "center", gap: "8px", cursor: "pointer" }}>
         <input type="checkbox" checked={enabled} onChange={(e) => handleToggle(e.target.checked)} style={{ width: 15, height: 15, cursor: "pointer" }} />
-        <span style={{ fontSize: "12px", fontWeight: 700, color: "#1B4332" }}>📦 Buy More, Save More</span>
+        <span style={{ fontSize: "12px", fontWeight: 700, color: brand.primary }}>📦 Buy More, Save More</span>
       </label>
       {enabled && (
         <div style={{ display: "flex", flexDirection: "column", gap: "6px", marginTop: "8px" }}>
@@ -1429,7 +1430,7 @@ function QuantityDealFields({ tiers, onChange, basePrice }) {
             </div>
           ))}
           {tiers.length < 4 && (
-            <button onClick={addTier} style={{ display: "flex", alignItems: "center", gap: "5px", background: "white", border: "1px dashed #1B4332", color: "#1B4332", borderRadius: "7px", padding: "6px 10px", fontSize: "11px", fontWeight: 700, cursor: "pointer", alignSelf: "flex-start" }}>
+            <button onClick={addTier} style={{ display: "flex", alignItems: "center", gap: "5px", background: "white", border: `1px dashed ${brand.primary}`, color: brand.primary, borderRadius: "7px", padding: "6px 10px", fontSize: "11px", fontWeight: 700, cursor: "pointer", alignSelf: "flex-start" }}>
               <Plus size={11} /> Aur Tier Add Karein
             </button>
           )}
@@ -1504,9 +1505,9 @@ function NewVariantForm({ businessType, gstEnabled, showWeight, onCancel, onSave
   };
 
   return (
-    <div style={{ background: "white", border: "1px solid #1B4332", borderRadius: "8px", padding: "10px", marginTop: "8px" }}>
+    <div style={{ background: "white", border: `1px solid ${brand.primary}`, borderRadius: "8px", padding: "10px", marginTop: "8px" }}>
       {prefillBarcode && (
-        <div style={{ fontSize: "11px", color: "#1B4332", fontWeight: 600, marginBottom: "8px", background: "#E7F0EA", padding: "6px 9px", borderRadius: "6px" }}>
+        <div style={{ fontSize: "11px", color: brand.primary, fontWeight: 600, marginBottom: "8px", background: brand.tint, padding: "6px 9px", borderRadius: "6px" }}>
           ✓ Scan kiya hua barcode ({prefillBarcode}) is variant mein daal diya gaya hai
         </div>
       )}
@@ -1519,7 +1520,7 @@ function NewVariantForm({ businessType, gstEnabled, showWeight, onCancel, onSave
           <div style={{ flex: 1 }}><Field label="Abhi kitna maal (Stock)" value={stock} onChange={(v) => setStock(v.replace(/\D/g, ""))} /></div>
         </div>
         {discount && (
-          <div style={{ fontSize: "11px", color: "#1B4332", fontWeight: 700, background: "#E7F0EA", borderRadius: "6px", padding: "5px 9px" }}>
+          <div style={{ fontSize: "11px", color: brand.primary, fontWeight: 700, background: brand.tint, borderRadius: "6px", padding: "5px 9px" }}>
             Customer ko dikhega: <s style={{ color: "#8B8576" }}>₹{discount.mrp}</s> ₹{discount.price} — {discount.pct}% OFF
           </div>
         )}
@@ -1538,7 +1539,7 @@ function NewVariantForm({ businessType, gstEnabled, showWeight, onCancel, onSave
       {formError && <div style={{ color: "#B3261E", fontSize: "11px", marginTop: "6px" }}>{formError}</div>}
       <div style={{ display: "flex", gap: "8px", marginTop: "8px" }}>
         <button onClick={onCancel} style={{ flex: 1, background: "#F7F5F0", border: "1px solid #E3DECF", borderRadius: "7px", padding: "7px 0", fontSize: "11.5px", fontWeight: 700, color: "#5C5747", cursor: "pointer" }}>Cancel</button>
-        <button disabled={!valid || saving} onClick={handleSave} className="ddemo-btn" style={{ flex: 1, background: valid ? "#1B4332" : "#D8D2BF", color: "white", border: "none", borderRadius: "7px", padding: "7px 0", fontSize: "11.5px", fontWeight: 700, cursor: valid ? "pointer" : "not-allowed" }}>
+        <button disabled={!valid || saving} onClick={handleSave} className="ddemo-btn" style={{ flex: 1, background: valid ? brand.primary : "#D8D2BF", color: "white", border: "none", borderRadius: "7px", padding: "7px 0", fontSize: "11.5px", fontWeight: 700, cursor: valid ? "pointer" : "not-allowed" }}>
           {saving ? "..." : "Add Karein"}
         </button>
       </div>

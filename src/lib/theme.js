@@ -170,6 +170,16 @@ export const BUSINESS_THEMES = {
   },
 };
 
+import { setBrand, isHexColor, darken } from "./brand";
+
+// Dukaan ka theme + (agar owner/admin ne brand_color diya ho) uska apna rang.
+export function getStoreTheme(store) {
+  setBrand(store);
+  const base = getTheme(store?.business_type);
+  const c = String(store?.brand_color || "").trim();
+  return isHexColor(c) ? { ...base, primary: c, primaryDark: darken(c) } : base;
+}
+
 export function getTheme(businessType) {
   return BUSINESS_THEMES[businessType] || BUSINESS_THEMES.general;
 }

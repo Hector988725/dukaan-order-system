@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { brand } from "../lib/brand";
 import ShareAppButton from "./ShareAppButton";
 import RateCalculator from "./RateCalculator";
 import ShopQR from "./ShopQR";
@@ -31,7 +32,7 @@ export default function OwnerToolsBar({ store, onGoStaff }) {
     ["staff", "👥", "Staff App"],
   ];
   const cur = TOOLS.find((t) => t[0] === open);
-  const green = "#1B4332";
+  const green = brand.primary;
 
   return (
     <div style={{ maxWidth: 900, margin: "0 auto", padding: "10px 18px 0" }}>
@@ -39,7 +40,7 @@ export default function OwnerToolsBar({ store, onGoStaff }) {
       {store.marketplace_enabled && (
         <div style={{ marginBottom: 10 }}>
           <div style={{ display: "flex", gap: 8 }}>
-            {[["customer", "🛒 Customer link & QR", "#1B4332"], ["seller", "🏪 Seller link & QR", "#0F766E"]].map(([k, label, c]) => (
+            {[["customer", "🛒 Customer link & QR", brand.primary], ["seller", "🏪 Seller link & QR", "#0F766E"]].map(([k, label, c]) => (
               <button key={k} type="button" aria-expanded={mshare === k} onClick={() => setMshare(mshare === k ? null : k)}
                 style={{ flex: 1, minHeight: 46, cursor: "pointer", fontFamily: "inherit", borderRadius: 12, fontSize: 12.5, fontWeight: 800, padding: "8px 6px",
                   border: `1.5px solid ${c}`, background: mshare === k ? c : "#FFFFFF", color: mshare === k ? "#FFFFFF" : c }}>
@@ -87,16 +88,16 @@ export default function OwnerToolsBar({ store, onGoStaff }) {
       {open === "store" && <div style={{ marginTop: 10 }}><ShareAppButton audience="store" store={store} bare /></div>}
       {open === "myapp" && (
         <div style={{ marginTop: 10, background: "#FFFFFF", border: "1px solid #E3DECF", borderRadius: 14, padding: 14 }}>
-          <div style={{ fontWeight: 800, fontSize: 14, color: "#1B4332", marginBottom: 4 }}>📲 Your shop's own app</div>
+          <div style={{ fontWeight: 800, fontSize: 14, color: brand.primary, marginBottom: 4 }}>📲 Your shop's own app</div>
           <div style={{ fontSize: 12.5, color: "#5C5747", lineHeight: 1.55, marginBottom: 10 }}>
             Install <b>{store.name}</b> on your phone with your own name and logo. Manage orders from it.
           </div>
           {onOwnerPath() && isStandalone()
             ? <div style={{ background: "#E7F5EA", border: "1px solid #BFE0C8", color: "#1B5E3A", borderRadius: 10, padding: "11px 14px", fontWeight: 700, fontSize: 13 }}>✅ You are already in your {store.name} app.</div>
             : onOwnerPath()
-            ? <InstallAppButton role="shop-owner" appName={store.name} label="📲 Install app" helpTitle={`${store.name} app`} color="#1B4332" />
+            ? <InstallAppButton role="shop-owner" appName={store.name} label="📲 Install app" helpTitle={`${store.name} app`} color={brand.primary} />
             : (
-              <a href={`/${store.slug}/owner`} style={{ display: "block", textAlign: "center", background: "#1B4332", color: "#fff", textDecoration: "none", borderRadius: 10, padding: "12px 14px", fontWeight: 800, fontSize: 13.5 }}>
+              <a href={`/${store.slug}/owner`} style={{ display: "block", textAlign: "center", background: brand.primary, color: "#fff", textDecoration: "none", borderRadius: 10, padding: "12px 14px", fontWeight: 800, fontSize: 13.5 }}>
                 👉 Open app page
               </a>
             )}
@@ -112,7 +113,7 @@ export default function OwnerToolsBar({ store, onGoStaff }) {
       {open === "app" && <div style={{ marginTop: 10 }}><ShareAppButton audience="owner" bare /></div>}
       {open === "staff" && (
         <div style={{ marginTop: 10, background: "#F1F6F3", border: "1px solid #CFE0D5", borderRadius: 12, padding: "12px 14px" }}>
-          <div style={{ fontWeight: 800, fontSize: 13, color: "#1B4332", marginBottom: 4 }}>👥 Apne staff ko app dein</div>
+          <div style={{ fontWeight: 800, fontSize: 13, color: brand.primary, marginBottom: 4 }}>👥 Apne staff ko app dein</div>
           <div style={{ fontSize: 12, color: "#3F4A44", lineHeight: 1.55, marginBottom: 10 }}>
             Aapke <b>staff</b> ka bhi apna alag app hai — unki ID banayein, unhe link bhejein, wo khud app install karke apne mobile + password se login karenge.
           </div>

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { brand } from "../lib/brand";
 import { TrendingUp, Bell, Package, Receipt, MessageCircle, AlertCircle, Minus, Plus, BookText, X, Trash2, Phone } from "lucide-react";
 import { shopLink, thankYouText } from "../lib/shareLinks";
 import SyncButton from "./SyncButton";
@@ -17,9 +18,9 @@ const statusMeta = {
   New: { label: "Naya Order", color: "#B3261E", bg: "#FDECEA" },
   Accepted: { label: "Accepted", color: "#9A6B00", bg: "#FFF4DB" },
   Preparing: { label: "Packing", color: "#9A6B00", bg: "#FFF4DB" },
-  Ready: { label: "Ready", color: "#1B4332", bg: "#E7F0EA" },
-  "Out for Delivery": { label: "Out for Delivery", color: "#1B4332", bg: "#E7F0EA" },
-  Delivered: { label: "Delivered", color: "#1B4332", bg: "#E7F0EA" },
+  Ready: { label: "Ready", color: brand.primary, bg: brand.tint },
+  "Out for Delivery": { label: "Out for Delivery", color: brand.primary, bg: brand.tint },
+  Delivered: { label: "Delivered", color: brand.primary, bg: brand.tint },
   Cancelled: { label: "Cancelled", color: "#B3261E", bg: "#FDECEA" },
 };
 
@@ -59,7 +60,7 @@ const paymentStatusMeta = {
   "Cash on Delivery": { color: "#5C5747", bg: "#F0EEE6" },
   "Pending Verification": { color: "#9A6B00", bg: "#FFF4DB" },
   "Pay at Table": { color: "#9A6B00", bg: "#FFF4DB" },
-  "Payment Confirmed": { color: "#1B4332", bg: "#E7F0EA" },
+  "Payment Confirmed": { color: brand.primary, bg: brand.tint },
   "Refunded": { color: "#5C5747", bg: "#F0EEE6" },
 };
 
@@ -212,7 +213,7 @@ export default function DashboardView({ store, products, orders, deliveryBoys, h
       <div style={{ padding: "12px 18px 0" }}><PushToggle role="owner" compact /></div>
       {/* Hero numbers — sabse zaroori 2 cheezein, sabse bada/prominent */}
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px", padding: "16px 18px 0" }}>
-        <HeroCard icon={<TrendingUp size={18} />} label="Aaj ki Sale" value={`₹${todaysSales.toLocaleString("en-IN")}`} accent="#1B4332" />
+        <HeroCard icon={<TrendingUp size={18} />} label="Aaj ki Sale" value={`₹${todaysSales.toLocaleString("en-IN")}`} accent={brand.primary} />
         <HeroCard icon={<BookText size={18} />} label="Aaj ka Khata Collection" value={`₹${khataCollection.toLocaleString("en-IN")}`} accent="#9A6B00" />
       </div>
 
@@ -259,7 +260,7 @@ export default function DashboardView({ store, products, orders, deliveryBoys, h
           <button key={t.id} onClick={() => setTab(t.id)} className="ddemo-btn" style={{
             display: "flex", alignItems: "center", gap: "6px", padding: "9px 15px", fontSize: "12.5px", fontWeight: 700,
             border: "none", cursor: "pointer", borderRadius: "9px 9px 0 0",
-            color: tab === t.id ? "#1B4332" : "#8B8576",
+            color: tab === t.id ? brand.primary : "#8B8576",
             background: tab === t.id ? "#EFE9D8" : "transparent",
           }}>
             {t.icon} {t.label}
@@ -355,7 +356,7 @@ function StatCard({ icon, label, value, highlight }) {
     <div className="ddemo-card" style={{ background: highlight ? "#FDECEA" : "white", border: `1px solid ${highlight ? "#F3C6C1" : "#E3DECF"}`, borderRadius: "12px", padding: "12px 13px" }}>
       <div style={{
         display: "flex", alignItems: "center", justifyContent: "center", width: "26px", height: "26px", borderRadius: "8px",
-        background: highlight ? "#F3C6C1" : "#EFE9D8", color: highlight ? "#B3261E" : "#1B4332", marginBottom: "8px",
+        background: highlight ? "#F3C6C1" : "#EFE9D8", color: highlight ? "#B3261E" : brand.primary, marginBottom: "8px",
       }}>
         {icon}
       </div>
@@ -452,7 +453,7 @@ function OrderCard({ order, store, deliveryBoys, centralAllowed, centralRow, onA
 
       <button
         onClick={() => setShowChecklist((s) => !s)}
-        style={{ border: "none", background: "transparent", color: "#1B4332", fontSize: "11px", fontWeight: 700, cursor: "pointer", padding: 0, marginBottom: "8px" }}
+        style={{ border: "none", background: "transparent", color: brand.primary, fontSize: "11px", fontWeight: 700, cursor: "pointer", padding: 0, marginBottom: "8px" }}
       >
         📋 {showChecklist ? "Checklist band karein" : `Packing Checklist${checkedCount > 0 ? ` (${checkedCount}/${checklist.length} tick)` : ""}`}
       </button>
@@ -489,12 +490,12 @@ function OrderCard({ order, store, deliveryBoys, centralAllowed, centralRow, onA
             {order.landmark && <InfoPill label="Table" value={order.landmark} color="#8A1F1F" bg="#FBE9E7" />}
           </>
         ) : (
-          <InfoPill label="Type" value={isPickup ? "Pickup se Milega" : "Delivery"} color={isPickup ? "#9A6B00" : "#1B4332"} bg={isPickup ? "#FFF4DB" : "#E7F0EA"} />
+          <InfoPill label="Type" value={isPickup ? "Pickup se Milega" : "Delivery"} color={isPickup ? "#9A6B00" : brand.primary} bg={isPickup ? "#FFF4DB" : brand.tint} />
         )}
         {centralRow && centralRow.status !== "REASSIGNED" && (
           <InfoPill label="Central Delivery" value={centralRow.status === "REQUESTED" ? "Rider ka intezaar" : centralRow.status === "DELIVERED" ? `Delivered by ${centralRow.rider_name || "rider"}` : `${centralRow.rider_name || "Rider"} · ${String(centralRow.status).replace(/_/g, " ").toLowerCase()}`} color="#1F5FA8" bg="#E4EEF9" />
         )}
-        {assignedBoy && <InfoPill label="Delivery" value={order.status === "Delivered" ? `Delivered by ${assignedBoy.name}` : order.status === "Out for Delivery" ? `Out for Delivery · ${assignedBoy.name}` : `Assigned to ${assignedBoy.name}`} color="#1B4332" bg="#E7F0EA" />}
+        {assignedBoy && <InfoPill label="Delivery" value={order.status === "Delivered" ? `Delivered by ${assignedBoy.name}` : order.status === "Out for Delivery" ? `Out for Delivery · ${assignedBoy.name}` : `Assigned to ${assignedBoy.name}`} color={brand.primary} bg={brand.tint} />}
       </div>
 
       {!isPickup && !isAppointment && !isDineIn && (
@@ -535,12 +536,12 @@ function OrderCard({ order, store, deliveryBoys, centralAllowed, centralRow, onA
       {order.status !== "Cancelled" && (order.customer_phone || (assignedBoy && assignedBoy.phone)) && (
         <div style={{ display: "flex", gap: "8px", marginBottom: "8px" }}>
           {order.customer_phone && (
-            <a href={`tel:${order.customer_phone}`} style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: "6px", border: "1.5px solid #D9D3C0", color: "#1B4332", textDecoration: "none", fontSize: "12.5px", fontWeight: 700, borderRadius: "9px", padding: "8px 0", background: "white" }}>
+            <a href={`tel:${order.customer_phone}`} style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: "6px", border: "1.5px solid #D9D3C0", color: brand.primary, textDecoration: "none", fontSize: "12.5px", fontWeight: 700, borderRadius: "9px", padding: "8px 0", background: "white" }}>
               <Phone size={14} /> Call customer
             </a>
           )}
           {assignedBoy && assignedBoy.phone && order.status !== "Delivered" && (
-            <a href={`tel:${assignedBoy.phone}`} style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: "6px", border: "1.5px solid #D9D3C0", color: "#1B4332", textDecoration: "none", fontSize: "12.5px", fontWeight: 700, borderRadius: "9px", padding: "8px 0", background: "white" }}>
+            <a href={`tel:${assignedBoy.phone}`} style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: "6px", border: "1.5px solid #D9D3C0", color: brand.primary, textDecoration: "none", fontSize: "12.5px", fontWeight: 700, borderRadius: "9px", padding: "8px 0", background: "white" }}>
               <Phone size={14} /> Call {String(assignedBoy.name || "boy").split(" ")[0]}
             </a>
           )}
@@ -558,11 +559,11 @@ function OrderCard({ order, store, deliveryBoys, centralAllowed, centralRow, onA
             Payment Confirm Karein
           </button>
         ) : riderHandles ? (
-          <div style={{ flex: 1.5, background: "#F3F7F4", border: "1px solid #D5E5DA", color: "#1B4332", fontSize: "12px", fontWeight: 700, borderRadius: "9px", padding: "10px 8px", textAlign: "center", lineHeight: 1.35 }}>
+          <div style={{ flex: 1.5, background: "#F3F7F4", border: "1px solid #D5E5DA", color: brand.primary, fontSize: "12px", fontWeight: 700, borderRadius: "9px", padding: "10px 8px", textAlign: "center", lineHeight: 1.35 }}>
             🏍️ {riderName} will update the status
           </div>
         ) : nextLabel ? (
-          <button onClick={onAdvance} className="ddemo-btn" style={{ flex: 1.5, background: "#1B4332", color: "white", border: "none", fontSize: "12.5px", fontWeight: 700, borderRadius: "9px", padding: "10px 0", cursor: "pointer" }}>
+          <button onClick={onAdvance} className="ddemo-btn" style={{ flex: 1.5, background: brand.primary, color: "white", border: "none", fontSize: "12.5px", fontWeight: 700, borderRadius: "9px", padding: "10px 0", cursor: "pointer" }}>
             {nextLabel}
           </button>
         ) : null}
@@ -597,7 +598,7 @@ function OrderCard({ order, store, deliveryBoys, centralAllowed, centralRow, onA
             Refund done
           </button>
           <div style={{ marginTop: "6px" }}>
-            <a href={`https://wa.me/91${String(order.customer_phone || "").replace(/\D/g, "").slice(-10)}`} target="_blank" rel="noreferrer" style={{ fontSize: "11.5px", color: "#1B4332", fontWeight: 700 }}>WhatsApp the customer</a>
+            <a href={`https://wa.me/91${String(order.customer_phone || "").replace(/\D/g, "").slice(-10)}`} target="_blank" rel="noreferrer" style={{ fontSize: "11.5px", color: brand.primary, fontWeight: 700 }}>WhatsApp the customer</a>
           </div>
         </div>
       )}

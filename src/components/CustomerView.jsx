@@ -1,12 +1,13 @@
 import { orderCategories, groupSellerProducts, sellerLabel, groupMinPrice, DEPARTMENTS, subCategoriesFor } from "../lib/marketplace";
 import React, { useState, useEffect, useMemo, useRef, forwardRef, useImperativeHandle } from "react";
+import { brand } from "../lib/brand";
 import { readProductParam, findLinkedProduct, productLink, productShareText } from "../lib/shareLinks";
 import { Search, ChevronRight, X, Check, MessageCircle, Plus, Minus, Trash2, Loader2, Star, LayoutGrid, Facebook, Instagram, Youtube, MapPin, Share2 } from "lucide-react";
 import ScrollArrows from "./ScrollArrows";
 import { isWeightDelivery, weightDeliveryFee, orderWeightGrams, formatKg } from "../lib/deliveryWeight";
 import { fetchMarketplaceStore, createOrder, fetchCustomerByPhone, upsertCustomerDetails, fetchServerTime, fetchCombos } from "../lib/api";
 import { calculateOrderGST, INDIAN_STATES } from "../lib/gst";
-import { getTheme, getShoppingMode, isBookingCategory, getDiscountInfo, getVariantPricing, getQuantityDealPrice, getBestQuantityDealBadge, formatOfferExpiry, getCountdownParts } from "../lib/theme";
+import { getTheme, getStoreTheme, getShoppingMode, isBookingCategory, getDiscountInfo, getVariantPricing, getQuantityDealPrice, getBestQuantityDealBadge, formatOfferExpiry, getCountdownParts } from "../lib/theme";
 import { OrderTrackingModal } from "./OrderTracking";
 
 import { friendlyError } from "../lib/errors";
@@ -82,7 +83,7 @@ const CustomerView = forwardRef(function CustomerView({ store, products, onOrder
     if (store.business_type !== "restaurant") return "";
     try { return (new URLSearchParams(window.location.search).get("table") || "").replace(/[^\w\- ]/g, "").trim().slice(0, 12); } catch { return ""; }
   }, [store.business_type]);
-  const theme = getTheme(store.business_type);
+  const theme = getStoreTheme(store);
   const isGalleryMode = getShoppingMode(store.business_type) === "gallery";
   // Salon/Beauty Parlour — services bikte hain, cart/delivery nahi.
   // Poora Add/Buy/Cart/Checkout flow ki jagah ek alag Appointment
@@ -1023,7 +1024,7 @@ function BookingModal({ store, product, theme, onClose, onBooked }) {
                 {slots.map((s) => (
                   <button key={s} onClick={() => setSlot(s)} style={{
                     border: slot === s ? `1.5px solid ${theme.primary}` : "1px solid #E3DECF",
-                    background: slot === s ? "#E7F0EA" : "white",
+                    background: slot === s ? brand.tint : "white",
                     color: slot === s ? theme.primary : "#3A3729",
                     borderRadius: "8px", padding: "9px 0", fontSize: "12px", fontWeight: 700, cursor: "pointer",
                   }}>
@@ -1064,7 +1065,7 @@ function BookingModal({ store, product, theme, onClose, onBooked }) {
                   <button key={p} onClick={() => { setPayment(p); setUpiConfirmed(false); }} style={{
                     flex: 1, padding: "10px 0", borderRadius: "9px",
                     border: payment === p ? `1.5px solid ${theme.primary}` : "1px solid #E3DECF",
-                    background: payment === p ? "#E7F0EA" : "white",
+                    background: payment === p ? brand.tint : "white",
                     color: payment === p ? theme.primary : "#5C5747", fontWeight: 700, fontSize: "12.5px", cursor: "pointer",
                   }}>
                     {p === "UPI" ? "Pay via UPI" : p}
@@ -1085,7 +1086,7 @@ function BookingModal({ store, product, theme, onClose, onBooked }) {
                 </div>
               )}
               {payment === "UPI" && upiId && upiConfirmed && (
-                <div style={{ fontSize: "12px", color: "#1B4332", fontWeight: 700, background: "#E7F0EA", borderRadius: "8px", padding: "10px 12px" }}>
+                <div style={{ fontSize: "12px", color: brand.primary, fontWeight: 700, background: brand.tint, borderRadius: "8px", padding: "10px 12px" }}>
                   ✓ Payment noted — the salon will verify and confirm your booking.
                 </div>
               )}
@@ -1111,8 +1112,8 @@ function BookingConfirmedModal({ booking, storeName, whatsapp, theme, onClose })
   return (
     <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.5)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 70 }}>
       <div style={{ background: "white", borderRadius: "16px", width: "100%", maxWidth: "360px", padding: "26px 22px", margin: "20px", textAlign: "center" }}>
-        <div style={{ width: 54, height: 54, borderRadius: "50%", background: "#E7F0EA", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 14px" }}>
-          <Check size={26} color={theme?.primary || "#1B4332"} />
+        <div style={{ width: 54, height: 54, borderRadius: "50%", background: brand.tint, display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 14px" }}>
+          <Check size={26} color={theme?.primary || brand.primary} />
         </div>
         <div style={{ fontFamily: "'Fraunces', serif", fontWeight: 700, fontSize: "17px", marginBottom: "14px" }}>Booking Confirmed!</div>
 
@@ -1145,7 +1146,7 @@ function BookingConfirmedModal({ booking, storeName, whatsapp, theme, onClose })
           </div>
         </a>
 
-        <button onClick={onClose} className="ddemo-btn" style={{ width: "100%", background: theme?.primary || "#1B4332", color: "white", fontWeight: 700, fontSize: "13.5px", border: "none", borderRadius: "9px", padding: "11px 0", cursor: "pointer" }}>
+        <button onClick={onClose} className="ddemo-btn" style={{ width: "100%", background: theme?.primary || brand.primary, color: "white", fontWeight: 700, fontSize: "13.5px", border: "none", borderRadius: "9px", padding: "11px 0", cursor: "pointer" }}>
           Done
         </button>
       </div>
@@ -1263,8 +1264,8 @@ function ProductCard({ product: p, soldBy, idx, theme, isGalleryMode, bookingMod
       onClick={isGalleryMode ? () => setDetailProduct(p) : undefined}
     >
       {p.featured && (
-        <div style={{ position: "absolute", top: "8px", left: "8px", zIndex: 1, display: "flex", alignItems: "center", gap: "3px", background: theme.accent, color: "#123026", fontSize: "10px", fontWeight: 800, padding: "3px 8px", borderRadius: "999px" }}>
-          <Star size={10} fill="#123026" /> {t("Featured")}
+        <div style={{ position: "absolute", top: "8px", left: "8px", zIndex: 1, display: "flex", alignItems: "center", gap: "3px", background: theme.accent, color: brand.dark, fontSize: "10px", fontWeight: 800, padding: "3px 8px", borderRadius: "999px" }}>
+          <Star size={10} fill={brand.dark} /> {t("Featured")}
         </div>
       )}
       <div style={{
@@ -1323,9 +1324,9 @@ function ProductCard({ product: p, soldBy, idx, theme, isGalleryMode, bookingMod
             card par hi visible, "Dekhein" khole bina. */}
         {qtyDealBadge && qtyDealDetail && (
           <div style={{ marginTop: "4px", background: "#F5FAF6", border: "1px solid #D4E4D9", borderRadius: "7px", padding: "5px 7px" }}>
-            <div style={{ fontSize: "10px", fontWeight: 800, color: "#1B4332" }}>{t("📦 Buy More, Save More")}</div>
+            <div style={{ fontSize: "10px", fontWeight: 800, color: brand.primary }}>{t("📦 Buy More, Save More")}</div>
             <div style={{ display: "flex", alignItems: "center", gap: "5px", flexWrap: "wrap", marginTop: "1px" }}>
-              <span style={{ fontSize: "10.5px", fontWeight: 700, color: "#1B4332" }}>{t("Buy")} {qtyDealDetail.qty} → ₹{qtyDealPerPiece}/{onlyVariant.unit}</span>
+              <span style={{ fontSize: "10.5px", fontWeight: 700, color: brand.primary }}>{t("Buy")} {qtyDealDetail.qty} → ₹{qtyDealPerPiece}/{onlyVariant.unit}</span>
               <span style={{ fontSize: "9.5px", color: "#A89F87", textDecoration: "line-through" }}>₹{Math.round(pricing?.effectivePrice || onlyVariant.price)}</span>
               <span style={{ fontSize: "9.5px", fontWeight: 800, color: "#178C42", background: "#E7F5EA", padding: "1px 5px", borderRadius: "5px" }}>{t("Save")} ₹{qtyDealBadge.savings}</span>
             </div>
@@ -1386,7 +1387,7 @@ function ProductCard({ product: p, soldBy, idx, theme, isGalleryMode, bookingMod
 
 function QtyStepper({ qty, onInc, onDec }) {
   return (
-    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", background: "#1B4332", borderRadius: "8px", padding: "4px" }}>
+    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", background: brand.primary, borderRadius: "8px", padding: "4px" }}>
       <button onClick={onDec} className="ddemo-btn ddemo-add-btn" style={stepperBtn}><Minus size={13} /></button>
       <span style={{ color: "white", fontWeight: 700, fontSize: "13px" }}>{qty}</span>
       <button onClick={onInc} className="ddemo-btn ddemo-add-btn" style={stepperBtn}><Plus size={13} /></button>
@@ -1506,7 +1507,7 @@ function ProductDetailModal({ shopSlug, shopName, product, cart, addToCart, decF
                         <div style={{ fontSize: "13px", fontWeight: 700, color: "#1565C0" }}>₹{v.price} <span style={{ fontSize: "11px", fontWeight: 500, color: "#1A1A1A" }}>/ {v.unit}</span></div>
                       )}
                       {vQtyBadge && (
-                        <div style={{ marginTop: "3px", fontSize: "9.5px", fontWeight: 800, color: "#1B4332", background: "#E7F0EA", display: "inline-block", padding: "2px 6px", borderRadius: "5px" }}>
+                        <div style={{ marginTop: "3px", fontSize: "9.5px", fontWeight: 800, color: brand.primary, background: brand.tint, display: "inline-block", padding: "2px 6px", borderRadius: "5px" }}>
                           📦 {t("Buy")} {vQtyBadge.qty} & {t("Save")} ₹{vQtyBadge.savings}
                         </div>
                       )}
@@ -1773,7 +1774,7 @@ function CartDrawer({ cartItems, comboCartItems = [], cartTotal, gstSummary, onC
           <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "12px", fontSize: "14px", fontWeight: 700 }}>
             <span>{t("Total")}</span><span>₹{gstSummary ? gstSummary.finalAmount : cartTotal}</span>
           </div>
-          <button onClick={onCheckout} className="ddemo-btn" style={{ width: "100%", background: "#D4A24C", color: "#123026", fontWeight: 800, fontSize: "14px", border: "none", borderRadius: "10px", padding: "13px 0", cursor: "pointer" }}>
+          <button onClick={onCheckout} className="ddemo-btn" style={{ width: "100%", background: "#D4A24C", color: brand.dark, fontWeight: 800, fontSize: "14px", border: "none", borderRadius: "10px", padding: "13px 0", cursor: "pointer" }}>
             {t("Place Order")}
           </button>
         </div>
@@ -1784,7 +1785,7 @@ function CartDrawer({ cartItems, comboCartItems = [], cartTotal, gstSummary, onC
 
 function CheckoutModal({ weightDelivery = null, prepaidOnly = false, qrTable, store, cartTotal, computeGST, submitting, resumeData, cart, comboCart, onClose, onSubmit }) {
   const { t, lang } = useLang();
-  const theme = getTheme(store.business_type);
+  const theme = getStoreTheme(store);
   const [orderType, setOrderType] = useState(resumeData?.orderType || (qrTable ? "Dine In" : store.delivery_enabled === false ? "Pickup" : "Delivery"));
   const [name, setName] = useState(resumeData?.name || "");
   const [phone, setPhone] = useState(resumeData?.phone || "");
@@ -1918,15 +1919,15 @@ function CheckoutModal({ weightDelivery = null, prepaidOnly = false, qrTable, st
             <div style={{ fontSize: "11.5px", fontWeight: 600, color: "#5C5747", marginBottom: "6px" }}>{t("How would you like your order?")}</div>
             <div style={{ display: "flex", gap: "8px" }}>
               {store.delivery_enabled !== false && (
-                <button onClick={() => pickType("Delivery")} style={{ flex: 1, padding: "10px 0", borderRadius: "9px", border: orderType === "Delivery" ? `1.5px solid ${theme.primary}` : "1px solid #E3DECF", background: orderType === "Delivery" ? "#E7F0EA" : "white", color: orderType === "Delivery" ? theme.primary : "#5C5747", fontWeight: 700, fontSize: "12.5px", cursor: "pointer" }}>
+                <button onClick={() => pickType("Delivery")} style={{ flex: 1, padding: "10px 0", borderRadius: "9px", border: orderType === "Delivery" ? `1.5px solid ${theme.primary}` : "1px solid #E3DECF", background: orderType === "Delivery" ? brand.tint : "white", color: orderType === "Delivery" ? theme.primary : "#5C5747", fontWeight: 700, fontSize: "12.5px", cursor: "pointer" }}>
                   {t("🛵 Home Delivery")}
                 </button>
               )}
-              <button onClick={() => pickType("Pickup")} style={{ flex: 1, padding: "10px 0", borderRadius: "9px", border: orderType === "Pickup" ? `1.5px solid ${theme.primary}` : "1px solid #E3DECF", background: orderType === "Pickup" ? "#E7F0EA" : "white", color: orderType === "Pickup" ? theme.primary : "#5C5747", fontWeight: 700, fontSize: "12.5px", cursor: "pointer" }}>
+              <button onClick={() => pickType("Pickup")} style={{ flex: 1, padding: "10px 0", borderRadius: "9px", border: orderType === "Pickup" ? `1.5px solid ${theme.primary}` : "1px solid #E3DECF", background: orderType === "Pickup" ? brand.tint : "white", color: orderType === "Pickup" ? theme.primary : "#5C5747", fontWeight: 700, fontSize: "12.5px", cursor: "pointer" }}>
                 {t("🏪 Store Pickup")}
               </button>
               {store.business_type === "restaurant" && (
-                <button onClick={() => pickType("Dine In")} style={{ flex: 1, padding: "10px 0", borderRadius: "9px", border: orderType === "Dine In" ? `1.5px solid ${theme.primary}` : "1px solid #E3DECF", background: orderType === "Dine In" ? "#E7F0EA" : "white", color: orderType === "Dine In" ? theme.primary : "#5C5747", fontWeight: 700, fontSize: "12.5px", cursor: "pointer" }}>
+                <button onClick={() => pickType("Dine In")} style={{ flex: 1, padding: "10px 0", borderRadius: "9px", border: orderType === "Dine In" ? `1.5px solid ${theme.primary}` : "1px solid #E3DECF", background: orderType === "Dine In" ? brand.tint : "white", color: orderType === "Dine In" ? theme.primary : "#5C5747", fontWeight: 700, fontSize: "12.5px", cursor: "pointer" }}>
                   {t("🍽️ Dine In")}
                 </button>
               )}
@@ -1940,7 +1941,7 @@ function CheckoutModal({ weightDelivery = null, prepaidOnly = false, qrTable, st
             </div>
           )}
           {lookupStatus === "found" && (
-            <div style={{ fontSize: "11.5px", color: "#1B4332", fontWeight: 600, marginTop: "-4px" }}>
+            <div style={{ fontSize: "11.5px", color: brand.primary, fontWeight: 600, marginTop: "-4px" }}>
               {t("✓ Found your previous details — edit if needed")}
             </div>
           )}
@@ -1981,8 +1982,8 @@ function CheckoutModal({ weightDelivery = null, prepaidOnly = false, qrTable, st
             // Confirmation mode: customer "UPI se Pay Karein" pe tap kar chuka hai
             // (ya UPI app se wapas resume hua hai) — ab QR/payment-selector dobara
             // nahi dikhate, sirf confirmation message aur enabled button.
-            <div style={{ background: "#E7F0EA", borderRadius: "10px", padding: "16px", textAlign: "center" }}>
-              <div style={{ fontSize: "13px", fontWeight: 700, color: "#1B4332" }}>{t("✓ UPI app opened")}</div>
+            <div style={{ background: brand.tint, borderRadius: "10px", padding: "16px", textAlign: "center" }}>
+              <div style={{ fontSize: "13px", fontWeight: 700, color: brand.primary }}>{t("✓ UPI app opened")}</div>
               <div style={{ fontSize: "11.5px", color: "#5C5747", marginTop: "4px", lineHeight: 1.5 }}>
                 {t("After completing the payment, tap \"I've Paid\" below — the shopkeeper will verify and confirm your order.")}
               </div>
@@ -1993,7 +1994,7 @@ function CheckoutModal({ weightDelivery = null, prepaidOnly = false, qrTable, st
               {prepaidOnly && <div style={{ fontSize: "11.5px", color: "#5C5747", background: "#F7F5F0", borderRadius: "8px", padding: "8px 10px", lineHeight: 1.5 }}>{t("This store accepts prepaid orders only. Pay via UPI to place your order.")}</div>}
               <div style={{ display: "flex", gap: "8px" }}>
                 {(prepaidOnly ? ["UPI"] : ["COD", "UPI"]).map((p) => (
-                  <button key={p} onClick={() => { setPayment(p); setUpiOpened(false); }} style={{ flex: 1, padding: "9px 0", borderRadius: "8px", border: payment === p ? `1.5px solid ${theme.primary}` : "1px solid #E3DECF", background: payment === p ? "#E7F0EA" : "white", color: payment === p ? theme.primary : "#5C5747", fontWeight: 700, fontSize: "12.5px", cursor: "pointer" }}>
+                  <button key={p} onClick={() => { setPayment(p); setUpiOpened(false); }} style={{ flex: 1, padding: "9px 0", borderRadius: "8px", border: payment === p ? `1.5px solid ${theme.primary}` : "1px solid #E3DECF", background: payment === p ? brand.tint : "white", color: payment === p ? theme.primary : "#5C5747", fontWeight: 700, fontSize: "12.5px", cursor: "pointer" }}>
                     {p === "COD" ? t("Cash on Delivery") : t("Pay via UPI")}
                   </button>
                 ))}
@@ -2005,7 +2006,7 @@ function CheckoutModal({ weightDelivery = null, prepaidOnly = false, qrTable, st
                     <>
                       <img src={qrImageUrl} alt={t("UPI QR Code")} style={{ width: 140, height: 140, margin: "0 auto 8px", borderRadius: "8px" }} />
                       <div style={{ fontSize: "12px", color: "#5C5747" }}>{t("Scan or send to this UPI ID:")}</div>
-                      <div style={{ fontWeight: 700, fontSize: "13px", color: "#1B4332", marginTop: "2px" }}>{upiId}</div>
+                      <div style={{ fontWeight: 700, fontSize: "13px", color: brand.primary, marginTop: "2px" }}>{upiId}</div>
 
                       {/* Mobile par tap karne se seedha GPay/PhonePe/Paytm/BHIM khulega — payment seedha
                           dukaandar ki UPI ID par jaayega, koi Razorpay/third-party account involve nahi hai */}
@@ -2035,7 +2036,7 @@ function CheckoutModal({ weightDelivery = null, prepaidOnly = false, qrTable, st
                   <span>{t("Subtotal")}</span><span>₹{gst.subtotalAmount}</span>
                 </div>
                 {gst.discountAmount > 0 && (
-                  <div style={{ display: "flex", justifyContent: "space-between", fontSize: "12.5px", color: "#1B4332" }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", fontSize: "12.5px", color: brand.primary }}>
                     <span>{t("Discount")}</span><span>− ₹{gst.discountAmount}</span>
                   </div>
                 )}
@@ -2064,7 +2065,7 @@ function CheckoutModal({ weightDelivery = null, prepaidOnly = false, qrTable, st
               </div>
             )}
             {orderType === "Delivery" && (
-              <div style={{ display: "flex", justifyContent: "space-between", fontSize: "12.5px", color: deliveryFee === 0 ? "#1B4332" : "#5C5747" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", fontSize: "12.5px", color: deliveryFee === 0 ? brand.primary : "#5C5747" }}>
                 <span>{t("Delivery Charge")}</span>
                 <span>{deliveryFee === 0 ? t("FREE") : `₹${deliveryFee}`}</span>
               </div>
@@ -2116,7 +2117,7 @@ function OrderConfirmedModal({ order, storeName, whatsapp, theme, onClose, store
   // Confetti particles ka ek fixed set — random hone ki zaroorat nahi,
   // yeh sirf ek baar (order place hote hi) chalta hai, isliye deterministic
   // hone se render predictable rehta hai.
-  const confettiColors = [theme?.accent || "#D4A24C", "#1B4332", "#E0A93A", "#8B2635", theme?.primary || "#1B4332"];
+  const confettiColors = [theme?.accent || "#D4A24C", brand.primary, "#E0A93A", "#8B2635", theme?.primary || brand.primary];
   const confetti = Array.from({ length: 14 }, (_, i) => ({
     angle: (360 / 14) * i,
     delay: (i % 4) * 0.05,
@@ -2140,9 +2141,9 @@ function OrderConfirmedModal({ order, storeName, whatsapp, theme, onClose, store
             />
           ))}
           {/* Checkmark circle — draw-in animation ke saath */}
-          <div style={{ width: 54, height: 54, borderRadius: "50%", background: "#E7F0EA", display: "flex", alignItems: "center", justifyContent: "center", position: "relative", zIndex: 1 }}>
+          <div style={{ width: 54, height: 54, borderRadius: "50%", background: brand.tint, display: "flex", alignItems: "center", justifyContent: "center", position: "relative", zIndex: 1 }}>
             <svg width="26" height="26" viewBox="0 0 26 26" fill="none">
-              <path d="M5 13.5L10.5 19L21 7" stroke={theme?.primary || "#1B4332"} strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" className="ddemo-checkmark-path" />
+              <path d="M5 13.5L10.5 19L21 7" stroke={theme?.primary || brand.primary} strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" className="ddemo-checkmark-path" />
             </svg>
           </div>
         </div>
@@ -2172,16 +2173,16 @@ function OrderConfirmedModal({ order, storeName, whatsapp, theme, onClose, store
 
         {store && getTrackPhone(store.id) && (
           <div style={{ display: "flex", justifyContent: "center", marginBottom: "10px" }}>
-            <PushToggle color={theme?.primary || "#1B4332"} customer={{ storeId: store.id, orderNumber: order.order_number, phone: getTrackPhone(store.id) }} />
+            <PushToggle color={theme?.primary || brand.primary} customer={{ storeId: store.id, orderNumber: order.order_number, phone: getTrackPhone(store.id) }} />
           </div>
         )}
         {store && (
-          <button onClick={() => setShowTracking(true)} className="ddemo-btn" style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", background: "white", border: `1.5px solid ${theme?.primary || "#1B4332"}`, color: theme?.primary || "#1B4332", fontWeight: 700, fontSize: "12.5px", borderRadius: "9px", padding: "10px 0", cursor: "pointer", marginBottom: "10px" }}>
+          <button onClick={() => setShowTracking(true)} className="ddemo-btn" style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", background: "white", border: `1.5px solid ${theme?.primary || brand.primary}`, color: theme?.primary || brand.primary, fontWeight: 700, fontSize: "12.5px", borderRadius: "9px", padding: "10px 0", cursor: "pointer", marginBottom: "10px" }}>
             {t("📦 Track Your Order")}
           </button>
         )}
 
-        <button onClick={onClose} className="ddemo-btn" style={{ width: "100%", background: theme?.primary || "#1B4332", color: "white", fontWeight: 700, fontSize: "13.5px", border: "none", borderRadius: "9px", padding: "11px 0", cursor: "pointer" }}>
+        <button onClick={onClose} className="ddemo-btn" style={{ width: "100%", background: theme?.primary || brand.primary, color: "white", fontWeight: 700, fontSize: "13.5px", border: "none", borderRadius: "9px", padding: "11px 0", cursor: "pointer" }}>
           {t("Done")}
         </button>
       </div>

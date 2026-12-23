@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
+import { brand } from "./lib/brand";
 import InstallAppButton from "./components/InstallAppButton";
 import { Store, ShoppingCart, LayoutGrid, Loader2, AlertTriangle, ShieldCheck, LogOut, Pill, Wrench, Smartphone, Shirt, BookOpen, Cake, Scissors, UtensilsCrossed, Footprints, Plus, BookText, Zap, Eye, Menu, Truck, Sparkles, Gift, ChefHat } from "lucide-react";
-import { getTheme, getHeaderBackground, isBookingCategory } from "./lib/theme";
+import { getTheme, getStoreTheme, getHeaderBackground, isBookingCategory } from "./lib/theme";
 
 // Business-type icon naam (theme.js mein string ke roop mein) ko
 // asli lucide component se map karta hai.
@@ -202,7 +203,7 @@ function LegalPage({ title, content }) {
       <div style={{ fontSize: "12px", color: "#8B8576", marginBottom: "24px" }}>{PLATFORM_NAME} · by {OPERATOR_NAME} · Last updated: {LAST_UPDATED}</div>
       {content.map((section, i) => (
         <div key={i} style={{ marginBottom: "22px" }}>
-          <div style={{ fontWeight: 700, fontSize: "14.5px", color: "#1B4332", marginBottom: "8px" }}>{section.heading}</div>
+          <div style={{ fontWeight: 700, fontSize: "14.5px", color: brand.primary, marginBottom: "8px" }}>{section.heading}</div>
           {Array.isArray(section.body) ? (
             <ul style={{ margin: 0, paddingLeft: "20px", display: "flex", flexDirection: "column", gap: "6px" }}>
               {section.body.map((line, j) => (
@@ -246,7 +247,7 @@ const DEMO_ICONS = { Store, Pill, Wrench, Smartphone, Shirt, BookOpen, Cake, Sci
 function DemoLandingPage() {
   return (
     <div style={{ minHeight: "100vh" }}>
-      <div style={{ background: "linear-gradient(135deg, #1B4332 0%, #123026 100%)", padding: "32px 20px 26px", textAlign: "center" }}>
+      <div style={{ background: `linear-gradient(135deg, ${brand.primary} 0%, #123026 100%)`, padding: "32px 20px 26px", textAlign: "center" }}>
         <div style={{ color: "white", fontFamily: "'Fraunces', serif", fontWeight: 700, fontSize: "22px", marginBottom: "6px" }}>Apni Dukaan Online Le Jaayein</div>
         <div style={{ color: "rgba(255,255,255,0.7)", fontSize: "13px" }}>Neeche apni dukaan ki type chunein, dekhein kaisi dikhegi</div>
       </div>
@@ -359,7 +360,7 @@ function CustomerStorefrontPage({ slug }) {
   // hai, installability se koi lena-dena nahi).
   useEffect(() => {
     if (!store) return;
-    const theme = getTheme(store.business_type);
+    const theme = getStoreTheme(store);
     let themeMeta = document.querySelector('meta[name="theme-color"]');
     if (!themeMeta) { themeMeta = document.createElement("meta"); themeMeta.name = "theme-color"; document.head.appendChild(themeMeta); }
     themeMeta.content = theme.primary;
@@ -373,9 +374,9 @@ function CustomerStorefrontPage({ slug }) {
     return (
       <div style={shellStyle}>
         <GlobalStyles />
-        <div style={{ background: "#1B4332", padding: "14px 24px", display: "flex", alignItems: "center", gap: "10px" }}>
+        <div style={{ background: brand.primary, padding: "14px 24px", display: "flex", alignItems: "center", gap: "10px" }}>
           <div style={{ width: 34, height: 34, borderRadius: "9px", background: "#D4A24C", display: "flex", alignItems: "center", justifyContent: "center" }}>
-            <Store size={18} color="#123026" />
+            <Store size={18} color={brand.dark} />
           </div>
           <div style={{ color: "white", fontFamily: "'Fraunces', serif", fontWeight: 700, fontSize: "15px" }}>{store.name}</div>
         </div>
@@ -388,12 +389,12 @@ function CustomerStorefrontPage({ slug }) {
     );
   }
 
-  const theme = getTheme(store.business_type);
+  const theme = getStoreTheme(store);
   return (
     <div style={shellStyle}>
       <GlobalStyles />
       {isOwnerPreview && (
-        <div style={{ background: "#1B4332", padding: "8px 18px", display: "flex", alignItems: "center", justifyContent: "center", gap: "8px" }}>
+        <div style={{ background: brand.primary, padding: "8px 18px", display: "flex", alignItems: "center", justifyContent: "center", gap: "8px" }}>
           <span style={{ fontSize: "11.5px", color: "rgba(255,255,255,0.75)" }}>👀 Aap apni dukaan customer ki tarah dekh rahe hain</span>
           <a href="/" style={{ fontSize: "11.5px", fontWeight: 700, color: "white", background: "rgba(255,255,255,0.16)", padding: "4px 12px", borderRadius: "999px", textDecoration: "none" }}>
             ← Apne Dukaan Panel mein Jaayein
@@ -401,7 +402,7 @@ function CustomerStorefrontPage({ slug }) {
         </div>
       )}
       <StoreHeader store={store} onCartClick={() => customerViewRef.current?.openCart()} />
-      <InstallAppButton role="customer" appName={store.name} label={`📲 ${store.name} ka app install karein`} helpTitle={`${store.name} ka app`} color="#1B4332" compact />
+      <InstallAppButton role="customer" appName={store.name} label={`📲 ${store.name} ka app install karein`} helpTitle={`${store.name} ka app`} color={brand.primary} compact />
       {store.banner_images && store.banner_images.length > 0 ? (
         <PromoBannerCarousel images={store.banner_images} />
       ) : (
@@ -618,7 +619,7 @@ function OwnerArea() {
         <div style={{ maxWidth: "340px", margin: "90px auto", padding: "0 18px", textAlign: "center" }}>
           <div style={{ fontFamily: "'Fraunces', serif", fontWeight: 700, fontSize: "17px", marginBottom: "6px" }}>Dukaan load nahi ho paayi</div>
           <div style={{ fontSize: "12.5px", color: "#8B8576", marginBottom: "16px" }}>Internet ya connection ki dikkat ho sakti hai. Aapki dukaan safe hai.</div>
-          <button onClick={() => { setStoreError(false); loadStoreData(); }} style={{ background: "#1B4332", color: "white", border: "none", borderRadius: "9px", padding: "11px 22px", fontSize: "13px", fontWeight: 700, cursor: "pointer" }}>Dobara Koshish Karein</button>
+          <button onClick={() => { setStoreError(false); loadStoreData(); }} style={{ background: brand.primary, color: "white", border: "none", borderRadius: "9px", padding: "11px 22px", fontSize: "13px", fontWeight: 700, cursor: "pointer" }}>Dobara Koshish Karein</button>
           <div style={{ marginTop: "14px" }}>
             <button onClick={signOut} style={{ background: "transparent", border: "1px solid #E3DECF", borderRadius: "8px", padding: "8px 16px", fontSize: "12px", fontWeight: 700, color: "#5C5747", cursor: "pointer" }}>Logout</button>
           </div>
@@ -635,7 +636,7 @@ function OwnerArea() {
         <div style={{ maxWidth: "380px", margin: "60px auto", padding: "0 18px" }}>
           <div style={{ textAlign: "center", marginBottom: "18px" }}>
             <div style={{ width: 50, height: 50, borderRadius: "12px", background: "#D4A24C", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 12px" }}>
-              <Store size={24} color="#123026" />
+              <Store size={24} color={brand.dark} />
             </div>
             <div style={{ fontFamily: "'Fraunces', serif", fontWeight: 700, fontSize: "17px" }}>Aapki Koi Dukaan Nahi Hai Abhi</div>
             <div style={{ fontSize: "12.5px", color: "#8B8576", marginTop: "4px" }}>Neeche details bharkar apni dukaan banayein</div>
@@ -663,10 +664,10 @@ function OwnerArea() {
     return (
       <div style={shellStyle}>
         <GlobalStyles />
-        <div style={{ background: "#1B4332", padding: "14px 24px", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+        <div style={{ background: brand.primary, padding: "14px 24px", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
           <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
             <div style={{ width: 34, height: 34, borderRadius: "9px", background: "#D4A24C", display: "flex", alignItems: "center", justifyContent: "center" }}>
-              <Store size={18} color="#123026" />
+              <Store size={18} color={brand.dark} />
             </div>
             <div style={{ color: "white", fontFamily: "'Fraunces', serif", fontWeight: 700, fontSize: "15px" }}>{store.name}</div>
           </div>
@@ -694,11 +695,11 @@ function OwnerArea() {
   // local view hai: already-loaded store/products hi reuse hote hain, koi
   // naya fetch/navigation/reload nahi hota, "Wapas Admin" bhi instant hai.
   if (view === "storepreview") {
-    const previewTheme = getTheme(store.business_type);
+    const previewTheme = getStoreTheme(store);
     return (
       <div style={shellStyle}>
         <GlobalStyles />
-        <div style={{ background: "#1B4332", padding: "8px 18px", display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", flexWrap: "wrap" }}>
+        <div style={{ background: brand.primary, padding: "8px 18px", display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", flexWrap: "wrap" }}>
           <span style={{ fontSize: "11.5px", color: "rgba(255,255,255,0.75)" }}>👀 Customers ko aapki dukaan aisi dikhti hai</span>
           <button
             onClick={() => setView("dashboard")}
@@ -752,8 +753,8 @@ function OwnerArea() {
     <div style={shellStyle}>
       <GlobalStyles />
       <div style={{
-        background: getHeaderBackground(getTheme(store.business_type)),
-        backgroundImage: `${getHeaderBackground(getTheme(store.business_type))}, repeating-linear-gradient(135deg, rgba(255,255,255,0.05) 0px, rgba(255,255,255,0.05) 1px, transparent 1px, transparent 12px)`,
+        background: getHeaderBackground(getStoreTheme(store)),
+        backgroundImage: `${getHeaderBackground(getStoreTheme(store))}, repeating-linear-gradient(135deg, rgba(255,255,255,0.05) 0px, rgba(255,255,255,0.05) 1px, transparent 1px, transparent 12px)`,
         padding: "14px 24px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px", flexWrap: "wrap",
       }}>
         <StoreHeaderBrand store={store} editable onToggleOpen={handleToggleOpen} showTagline={false} onGoVerilo={() => setView("verilo")} />
@@ -807,7 +808,7 @@ function OwnerArea() {
         return (
           <div style={{ background: "#FFF4DB", borderBottom: "1px solid #E8C877", padding: "9px 18px", display: "flex", alignItems: "center", justifyContent: "center", gap: "10px", flexWrap: "wrap", fontSize: "12.5px", color: "#8A6A0F", fontWeight: 700 }}>
             <span>⚠️ Subscription {Math.max(renewal.daysLeft, 0)} din mein khatam hogi</span>
-            <button onClick={() => { setAdminTab("subscription"); setView("admin"); }} style={{ background: "#1B4332", color: "white", border: "none", borderRadius: "7px", padding: "5px 12px", fontSize: "11.5px", fontWeight: 800, cursor: "pointer" }}>
+            <button onClick={() => { setAdminTab("subscription"); setView("admin"); }} style={{ background: brand.primary, color: "white", border: "none", borderRadius: "7px", padding: "5px 12px", fontSize: "11.5px", fontWeight: 800, cursor: "pointer" }}>
               Renew Karein
             </button>
           </div>
@@ -833,7 +834,7 @@ function OwnerArea() {
 // SHARED UI PIECES
 // ============================================================
 function StoreHeader({ store, onCartClick }) {
-  const theme = getTheme(store.business_type);
+  const theme = getStoreTheme(store);
   const isAuto = !!store.auto_hours_enabled;
   const [, forceTick] = useState(0);
   useEffect(() => {
@@ -970,7 +971,7 @@ function ScrollingTicker({ text }) {
 }
 
 function StoreHeaderBrand({ store, editable, onToggleOpen, showTagline = true, onGoVerilo }) {
-  const theme = getTheme(store.business_type);
+  const theme = getStoreTheme(store);
   const isAuto = !!store.auto_hours_enabled;
   const [, forceTick] = useState(0);
   useEffect(() => {
