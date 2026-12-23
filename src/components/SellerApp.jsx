@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { Store, Mail, Lock, Phone, Eye, EyeOff, LogOut, Loader2, Clock, CheckCircle2, XCircle, PauseCircle } from "lucide-react";
 import AccountSwitcher from "./AccountSwitcher";
 import PasswordMeter from "./PasswordMeter";
@@ -199,6 +199,7 @@ function SellerAuth({ slug, onAuthed }) {
 // ---------- After login ----------
 function SellerHome({ user, slug }) {
   const [state, setState] = useState({ loading: true });
+  const retried = useRef(false);
 
   const load = async () => {
     try {
@@ -207,6 +208,8 @@ function SellerHome({ user, slug }) {
         slug ? fetchMarketplaceStore(slug).catch(() => null) : Promise.resolve(null),
       ]);
       const rec = slug ? records.find((r) => r.stores?.slug === slug || (store && r.store_id === store.id)) : records[0];
+      // Cold start par kabhi login token tayyar hone se pehle list khaali aati hai — ek baar dobara try
+      if (!rec && slug && !retried.current) { retried.current = true; setTimeout(load, 1500); if (!records.length) return; }
       setState({ loading: false, records, store, rec, tick: Date.now() });
     } catch (e) { setState({ loading: false, error: friendlyError(e, "en") }); }
   };
@@ -249,7 +252,16 @@ function SellerHome({ user, slug }) {
       </div>
     );
   }
-  return wrap(<SellerForm store={store} prefill={state.records.find((r) => r.store_id === store.id)} defaultPhone={isSellerMobileEmail(user?.email) ? user.email.slice(1, 11) : ""} onDone={load} />);
+  const who = isSellerMobileEmail(user?.email) ? `mobile ${user.email.slice(1, 11)}` : (user?.email || "this account");
+  return wrap(
+    <>
+      <div style={{ background: "#FFF8E6", border: "1px solid #F0DFA8", borderRadius: 10, padding: "9px 12px", marginBottom: 12, fontSize: 12, color: "#6B5410", lineHeight: 1.5 }}>
+        You are logged in as <b>{who}</b>. We could not find a seller account for it in {store.name}.
+        {" "}If you already applied with another number or email, <button onClick={() => signOut().then(() => window.location.reload())} style={{ border: "none", background: "none", padding: 0, color: "#0F766E", fontWeight: 800, textDecoration: "underline", cursor: "pointer", fontSize: 12 }}>log out and log in again</button>.
+      </div>
+      <SellerForm store={store} prefill={state.records.find((r) => r.store_id === store.id)} defaultPhone={isSellerMobileEmail(user?.email) ? user.email.slice(1, 11) : ""} onDone={load} />
+    </>
+  );
 }
 
 function SellerForm({ store, prefill, defaultPhone = "", onDone }) {
