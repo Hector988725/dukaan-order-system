@@ -16,7 +16,7 @@ ReactDOM.createRoot(document.getElementById("root")).render(
     <PoweredBy variant="header" />
     <ErrorBoundary><App /></ErrorBoundary>
     <PoweredBy variant="footer" links />
-    <BrandSplash letter="D" name="Dukaan Order System" />
+    <BrandSplash letter="D" name="DOS" />
   </React.StrictMode>
 );
 

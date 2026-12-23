@@ -33,7 +33,7 @@ export function readShop() {
 
 export default function BrandSplash({
   letter = "D",
-  name = "Dukaan Order System",
+  name = "DOS",
   bg = "radial-gradient(circle at 50% 40%, #1B4332 0%, #0B1F18 100%)",
   accent = "#E0B864",
 }) {
@@ -94,7 +94,7 @@ export default function BrandSplash({
       </div>
       )}
       <div style={{ textAlign: "center", animation: "bsText 2.3s ease-out both" }}>
-        <div style={{ color: "white", fontFamily: "'Fraunces', Georgia, serif", fontWeight: 700, fontSize: 22 }}>{name}</div>
+        <div style={{ color: "white", fontFamily: "'Fraunces', Georgia, serif", fontWeight: 700, fontSize: shop ? 22 : 30, letterSpacing: shop ? 0 : 7, paddingLeft: shop ? 0 : 7 }}>{name}</div>
         <div style={{ color: accent, fontSize: 12, letterSpacing: 1.2, marginTop: 5, fontWeight: 700 }}>BY HECTOR365</div>
       </div>
     </div>
