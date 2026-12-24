@@ -13,3 +13,11 @@ describe("seller share tab", () => {
     expect(html).toContain("Download QR");
   });
 });
+
+describe("seller share tab never uses a seller-specific link", () => {
+  it("shares the Saubhagya link and name, not the seller's", () => {
+    const html = renderToStaticMarkup(<MarketplaceShare store={{ slug: "saubhagya", name: "Saubhagya" }} only="customer" sellerName="Ram Kirana" />);
+    expect(html).not.toContain("?seller=");
+    expect(html).toContain("https://x.pages.dev/saubhagya");
+  });
+});

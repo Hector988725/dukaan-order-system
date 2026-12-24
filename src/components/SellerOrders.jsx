@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { Loader2, Package } from "lucide-react";
-import { fetchSellerOrders } from "../lib/api";
+import { fetchSellerOrders, setSellerOrderReady } from "../lib/api";
 import { friendlyError } from "../lib/errors";
 import { money, orderBucket, sellerStatusLabel } from "../lib/marketplace";
 
@@ -19,6 +19,13 @@ export default function SellerOrders({ seller, reloadKey }) {
   }, [seller.id]);
   useEffect(() => { load(); }, [load, reloadKey]);
 
+  const [busyId, setBusyId] = useState(null);
+  const toggleReady = async (o) => {
+    setBusyId(o.order_id);
+    try { await setSellerOrderReady(seller.id, o.order_id, !o.ready_at); await load(); }
+    catch (e) { setError(friendlyError(e, "en")); }
+    setBusyId(null);
+  };
   const list = (rows || []).filter((r) => orderBucket(r.status) === tab);
   const counts = (rows || []).reduce((a, r) => { const b = orderBucket(r.status); a[b] = (a[b] || 0) + 1; return a; }, {});
 
@@ -55,6 +62,11 @@ export default function SellerOrders({ seller, reloadKey }) {
           <div style={{ display: "flex", justifyContent: "space-between", borderTop: "1px dashed #E3DECF", marginTop: 6, paddingTop: 6, fontWeight: 700, fontSize: 13 }}>
             <span>Your items</span><span>{money(o.seller_total)}</span>
           </div>
+          {o.status !== "Delivered" && o.status !== "Cancelled" && (
+            <button disabled={busyId === o.order_id} onClick={() => toggleReady(o)} style={{ width: "100%", marginTop: 9, border: "none", borderRadius: 9, padding: "10px 0", fontWeight: 800, fontSize: 12.5, cursor: "pointer", background: o.ready_at ? "#E7F0EA" : "#1B4332", color: o.ready_at ? "#1B4332" : "white" }}>
+              {o.ready_at ? "✓ Ready for pickup (tap to undo)" : "Mark ready for pickup"}
+            </button>
+          )}
         </div>
       ))}
     </div>

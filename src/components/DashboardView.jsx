@@ -4,7 +4,7 @@ import { TrendingUp, Bell, Package, Receipt, MessageCircle, AlertCircle, Minus, 
 import { shopLink, thankYouText } from "../lib/shareLinks";
 import SyncButton from "./SyncButton";
 import { updateOrderStatus, updatePaymentStatus, adjustVariantStock, assignDeliveryBoy, cancelOrder, fetchTodaysKhataCollection, deleteOrder,
-  fetchCentralDeliveryAllowed, requestCentralDelivery, cancelCentralDelivery, fetchStoreCentralDeliveries } from "../lib/api";
+  fetchStorePickups, fetchCentralDeliveryAllowed, requestCentralDelivery, cancelCentralDelivery, fetchStoreCentralDeliveries } from "../lib/api";
 
 import { friendlyError } from "../lib/errors";
 import PushToggle from "./PushToggle";
@@ -79,6 +79,19 @@ export default function DashboardView({ store, products, orders, deliveryBoys, h
   // Central Delivery: sirf Super Admin ne allow ki hui dukaanon ko dikhta hai.
   // Migration nahi chali / allow nahi hai => error aata hai => option chhupa rehta hai.
   const [central, setCentral] = useState({ allowed: false, byOrder: {} });
+  // Marketplace store: har order mein kis seller se kya uthana hai + ready status
+  const [pickups, setPickups] = useState({});
+  useEffect(() => {
+    if (!store.marketplace_enabled) return undefined;
+    let off = false;
+    fetchStorePickups(store.id).then((rows) => {
+      if (off) return;
+      const by = {};
+      for (const r of rows) (by[r.order_id] = by[r.order_id] || []).push(r);
+      setPickups(by);
+    }).catch(() => {});
+    return () => { off = true; };
+  }, [store.id, store.marketplace_enabled, orders]);
 
   // "Aaj ka Khata Collection" — orders refresh hote hi yeh bhi dobara
   // fetch ho jaata hai (dono ek doosre se related hain, ek hi refresh
@@ -290,6 +303,7 @@ export default function DashboardView({ store, products, orders, deliveryBoys, h
                 deliveryBoys={deliveryBoys || []}
                 centralAllowed={central.allowed}
                 centralRow={central.byOrder[o.id]}
+                pickups={pickups[o.id]}
                 onAdvance={() => handleAdvance(o)}
                 onPaymentConfirm={() => handlePaymentConfirm(o)}
                 onRefunded={() => handleRefunded(o)}
@@ -366,7 +380,27 @@ function StatCard({ icon, label, value, highlight }) {
   );
 }
 
-function OrderCard({ order, store, deliveryBoys, centralAllowed, centralRow, onAdvance, onPaymentConfirm, onRefunded, onAssignDeliveryBoy, onDelete, onCancel }) {
+// Marketplace order: kis seller se kya uthana hai, aur seller ne "ready" dabaya ya nahi
+function PickupBlock({ rows }) {
+  const ready = rows.filter((r) => r.ready_at).length;
+  return (
+    <div style={{ width: "100%", background: "#FFF9EC", border: "1px solid #F0DFA8", borderRadius: "10px", padding: "9px 11px", marginTop: "4px" }}>
+      <div style={{ fontSize: "11.5px", fontWeight: 800, color: "#6B5410", marginBottom: "5px" }}>🛍️ Pick up from sellers · {ready}/{rows.length} ready</div>
+      {rows.map((r) => (
+        <div key={r.seller_id} style={{ fontSize: "12px", padding: "4px 0", borderTop: "1px dashed #EBDDAF" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", gap: "8px", fontWeight: 700 }}>
+            <span>{r.shop_name}</span>
+            <span style={{ color: r.ready_at ? "#1B4332" : "#B26A00" }}>{r.ready_at ? "✓ Ready" : "⏳ Packing"}</span>
+          </div>
+          <div style={{ color: "#5C5747" }}>{(r.items || []).map((it) => `${it.name}${it.variant && it.variant !== "Standard" ? " (" + it.variant + ")" : ""} × ${it.qty}`).join(", ")}</div>
+          {(r.address || r.phone) && <div style={{ color: "#8B8576", fontSize: "11px" }}>{r.address ? r.address + " · " : ""}<a href={`tel:${r.phone}`} style={{ color: "#8B8576" }}>{r.phone}</a></div>}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function OrderCard({ order, store, deliveryBoys, centralAllowed, centralRow, pickups, onAdvance, onPaymentConfirm, onRefunded, onAssignDeliveryBoy, onDelete, onCancel }) {
   const meta = statusMeta[order.status] || statusMeta.New;
   const payMeta = paymentStatusMeta[order.payment_status] || paymentStatusMeta["Cash on Delivery"];
   const needsRefund = order.status === "Cancelled" && order.payment_method === "UPI" && ["Payment Confirmed", "Pending Verification"].includes(order.payment_status);
@@ -495,6 +529,7 @@ function OrderCard({ order, store, deliveryBoys, centralAllowed, centralRow, onA
         {centralRow && centralRow.status !== "REASSIGNED" && (
           <InfoPill label="Central Delivery" value={centralRow.status === "REQUESTED" ? "Rider ka intezaar" : centralRow.status === "DELIVERED" ? `Delivered by ${centralRow.rider_name || "rider"}` : `${centralRow.rider_name || "Rider"} · ${String(centralRow.status).replace(/_/g, " ").toLowerCase()}`} color="#1F5FA8" bg="#E4EEF9" />
         )}
+        {pickups && pickups.length > 0 && order.status !== "Delivered" && order.status !== "Cancelled" && <PickupBlock rows={pickups} />}
         {assignedBoy && <InfoPill label="Delivery" value={order.status === "Delivered" ? `Delivered by ${assignedBoy.name}` : order.status === "Out for Delivery" ? `Out for Delivery · ${assignedBoy.name}` : `Assigned to ${assignedBoy.name}`} color={brand.primary} bg={brand.tint} />}
       </div>
 

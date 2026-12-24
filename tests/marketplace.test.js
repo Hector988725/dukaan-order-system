@@ -176,3 +176,20 @@ describe("whatsapp group link", () => {
     for (const bad of ["http://chat.whatsapp.com/AbCdEf1234567890xyz", "https://evil.com/AbCdEf1234567890xyz", "https://chat.whatsapp.com/x", "javascript:alert(1)", "wa.me/919999999999"]) expect(groupLinkError(bad)).not.toBe("");
   });
 });
+
+import { upiError, statementText } from "../src/lib/marketplace";
+describe("seller ops helpers", () => {
+  it("validates UPI ids", () => {
+    expect(upiError("")).toBe("");
+    expect(upiError("ram@okbank")).toBe("");
+    expect(upiError("ram.kumar-1@ybl")).toBe("");
+    for (const bad of ["ram", "ram@", "@bank", "ram bank@ybl", "ram@@ybl"]) expect(upiError(bad)).not.toBe("");
+  });
+  it("builds the statement text", () => {
+    const t = statementText({ shopName: "Ram Kirana", storeName: "Saubhagya", ledger: { sold_total: 1500, delivered_orders: 7, paid_total: 1000, balance: 500, pending_total: 120, payouts: [{ paid_at: "2026-12-20", amount: 1000, note: "UPI" }] } });
+    expect(t).toContain("Ram Kirana");
+    expect(t).toContain("Balance to receive: ₹500");
+    expect(t).toContain("Orders not delivered yet: ₹120");
+    expect(t).toContain("₹1,000 (UPI)");
+  });
+});

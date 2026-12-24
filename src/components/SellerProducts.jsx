@@ -54,7 +54,7 @@ export default function SellerProducts({ seller }) {
                 {v0 ? <>₹{v0.price}{v0.mrp && v0.mrp > v0.price ? <> <s style={{ color: "#8B8576" }}>₹{v0.mrp}</s> <span style={{ color: "#1B4332", fontWeight: 700 }}>{savingsText(v0.mrp, v0.price)}</span></> : null}</> : "—"}
                 {(p.variants || []).length > 1 ? ` · ${p.variants.length} sizes` : ""}
               </div>
-              <div style={{ fontSize: 11.5, color: stock > 0 ? "#8B8576" : "#B3261E" }}>{stock > 0 ? `Stock: ${stock}` : "Out of stock"}</div>
+              <div style={{ fontSize: 11.5, color: stock > 3 ? "#8B8576" : stock > 0 ? "#B26A00" : "#B3261E", fontWeight: stock > 3 ? 400 : 700 }}>{stock > 0 ? `Stock: ${stock}${stock <= 3 ? " · running low, refill soon" : ""}` : "Out of stock · customers cannot order it"}</div>
               <div style={{ display: "flex", gap: 6, marginTop: 7 }}>
                 <button onClick={() => setEditing(p)} style={mini()}><Pencil size={12} /> Edit</button>
                 {p.approval_status === "approved" && (

@@ -61,15 +61,15 @@ function ShareCard({ storeName, slug, heading, blurb, url, shareText, posterHead
 
 export default function MarketplaceShare({ store, only = null, sellerName = null }) {
   const origin = window.location.origin;
-  const customerUrl = shopLink(origin, store.slug);
+  const customerUrl = shopLink(origin, store.slug);   // hamesha Saubhagya ka hi link — kisi seller ka alag link nahi
   const sellerUrl = sellerSignupLink(origin, store.slug);
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
       {only !== "seller" && <ShareCard
         storeName={store.name} slug={store.slug} color="#1B4332"
         heading="🛒 Customer link & QR"
-        blurb={sellerName ? `Share this with your customers or put the QR on your counter. They order from ${store.name} and can pick your shop there.` : "Send this to customers or put the QR on your counter. They open the shop, and can install it as your app."}
-        url={customerUrl} shareText={sellerName ? `${sellerName} is now on ${store.name} - order from home.\nOpen here: ${customerUrl}` : customerShareText(store.name, customerUrl)}
+        blurb={sellerName ? `Share ${store.name} with your customers or put the QR on your counter. They order from ${store.name}, and your products are in it.` : "Send this to customers or put the QR on your counter. They open the shop, and can install it as your app."}
+        url={customerUrl} shareText={customerShareText(store.name, customerUrl)}
         posterHeading="Scan to order" posterLine="Order from home. Fast delivery."
       />}
       {only !== "customer" && <ShareCard

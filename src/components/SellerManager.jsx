@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { Check, X, Pause, Play, Phone, MessageCircle, Copy, Share2, Loader2, KeyRound } from "lucide-react";
-import { resetSellerMobilePassword, fetchStoreSellers, decideSeller, fetchPendingSellerProducts, decideProduct, fetchStoreSellerBalances, recordSellerPayout, fetchSellerLedger, deleteSellerPayout, saveSellersGroupLink } from "../lib/api";
+import { resetSellerMobilePassword, fetchStoreSellers, decideSeller, fetchPendingSellerProducts, decideProduct, fetchStoreSellerBalances, recordSellerPayout, fetchSellerLedger, deleteSellerPayout, saveSellersGroupLink, fetchMarketReport } from "../lib/api";
 import { savingsText, money, canPayAmount } from "../lib/marketplace";
 import { friendlyError } from "../lib/errors";
 import { cleanGroupLink, groupLinkError, sellerSignupLink, sellerInviteText, sellerStatusText } from "../lib/marketplace";
@@ -94,6 +94,7 @@ export default function SellerManager({ store }) {
         </div>
       )}
 
+      <MarketReport store={store} />
       <GroupLinkEditor store={store} />
       <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
         <div style={{ display: "flex", gap: "6px", overflowX: "auto", flex: 1 }}>
@@ -120,6 +121,66 @@ export default function SellerManager({ store }) {
 }
 
 // Sellers ke WhatsApp group ka invite link — save karte hi har seller ke app mein "Join" button dikhta hai
+// Bikri report: aaj / 7 din / 30 din — seller-wise, top products, delivery se kamai
+const ymd = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+function MarketReport({ store }) {
+  const [open, setOpen] = useState(false);
+  const [days, setDays] = useState(1);
+  const [rep, setRep] = useState(null);
+  const [err, setErr] = useState("");
+  useEffect(() => {
+    if (!open) return undefined;
+    let off = false;
+    setRep(null); setErr("");
+    const to = new Date(); const from = new Date(Date.now() - (days - 1) * 86400000);
+    fetchMarketReport(store.id, ymd(from), ymd(to)).then((r) => !off && setRep(r)).catch((e) => !off && setErr(friendlyError(e, "en")));
+    return () => { off = true; };
+  }, [open, days, store.id]);
+  const m = (n) => "₹" + Number(n || 0).toLocaleString("en-IN", { maximumFractionDigits: 0 });
+  const sold = (rep?.sellers || []).reduce((a, x) => a + Number(x.sales || 0), 0);
+  return (
+    <div style={{ background: "white", border: "1px solid #E3DECF", borderRadius: 12, padding: 12 }}>
+      <button onClick={() => setOpen(!open)} style={{ width: "100%", display: "flex", justifyContent: "space-between", border: "none", background: "none", padding: 0, fontWeight: 700, fontSize: 13, cursor: "pointer" }}>
+        <span>📊 Sales report</span><span style={{ color: "#8B8576" }}>{open ? "Hide" : "Show"}</span>
+      </button>
+      {open && (
+        <div style={{ marginTop: 10, display: "flex", flexDirection: "column", gap: 8 }}>
+          <div style={{ display: "flex", gap: 6 }}>
+            {[[1, "Today"], [7, "7 days"], [30, "30 days"]].map(([d, l]) => (
+              <button key={d} onClick={() => setDays(d)} style={{ padding: "6px 12px", borderRadius: 999, fontSize: 12, fontWeight: 700, cursor: "pointer", border: "1px solid " + (days === d ? "#1B4332" : "#E3DECF"), background: days === d ? "#1B4332" : "white", color: days === d ? "white" : "#5C5747" }}>{l}</button>
+            ))}
+          </div>
+          {err && <div style={{ color: "#B3261E", fontSize: 12 }}>{err}</div>}
+          {!rep && !err && <div style={{ fontSize: 12, color: "#8B8576" }}>Loading...</div>}
+          {rep && (<>
+            <div style={{ display: "flex", gap: 8 }}>
+              {[["Delivered orders", rep.orders], ["Sellers' sales", m(sold)], ["Delivery earned", m(rep.delivery_earned)]].map(([l, v]) => (
+                <div key={l} style={{ flex: 1, background: "#F7F4EA", borderRadius: 9, padding: "8px 9px" }}>
+                  <div style={{ fontSize: 10.5, color: "#8B8576", fontWeight: 600 }}>{l}</div>
+                  <div style={{ fontSize: 15, fontWeight: 800 }}>{v}</div>
+                </div>
+              ))}
+            </div>
+            <div style={{ fontWeight: 700, fontSize: 12 }}>By seller</div>
+            {(rep.sellers || []).filter((x) => Number(x.orders) > 0).length === 0 && <div style={{ fontSize: 12, color: "#8B8576" }}>No delivered orders in this period.</div>}
+            {(rep.sellers || []).filter((x) => Number(x.orders) > 0).map((x) => (
+              <div key={x.seller_id} style={{ display: "flex", justifyContent: "space-between", fontSize: 12.5, borderTop: "1px dashed #E3DECF", paddingTop: 5 }}>
+                <span>{x.shop_name} <span style={{ color: "#8B8576" }}>· {x.orders} orders</span></span><b>{m(x.sales)}</b>
+              </div>
+            ))}
+            {(rep.top_products || []).length > 0 && <div style={{ fontWeight: 700, fontSize: 12, marginTop: 4 }}>Top products</div>}
+            {(rep.top_products || []).map((x, i) => (
+              <div key={i} style={{ display: "flex", justifyContent: "space-between", fontSize: 12.5, borderTop: "1px dashed #E3DECF", paddingTop: 5 }}>
+                <span>{x.name} <span style={{ color: "#8B8576" }}>× {Number(x.qty)}</span></span><b>{m(x.sales)}</b>
+              </div>
+            ))}
+          </>)}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function GroupLinkEditor({ store }) {
   const [val, setVal] = useState(store.sellers_group_link || "");
   const [saved, setSaved] = useState(store.sellers_group_link || "");
@@ -170,6 +231,7 @@ function SellerCard({ r, busy, onAct, bal, onPaid }) {
       <div style={{ display: "flex", gap: "8px" }}>
         <a href={`tel:${r.phone}`} style={link()}><Phone size={12} /> {r.phone}</a>
         <a href={`https://wa.me/91${r.phone}`} target="_blank" rel="noreferrer" style={link("#25D366")}><MessageCircle size={12} /> WhatsApp</a>
+        {r.upi_id && <button onClick={() => { try { navigator.clipboard.writeText(r.upi_id); } catch { /* ignore */ } }} title="Tap to copy" style={{ ...link(), background: "none", cursor: "pointer", border: "none", padding: 0 }}>UPI: {r.upi_id} (copy)</button>}
       </div>
       <SellerPwReset r={r} />
       {r.status === "rejected" && r.reject_reason && <div style={{ fontSize: "12px", color: "#B3261E" }}>Reason: {r.reject_reason}</div>}

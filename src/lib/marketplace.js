@@ -241,3 +241,22 @@ export function groupLinkError(v) {
   if (!t) return "";
   return WA_GROUP_RE.test(t) ? "" : "Paste the WhatsApp group invite link (it starts with https://chat.whatsapp.com/).";
 }
+
+// UPI ID: name@bank
+export const UPI_RE = /^[A-Za-z0-9._-]{2,64}@[A-Za-z0-9]{2,32}$/;
+export const upiError = (v) => { const t = String(v || "").trim(); return !t || UPI_RE.test(t) ? "" : "Enter a valid UPI ID, like name@bank."; };
+
+// Seller ka hisaab WhatsApp par bhejne layak text
+export function statementText({ shopName, storeName, ledger }) {
+  const m = (n) => "₹" + Number(n || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 });
+  const lines = [
+    `*${shopName}* - account with ${storeName}`,
+    `Delivered sales: ${m(ledger.sold_total)} (${ledger.delivered_orders || 0} orders)`,
+    `Paid to you: ${m(ledger.paid_total)}`,
+    `*Balance to receive: ${m(ledger.balance)}*`,
+  ];
+  if (Number(ledger.pending_total) > 0) lines.push(`Orders not delivered yet: ${m(ledger.pending_total)}`);
+  const pay = (ledger.payouts || []).slice(0, 10);
+  if (pay.length) { lines.push("", "Payments received:"); pay.forEach((p) => lines.push(`- ${new Date(p.paid_at).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}: ${m(p.amount)}${p.note ? " (" + p.note + ")" : ""}`)); }
+  return lines.join("\n");
+}

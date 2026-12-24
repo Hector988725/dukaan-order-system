@@ -1660,3 +1660,30 @@ export async function fetchSellerGroupLink(storeId) {
   if (error) return null;   // SQL P na chali ho to button bas nahi dikhta
   return typeof data === "string" && data ? data : null;
 }
+
+// ---- Marketplace ops (Part R) ----
+export async function fetchSellerUpi(sellerId) {
+  const { data, error } = await supabase.from("market_sellers").select("upi_id").eq("id", sellerId).maybeSingle();
+  if (error) return "";
+  return data?.upi_id || "";
+}
+export async function setSellerUpi(sellerId, upi) {
+  const { data, error } = await supabase.rpc("seller_set_upi", { p_seller_id: sellerId, p_upi: upi || "" });
+  if (error) throw error;
+  return data || "";
+}
+export async function setSellerOrderReady(sellerId, orderId, ready = true) {
+  const { data, error } = await supabase.rpc("seller_set_ready", { p_seller_id: sellerId, p_order_id: orderId, p_ready: ready });
+  if (error) throw error;
+  return data || null;
+}
+export async function fetchStorePickups(storeId) {
+  const { data, error } = await supabase.rpc("store_order_pickups", { p_store_id: storeId });
+  if (error) throw error;
+  return data || [];
+}
+export async function fetchMarketReport(storeId, from, to) {
+  const { data, error } = await supabase.rpc("store_market_report", { p_store_id: storeId, p_from: from, p_to: to });
+  if (error) throw error;
+  return data || { orders: 0, delivery_earned: 0, sellers: [], top_products: [] };
+}
