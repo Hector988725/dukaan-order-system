@@ -60,7 +60,7 @@ export function initAccountSync() {
   supabase.auth.onAuthStateChange((event, session) => {
     if (!session || !session.user) return;
     const path = window.location.pathname;
-    if (/^\/superadmin/.test(path)) return;                       // Super Admin ke tokens save nahi karte
+    if (/^\/superadmin/.test(path) || path === "/") return;                       // Super Admin ke tokens save nahi karte
     rememberSession(session, event === "TOKEN_REFRESHED" ? undefined : path);
   });
 }

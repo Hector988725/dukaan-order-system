@@ -42,7 +42,7 @@ export default function SuperAdminApp() {
       <CenterMsg>
         <ShieldCheck size={32} color="#B3261E" style={{ marginBottom: "10px" }} />
         <div style={{ fontWeight: 700, fontSize: "15px", marginBottom: "6px" }}>Access Nahi Hai</div>
-        <div style={{ fontSize: "12.5px", color: "#8B8576", marginBottom: "16px" }}>Yeh email ({user.email}) super admin list mein nahi hai.</div>
+        <div style={{ fontSize: "12.5px", color: "#8B8576", marginBottom: "16px" }}>Yeh email ({user.email}) operator list mein nahi hai.</div>
         <button onClick={() => signOut()} style={{ background: "#1B4332", color: "white", border: "none", borderRadius: "8px", padding: "9px 20px", fontSize: "12.5px", fontWeight: 700, cursor: "pointer" }}>Logout</button>
       </CenterMsg>
     );
@@ -85,7 +85,7 @@ function SuperAdminLogin({ onAuthed }) {
         <div style={{ width: 50, height: 50, borderRadius: "12px", background: "#1B4332", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 12px" }}>
           <ShieldCheck size={24} color="white" />
         </div>
-        <div style={{ fontFamily: "'Fraunces', serif", fontWeight: 700, fontSize: "18px" }}>Super Admin</div>
+        <div style={{ fontFamily: "'Fraunces', serif", fontWeight: 700, fontSize: "18px" }}>Operator Console</div>
       </div>
       <div style={{ background: "white", border: "1px solid #E3DECF", borderRadius: "12px", padding: "18px", display: "flex", flexDirection: "column", gap: "10px" }}>
         <div style={{ display: "flex", alignItems: "center", gap: "8px", border: "1px solid #E3DECF", borderRadius: "8px", padding: "9px 11px" }}>
@@ -117,7 +117,7 @@ function SuperAdminDashboard({ user }) {
       <div style={{ background: "#1B4332", padding: "14px 20px", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
         <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
           <ShieldCheck size={20} color="#D4A24C" />
-          <div style={{ color: "white", fontWeight: 700, fontSize: "14.5px", fontFamily: "'Fraunces', serif" }}>Super Admin</div>
+          <div style={{ color: "white", fontWeight: 700, fontSize: "14.5px", fontFamily: "'Fraunces', serif" }}>Operator Console</div>
         </div>
         <button onClick={() => signOut()} style={{ background: "rgba(255,255,255,0.1)", border: "1px solid rgba(255,255,255,0.25)", borderRadius: "8px", padding: "6px 12px", color: "white", fontSize: "11.5px", fontWeight: 600, cursor: "pointer", display: "flex", alignItems: "center", gap: "5px" }}>
           <LogOut size={13} /> Logout

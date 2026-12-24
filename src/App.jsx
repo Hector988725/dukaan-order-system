@@ -32,6 +32,7 @@ import { AuthGate, StoreDetailsForm, ResetPasswordScreen } from "./components/Au
 import RazorpaySubscription from "./components/RazorpaySubscription";
 import { getRenewalState } from "./lib/subscription";
 import SuperAdminApp from "./superadmin/SuperAdminApp";
+import { checkIsSuperAdmin } from "./superadmin/api";
 import DistributorApp from "./components/DistributorApp";
 import SellerApp from "./components/SellerApp";
 
@@ -61,6 +62,7 @@ export default function App() {
 
   const path = window.location.pathname.replace(/^\/+|\/+$/g, "");
   if (path === "superadmin") {
+    // Operator console ka purana/installable address — wahi console jo main page (/) par khulta hai
     return (
       <div style={shellStyle}>
         <GlobalStyles />
@@ -188,7 +190,7 @@ export default function App() {
   }
 
   // Warna yeh homepage hai - dukaandar ka login/signup/admin area
-  return <OwnerArea />;
+  return <OwnerArea isRoot />;
 }
 
 // ============================================================
@@ -429,7 +431,9 @@ function CustomerStorefrontPage({ slug }) {
 // ============================================================
 // OWNER AREA (homepage) - login/signup, then dashboard/admin
 // ============================================================
-function OwnerArea() {
+function OwnerArea({ isRoot = false }) {
+  // isRoot: DOS ka main page (/) — ab sirf signup + Operator console. Dukaandar apne /<slug>/owner app me kaam karte hain.
+  const [isOperator, setIsOperator] = useState(null); // null = checking
   const [user, setUser] = useState(undefined); // undefined = checking, null = not logged in
   const [authEvent, setAuthEvent] = useState(null);
   const [store, setStore] = useState(null);
@@ -587,6 +591,13 @@ function OwnerArea() {
     return unsubscribe;
   }, [store]);
 
+  useEffect(() => {
+    if (!isRoot || !user) { setIsOperator(null); return; }
+    let live = true;
+    checkIsSuperAdmin(user.email).then((r) => { if (live) setIsOperator(!!r); }).catch(() => { if (live) setIsOperator(false); });
+    return () => { live = false; };
+  }, [isRoot, user]);
+
   if (user === undefined) return <LoadingScreen text="Check ho raha hai..." />;
 
   // Password-reset link se aaya hai — dashboard mein seedha na jaane dein,
@@ -607,6 +618,17 @@ function OwnerArea() {
         <AuthGate onAuthed={(u) => setUser(u)} />
       </div>
     );
+  }
+
+  // DOS main page (/): operator ko console, dukaandar ko uski apni app par bhejo
+  if (isRoot) {
+    if (isOperator === null) return <LoadingScreen text="Check ho raha hai..." />;
+    if (isOperator) return <div style={shellStyle}><GlobalStyles /><SuperAdminApp /></div>;
+    if (loadingStore || (!storeChecked && !storeError)) return <LoadingScreen text="Dukaan load ho rahi hai..." />;
+    if (store && store.slug) {
+      window.location.replace("/" + store.slug + "/owner");
+      return <LoadingScreen text="Opening your shop app..." />;
+    }
   }
 
   if (loadingStore || (!storeChecked && !storeError)) return <LoadingScreen text="Dukaan load ho rahi hai..." />;
