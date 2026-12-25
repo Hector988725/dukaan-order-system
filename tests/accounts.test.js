@@ -16,6 +16,6 @@ describe("accounts", () => {
   it("forget removes", () => { rememberSession(sess("u1", "a@x.com"), "/"); forgetAccount("u1"); expect(listAccounts()).toEqual([]); });
   it("labels", () => {
     expect(accountLabel("s7974790745@staff.dukaan.local")).toBe("Mobile 7974790745");
-    expect(roleFromSavedPath("/rider")).toBe("Rider"); expect(roleFromSavedPath("/")).toBe("Shop owner");
+    expect(roleFromSavedPath("/rider")).toBe("Rider"); expect(roleFromSavedPath("/")).toBe("Operator / Shop owner");
   });
 });

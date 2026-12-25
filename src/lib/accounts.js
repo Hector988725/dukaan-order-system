@@ -17,6 +17,7 @@ export function roleFromSavedPath(path) {
   if (p.startsWith("/staff")) return "Staff";
   if (p.startsWith("/rider")) return "Rider";
   if (p.startsWith("/distributor")) return "Distributor";
+  if (p === "/" || p === "") return "Operator / Shop owner";
   return "Shop owner";
 }
 export function accountLabel(email) {
@@ -60,7 +61,6 @@ export function initAccountSync() {
   supabase.auth.onAuthStateChange((event, session) => {
     if (!session || !session.user) return;
     const path = window.location.pathname;
-    if (/^\/superadmin/.test(path) || path === "/") return;                       // Super Admin ke tokens save nahi karte
     rememberSession(session, event === "TOKEN_REFRESHED" ? undefined : path);
   });
 }

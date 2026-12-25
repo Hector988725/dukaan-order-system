@@ -12,7 +12,6 @@ const pages = [
   { file: "dist/distributor.html", manifest: "/manifest-distributor.json", title: "Dukaan Partner", short: "Dukaan Partner", color: "#6B2D5C" },
   { file: "dist/seller.html", manifest: "/manifest-seller.json", title: "Seller App", short: "Seller", color: "#0F766E", icon: "/icon-seller-192.png", apple: "/apple-touch-icon-seller.png" },
   { file: "dist/rider.html", manifest: "/manifest-rider.json", title: "Dukaan Rider", short: "Dukaan Rider", color: "#D9650B", icon: "/icon-rider-192.png", apple: "/apple-touch-icon-rider.png" },
-  { file: "dist/superadmin.html", manifest: "/manifest-superadmin.json", title: "Dukaan Super Admin", short: "Super Admin", color: "#9B1C31", icon: "/icon-superadmin-192.png", apple: "/apple-touch-icon-superadmin.png" },
 ];
 for (const p of pages) {
   let html = base

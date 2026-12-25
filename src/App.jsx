@@ -41,6 +41,7 @@ import RiderApp from "./components/RiderApp";
 import AdsLanding from "./components/AdsLanding";
 import { friendlyError } from "./lib/errors";
 import { veriloButtonState } from "./lib/verilo";
+import { isStandalone as isStandaloneNow } from "./lib/installApp";
 import AccountSwitcher from "./components/AccountSwitcher";
 import OwnerToolsBar from "./components/OwnerToolsBar";
 import PlatformMessages from "./components/PlatformMessages";
@@ -62,11 +63,12 @@ export default function App() {
 
   const path = window.location.pathname.replace(/^\/+|\/+$/g, "");
   if (path === "superadmin") {
-    // Operator console ka purana/installable address — wahi console jo main page (/) par khulta hai
+    // Band: ab alag super admin address nahi hai — Operator console DOS ke main page (/) par hai
+    window.location.replace("/");
     return (
       <div style={shellStyle}>
         <GlobalStyles />
-        <SuperAdminApp />
+        <LoadingScreen text="Redirecting..." />
       </div>
     );
   }
@@ -434,6 +436,8 @@ function CustomerStorefrontPage({ slug }) {
 function OwnerArea({ isRoot = false }) {
   // isRoot: DOS ka main page (/) — ab sirf signup + Operator console. Dukaandar apne /<slug>/owner app me kaam karte hain.
   const [isOperator, setIsOperator] = useState(null); // null = checking
+  const justSignedUp = useRef(false);
+  const [welcomeOpen, setWelcomeOpen] = useState(() => !isRoot && /[?&]welcome=1/.test(window.location.search));
   const [user, setUser] = useState(undefined); // undefined = checking, null = not logged in
   const [authEvent, setAuthEvent] = useState(null);
   const [store, setStore] = useState(null);
@@ -624,9 +628,27 @@ function OwnerArea({ isRoot = false }) {
   if (isRoot) {
     if (isOperator === null) return <LoadingScreen text="Check ho raha hai..." />;
     if (isOperator) return <div style={shellStyle}><GlobalStyles /><SuperAdminApp /></div>;
+    // "Operator login" link (/?operator=1) par par koi aur (dukaan wala) account logged-in hai
+    if (/[?&]operator=1/.test(window.location.search)) {
+      return (
+        <div style={shellStyle}>
+          <GlobalStyles />
+          <div style={{ maxWidth: "340px", margin: "90px auto", padding: "0 18px", textAlign: "center" }}>
+            <div style={{ fontFamily: "'Fraunces', serif", fontWeight: 700, fontSize: "17px", marginBottom: "6px" }}>Operator login</div>
+            <div style={{ fontSize: "12.5px", color: "#5C5747", marginBottom: "16px" }}>
+              This phone is logged in as <b>{user.email}</b>, which is not an operator account. Log out first, then log in with the operator email.
+            </div>
+            <button onClick={async () => { await signOut(); window.location.replace("/?operator=1"); }} style={{ background: brand.primary, color: "white", border: "none", borderRadius: "9px", padding: "10px 22px", fontSize: "13px", fontWeight: 700, cursor: "pointer" }}>Log out and continue</button>
+            <div style={{ marginTop: "12px" }}>
+              <button onClick={() => { window.location.replace("/"); }} style={{ background: "transparent", border: "none", color: "#8B8576", fontSize: "12px", cursor: "pointer", textDecoration: "underline" }}>Cancel</button>
+            </div>
+          </div>
+        </div>
+      );
+    }
     if (loadingStore || (!storeChecked && !storeError)) return <LoadingScreen text="Dukaan load ho rahi hai..." />;
     if (store && store.slug) {
-      window.location.replace("/" + store.slug + "/owner");
+      window.location.replace("/" + store.slug + "/owner" + (justSignedUp.current ? "?welcome=1" : ""));
       return <LoadingScreen text="Opening your shop app..." />;
     }
   }
@@ -663,7 +685,7 @@ function OwnerArea({ isRoot = false }) {
             <div style={{ fontFamily: "'Fraunces', serif", fontWeight: 700, fontSize: "17px" }}>Aapki Koi Dukaan Nahi Hai Abhi</div>
             <div style={{ fontSize: "12.5px", color: "#8B8576", marginTop: "4px" }}>Neeche details bharkar apni dukaan banayein</div>
           </div>
-          <StoreDetailsForm user={user} onDone={() => loadStoreData()} />
+          <StoreDetailsForm user={user} onDone={() => { justSignedUp.current = true; loadStoreData(); }} />
           <div style={{ textAlign: "center", marginTop: "16px", fontSize: "12px", color: "#8B8576" }}>
             Login: {user?.email}
             <div>
@@ -836,6 +858,19 @@ function OwnerArea({ isRoot = false }) {
           </div>
         );
       })()}
+
+      {view === "dashboard" && welcomeOpen && !isStandaloneNow() && (
+        <div style={{ background: "#FFF4DB", borderBottom: "1px solid #E8C877", padding: "14px 18px", textAlign: "center" }}>
+          <div style={{ fontFamily: "'Fraunces', serif", fontWeight: 700, fontSize: "15px", marginBottom: "4px" }}>🎉 Welcome! Your shop is ready</div>
+          <div style={{ fontSize: "12.5px", color: "#5C5747", marginBottom: "10px" }}>
+            Install your own shop app now. It will appear on your phone with your shop name <b>{store.name}</b> and your logo. Open orders from this app every day.
+          </div>
+          <div style={{ display: "flex", gap: "8px", justifyContent: "center", alignItems: "center", flexWrap: "wrap" }}>
+            <InstallAppButton role="shop-owner" appName={store.name} lang="en" label="📲 Install my shop app" helpTitle={`${store.name} app`} color={brand.primary} />
+            <button onClick={() => { setWelcomeOpen(false); try { window.history.replaceState(window.history.state, "", window.location.pathname); } catch { /* ignore */ } }} style={{ background: "transparent", border: "1px solid #E3DECF", borderRadius: "8px", padding: "8px 14px", fontSize: "12px", cursor: "pointer", color: "#5C5747" }}>Later</button>
+          </div>
+        </div>
+      )}
 
       {view === "dashboard" && <PlatformMessages />}
 

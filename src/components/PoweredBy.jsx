@@ -56,7 +56,7 @@ function Sheets({ open, setOpen }) {
       <div onClick={close} style={overlay}>
         <div onClick={(e) => e.stopPropagation()} style={{ background: "#1B2430", border: "1px solid rgba(255,255,255,.1)", borderRadius: 14, padding: "20px 24px", minWidth: 230, display: "flex", flexDirection: "column", gap: 10 }}>
           <p style={{ color: "#E8A33D", fontWeight: 600, fontSize: 14, margin: "0 0 4px" }}>Admin</p>
-          <a href="/" style={{ color: "#fff", background: "#2A3441", padding: "10px 14px", borderRadius: 8, fontSize: 13.5, textDecoration: "none" }}>🛡️ Operator login</a>
+          <a href="/?operator=1" style={{ color: "#fff", background: "#2A3441", padding: "10px 14px", borderRadius: 8, fontSize: 13.5, textDecoration: "none" }}>🛡️ Operator login</a>
           <p onClick={close} style={{ color: "#9CA3AF", fontSize: 12, textAlign: "center", marginTop: 6, cursor: "pointer" }}>Close</p>
         </div>
       </div>
