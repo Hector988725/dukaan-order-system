@@ -31,7 +31,8 @@ export function buildManifest(store, slug, owner = false) {
     short_name: String(store.name).slice(0, 12),
     description: owner ? `${store.name} — dukaan ka order manager` : store.tagline || `${store.name} — ghar baithe order karein`,
     start_url: owner ? `/${slug}/owner` : `/${slug}?source=app`,
-    scope: "/",
+    // Owner app sirf /<slug>/owner ko sambhalta hai — warna Chrome me dukaan ka customer link (/<slug>) bhi owner app me khul jata tha
+    scope: owner ? `/${slug}/owner` : `/${slug}`,
     display: "standalone",
     orientation: "portrait",
     background_color: "#F7F5F0",

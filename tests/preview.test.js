@@ -29,6 +29,11 @@ describe("shop manifest + inject", () => {
     expect(m.start_url).toBe("/rich-mart?source=app"); expect(m.short_name).toBe("Rich Mart An");
     expect(m.icons[0].src).toMatch(/^\/shop-icon\/rich-mart\?v=\w+$/);
   });
+  it("owner app scope is only /<slug>/owner so the customer link opens in the browser", () => {
+    const o = buildManifest({ name: "A" }, "a", true);
+    expect(o.scope).toBe("/a/owner"); expect(o.start_url.startsWith(o.scope)).toBe(true);
+    expect(buildManifest({ name: "A" }, "a").scope).toBe("/a");
+  });
   it("falls back to app icons without logo", () => {
     expect(buildManifest({ name: "A" }, "a").icons[0].src).toBe("/icon-192.png");
   });
