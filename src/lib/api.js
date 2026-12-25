@@ -1486,6 +1486,12 @@ export async function applyAsSeller(storeId, { shopName, ownerName, phone, addre
   return data;
 }
 
+// Seller apna account delete kare (balance 0 hone par) — Play Store ki shart.
+export async function deleteMySellerAccount(sellerId) {
+  const { error } = await supabase.rpc("seller_delete_account", { p_seller_id: sellerId });
+  if (error) throw error;
+}
+
 // Mere saare seller records (store ka naam saath me).
 // Seller stores table seedha nahi padh sakta, isliye function se; function na ho to sirf table se.
 export async function fetchMySellerRecords() {

@@ -30,7 +30,7 @@ export function roleFromPath() {
   const seg = p.split("/").filter(Boolean);
   // /<dukaan>/owner = dukaan ka apna owner-app (hamare generic "owner" app se alag install)
   if (seg.length === 2 && seg[1] === "owner") return "shop-owner";
-  const NOT_SHOP = ["superadmin", "signup", "login", "create-store", "admin", "api", "order", "delivery", "seller", "dop-partner", "demo", "demos", "aao", "terms", "privacy", "refund-policy", "contact"];
+  const NOT_SHOP = ["superadmin", "signup", "login", "create-store", "admin", "api", "order", "delivery", "seller", "dop-partner", "demo", "demos", "aao", "terms", "privacy", "refund-policy", "delete-account", "contact"];
   if (seg.length === 1 && !NOT_SHOP.includes(seg[0])) return "customer";
   return "owner";
 }

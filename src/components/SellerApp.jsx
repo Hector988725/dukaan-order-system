@@ -10,7 +10,7 @@ import SellerOrders from "./SellerOrders";
 import SellerEarnings from "./SellerEarnings";
 import InstallAppButton from "./InstallAppButton";
 import PushToggle from "./PushToggle";
-import { sellerEmailFromPhone, isSellerMobileEmail, sellerMobileSignup, signUp, signIn, signOut, onAuthChange, fetchMarketplaceStore, applyAsSeller, fetchMySellerRecords, fetchSellerGroupLink, resetPasswordForEmail, updatePassword } from "../lib/api";
+import { sellerEmailFromPhone, isSellerMobileEmail, sellerMobileSignup, signUp, signIn, signOut, onAuthChange, fetchMarketplaceStore, applyAsSeller, fetchMySellerRecords, deleteMySellerAccount, fetchSellerGroupLink, resetPasswordForEmail, updatePassword } from "../lib/api";
 import { friendlyError } from "../lib/errors";
 import { passwordError } from "../lib/password";
 import { SELLER_CATEGORIES, sellerSlugFromPath, validateSellerForm } from "../lib/marketplace";
@@ -389,6 +389,33 @@ function SellerGroupJoin({ storeId }) {
   );
 }
 
+function DeleteAccount({ rec }) {
+  const [open, setOpen] = useState(false);
+  const [txt, setTxt] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const go = async () => {
+    setBusy(true); setErr("");
+    try { await deleteMySellerAccount(rec.id); await signOut(); window.location.reload(); }
+    catch (e) { setErr(friendlyError(e, "en")); setBusy(false); }
+  };
+  return (
+    <div style={{ marginTop: 28, textAlign: "center", fontSize: 11.5, color: "#8B8576" }}>
+      <a href="/privacy" style={{ color: "#8B8576" }}>Privacy Policy</a> · <a href="/terms" style={{ color: "#8B8576" }}>Terms</a> ·{" "}
+      <button onClick={() => setOpen(!open)} style={{ border: "none", background: "none", padding: 0, color: "#B3261E", textDecoration: "underline", cursor: "pointer", fontSize: 11.5 }}>Delete my account</button>
+      {open && (
+        <div style={{ marginTop: 10, textAlign: "left", background: "#FDECEA", border: "1px solid #F3C6C1", borderRadius: 10, padding: 12, color: "#5C5747" }}>
+          <div style={{ fontWeight: 700, color: "#B3261E", marginBottom: 4 }}>Delete seller account</div>
+          Your shop name, phone, address and UPI will be erased and your products hidden. You can delete only after your balance and pending payments with the store are cleared. This cannot be undone.
+          <input value={txt} onChange={(e) => setTxt(e.target.value)} placeholder='Type DELETE to confirm' style={{ width: "100%", boxSizing: "border-box", marginTop: 8, padding: 9, borderRadius: 8, border: "1px solid #E3DECF", fontSize: 13 }} />
+          {err && <div style={{ color: "#B3261E", marginTop: 6 }}>{err}</div>}
+          <button disabled={busy || txt.trim() !== "DELETE"} onClick={go} style={{ marginTop: 8, width: "100%", padding: 10, borderRadius: 8, border: "none", background: "#B3261E", color: "white", fontWeight: 800, fontSize: 13, cursor: "pointer", opacity: busy || txt.trim() !== "DELETE" ? 0.5 : 1 }}>{busy ? "Deleting..." : "Delete my account"}</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function SellerMain({ rec, reloadKey }) {
   const [tab, setTab] = useState("orders");
   const TABS = [["orders", "Orders"], ["products", "Products"], ["combos", "Combos"], ["earnings", "Earnings"], ["share", "Share"]];
@@ -407,6 +434,7 @@ function SellerMain({ rec, reloadKey }) {
       {tab === "combos" && <SellerCombos seller={rec} />}
       {tab === "share" && <MarketplaceShare store={{ slug: rec.stores?.slug, name: rec.stores?.name || "the store" }} only="customer" sellerName={rec.shop_name} />}
       {tab === "earnings" && <SellerEarnings seller={rec} reloadKey={reloadKey} />}
+      <DeleteAccount rec={rec} />
     </>
   );
 }

@@ -165,7 +165,7 @@ export const PRIVACY_CONTENT = [
   },
   {
     heading: "8. Your Rights",
-    body: `You may request access to, correction of, or deletion of your personal information by contacting us at the details below. Merchants are responsible for handling similar requests from their own end customers regarding order/Khata data recorded against them, and may contact us for assistance in doing so.`,
+    body: `You may request access to, correction of, or deletion of your personal information by contacting us at the details below. Marketplace sellers can delete their account inside the Seller app, and anyone can follow the steps at /delete-account. Merchants are responsible for handling similar requests from their own end customers regarding order/Khata data recorded against them, and may contact us for assistance in doing so.`,
   },
   {
     heading: "9. Cookies & Local Storage",
@@ -247,5 +247,31 @@ export const CONTACT_CONTENT = [
   {
     heading: "Grievance Officer",
     body: `${GRIEVANCE_TEXT}\n\nWe acknowledge complaints within 48 hours and aim to resolve them within 30 days.`,
+  },
+];
+
+export const DELETE_ACCOUNT_CONTENT = [
+  {
+    heading: "Delete your account and data",
+    body: `You can ask us to delete your account and the personal data linked to it at any time.`,
+  },
+  {
+    heading: "Marketplace sellers (Seller app)",
+    body: [
+      "Open the Seller app, scroll to the bottom and tap \"Delete my account\". Type DELETE and confirm.",
+      "Your shop name, phone number, address and UPI ID are erased and your products are hidden.",
+      "You can delete once your balance and pending payments with the store are cleared.",
+    ],
+  },
+  {
+    heading: "Shop owners and customers",
+    body: [
+      `Email ${SUPPORT_EMAIL} or message ${SUPPORT_PHONE} from your registered mobile number, with your store name or the mobile number used for orders, and the word DELETE.`,
+      "We delete or anonymise the data within 30 days. Records we must keep for payments, tax or dispute reasons are kept without extra personal details.",
+    ],
+  },
+  {
+    heading: "What is kept",
+    body: "Order and payment records needed for accounting and legal compliance are kept in anonymised form for the period required by law.",
   },
 ];

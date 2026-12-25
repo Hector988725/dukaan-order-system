@@ -24,7 +24,7 @@ import AdminPanel from "./components/AdminPanel";
 import QuickBill from "./components/QuickBill";
 import KitchenScreen from "./components/KitchenScreen";
 import PurchasePanel from "./components/PurchasePanel";
-import { TERMS_CONTENT, PRIVACY_CONTENT, REFUND_CONTENT, CONTACT_CONTENT, PLATFORM_NAME, OPERATOR_NAME, LAST_UPDATED } from "./legalContent";
+import { TERMS_CONTENT, PRIVACY_CONTENT, REFUND_CONTENT, CONTACT_CONTENT, DELETE_ACCOUNT_CONTENT, PLATFORM_NAME, OPERATOR_NAME, LAST_UPDATED } from "./legalContent";
 import KhataPanel from "./components/KhataPanel";
 import CustomerKhataButton from "./components/CustomerKhata";
 import OrderTrackingButton from "./components/OrderTracking";
@@ -169,6 +169,14 @@ export default function App() {
       <div style={shellStyle}>
         <GlobalStyles />
         <LegalPage title="Contact Us" content={CONTACT_CONTENT} />
+      </div>
+    );
+  }
+  if (path === "delete-account") {
+    return (
+      <div style={shellStyle}>
+        <GlobalStyles />
+        <LegalPage title="Delete Account" content={DELETE_ACCOUNT_CONTENT} />
       </div>
     );
   }
