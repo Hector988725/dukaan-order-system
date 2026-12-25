@@ -127,9 +127,6 @@ function SuperAdminDashboard({ user }) {
       <div style={{ display: "flex", gap: "4px", padding: "12px 20px 0", overflowX: "auto" }}>
         {[
           { id: "overview", label: "Overview", icon: <TrendingUp size={14} /> },
-          { id: "stores", label: "Stores", icon: <Store size={14} /> },
-          { id: "orders", label: "Orders", icon: <Package size={14} /> },
-          { id: "payments", label: "Payments", icon: <CreditCard size={14} /> },
           { id: "distributors", label: "Distributors", icon: <Users size={14} /> },
           { id: "delivery", label: "Delivery", icon: <Bike size={14} /> },
           { id: "assign", label: "Assign Shops", icon: <Users size={14} /> },
@@ -148,9 +145,6 @@ function SuperAdminDashboard({ user }) {
 
       <div style={{ padding: "16px 20px 40px", maxWidth: "1000px", margin: "0 auto" }}>
         {tab === "overview" && <OverviewTab />}
-        {tab === "stores" && <StoresTab />}
-        {tab === "orders" && <OrdersTab />}
-        {tab === "payments" && <PaymentsTab />}
         {tab === "distributors" && <DistributorsTab />}
         {tab === "delivery" && <CentralDeliveryPanel isAdmin />}
         {tab === "assign" && <AssignShopsPanel />}
@@ -166,6 +160,7 @@ function OverviewTab() {
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState("");
+  const [open, setOpen] = useState(null); // kaun sa card khula hai
 
   useEffect(() => {
     fetchAdminOverview()
@@ -179,14 +174,27 @@ function OverviewTab() {
   if (loading) return <div style={{ textAlign: "center", padding: "40px", color: "#8B8576", fontSize: "13px" }}>Load ho raha hai...</div>;
 
   const cards = [
-    { label: "Real Stores", value: stats.realStores ?? stats.totalStores, color: "#1B4332" },
-    { label: "Active (Real)", value: stats.realActiveStores ?? stats.activeStores, color: "#1B4332" },
-    { label: "Expired/Unpaid (Real)", value: stats.realExpiredStores ?? stats.expiredStores, color: "#B3261E" },
-    { label: "Demo Stores", value: stats.demoStores ?? 0, color: "#6B2D5C" },
-    { label: "Naye Aaj", value: stats.newStoresToday, color: "#8A6A0F" },
-    { label: "Total Orders", value: stats.totalOrders, color: "#22314F" },
-    { label: "Total Revenue", value: `₹${stats.totalRevenue}`, color: "#1B4332" },
+    { id: "real", label: "Real Stores", value: stats.realStores ?? stats.totalStores, color: "#1B4332" },
+    { id: "active", label: "Active (Real)", value: stats.realActiveStores ?? stats.activeStores, color: "#1B4332" },
+    { id: "expired", label: "Expired/Unpaid (Real)", value: stats.realExpiredStores ?? stats.expiredStores, color: "#B3261E" },
+    { id: "demo", label: "Demo Stores", value: stats.demoStores ?? 0, color: "#6B2D5C" },
+    { id: "today", label: "Naye Aaj", value: stats.newStoresToday, color: "#8A6A0F" },
+    { id: "orders", label: "Total Orders", value: stats.totalOrders, color: "#22314F" },
+    { id: "revenue", label: "Total Revenue", value: `₹${stats.totalRevenue}`, color: "#1B4332" },
   ];
+
+  if (open) {
+    const card = cards.find((c) => c.id === open);
+    return (
+      <div>
+        <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "14px" }}>
+          <button onClick={() => setOpen(null)} style={smallBtnStyle}>← Overview</button>
+          <div style={{ fontWeight: 800, fontSize: "15px", fontFamily: "'Fraunces', serif", color: card.color }}>{card.label}: {card.value}</div>
+        </div>
+        {open === "orders" ? <OrdersTab /> : open === "revenue" ? <PaymentsTab /> : <StoresTab key={open} status={open} />}
+      </div>
+    );
+  }
 
   const maxReg = Math.max(1, ...analytics.dailyRegistrations.map((d) => d.count));
   const maxRev = Math.max(1, ...analytics.dailyRevenue.map((d) => d.amount));
@@ -195,10 +203,11 @@ function OverviewTab() {
     <div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: "10px", marginBottom: "20px" }}>
         {cards.map((c) => (
-          <div key={c.label} style={{ background: "white", border: "1px solid #E3DECF", borderRadius: "12px", padding: "14px" }}>
+          <button key={c.label} onClick={() => setOpen(c.id)} style={{ textAlign: "left", cursor: "pointer", font: "inherit", background: "white", border: "1px solid #E3DECF", borderRadius: "12px", padding: "14px" }}>
             <div style={{ fontSize: "10.5px", fontWeight: 600, color: "#8B8576", marginBottom: "6px" }}>{c.label}</div>
             <div style={{ fontSize: "20px", fontWeight: 800, color: c.color, fontFamily: "'Fraunces', serif" }}>{c.value}</div>
-          </div>
+            <div style={{ fontSize: "10px", color: "#8B8576", marginTop: "4px" }}>Tap to open ›</div>
+          </button>
         ))}
       </div>
 
@@ -224,20 +233,39 @@ function MiniBarChart({ title, data, max, color }) {
 }
 
 // ---- STORES ----
-function StoresTab() {
+function StoresTab({ status = null }) {
   const [stores, setStores] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [total, setTotal] = useState(0);
-  const [kind, setKind] = useState("all"); // all | real | demo
+  const [kind, setKind] = useState(status === "demo" ? "demo" : status ? "real" : "all"); // all | real | demo
   const [loadingMore, setLoadingMore] = useState(false);
   const PAGE = 30;
   const [expandedOrders, setExpandedOrders] = useState(null);
   const [ordersForStore, setOrdersForStore] = useState([]);
 
+  const isLive = (s) => s.is_active && s.subscription_expires_at && new Date(s.subscription_expires_at) > new Date();
+  const matchStatus = (s) => {
+    if (status === "active") return isLive(s);
+    if (status === "expired") return !isLive(s);
+    if (status === "today") return new Date(s.created_at).toDateString() === new Date().toDateString();
+    return true;
+  };
+  // active/expired/aaj: saari dukaanein laakar yahin filter (server list 100-100 ke page me aati hai)
+  const fetchFiltered = async (q, k) => {
+    let all = [], off = 0, tot = 0;
+    do {
+      const r = await fetchAdminStoresPage({ search: q, limit: 100, offset: off, kind: k });
+      all = all.concat(r.rows); tot = r.total; off += 100;
+      if (!r.rows.length) break;
+    } while (all.length < tot);
+    const rows = all.filter(matchStatus);
+    return { rows, total: rows.length };
+  };
+  const needsFilter = status === "active" || status === "expired" || status === "today";
   const load = (q = search, k = kind) => {
     setLoading(true);
-    fetchAdminStoresPage({ search: q, limit: PAGE, offset: 0, kind: k })
+    (needsFilter ? fetchFiltered(q, k) : fetchAdminStoresPage({ search: q, limit: PAGE, offset: 0, kind: k }))
       .then((r) => { setStores(r.rows); setTotal(r.total); })
       .catch((e) => alert("Error: " + (friendlyError(e) || e)))
       .finally(() => setLoading(false));
@@ -245,6 +273,7 @@ function StoresTab() {
   // search: 400ms debounce, server-side
   useEffect(() => { const t = setTimeout(() => load(search, kind), 400); return () => clearTimeout(t); }, [search, kind]);
   const loadMore = async () => {
+    if (needsFilter) return;
     setLoadingMore(true);
     try {
       const r = await fetchAdminStoresPage({ search, limit: PAGE, offset: stores.length, kind });
@@ -274,7 +303,7 @@ function StoresTab() {
   return (
     <div>
       <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Naam ya link se dhoondein..." style={{ width: "100%", padding: "9px 12px", borderRadius: "9px", border: "1px solid #E3DECF", fontSize: "13px", marginBottom: "10px" }} />
-      <div style={{ display: "flex", gap: "6px", marginBottom: "14px" }}>
+      {!status && <div style={{ display: "flex", gap: "6px", marginBottom: "14px" }}>
         {[["all", "Sab"], ["real", "Sirf Real"], ["demo", "Sirf Demo"]].map(([k, label]) => (
           <button key={k} onClick={() => setKind(k)} style={{
             padding: "6px 14px", borderRadius: "999px", fontSize: "12px", fontWeight: 700, cursor: "pointer",
@@ -282,7 +311,7 @@ function StoresTab() {
             background: kind === k ? "#1B4332" : "white", color: kind === k ? "white" : "#5C5747",
           }}>{label}</button>
         ))}
-      </div>
+      </div>}
       <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
         {filtered.map((s) => {
           const isActive = s.is_active && s.subscription_expires_at && new Date(s.subscription_expires_at) > new Date();
