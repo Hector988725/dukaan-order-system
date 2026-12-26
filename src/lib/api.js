@@ -1693,3 +1693,13 @@ export async function fetchMarketReport(storeId, from, to) {
   if (error) throw error;
   return data || { orders: 0, delivery_earned: 0, sellers: [], top_products: [] };
 }
+
+// ===== ADS (video / photo + link) =====
+export async function fetchPlatformAds(audience) {
+  const { data, error } = await supabase.rpc("get_platform_ads", { p_audience: audience });
+  if (error) return [];
+  return data || [];
+}
+export function trackPlatformAd(adId, event, audience) {
+  try { supabase.rpc("track_platform_ad", { p_ad_id: adId, p_event: event, p_audience: audience }).then(() => {}, () => {}); } catch { /* ignore */ }
+}

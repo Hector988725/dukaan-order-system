@@ -1,3 +1,4 @@
+import AdSlot from "./AdSlot";
 import React, { useState, useEffect, useRef } from "react";
 import { Store, Mail, Lock, Phone, Eye, EyeOff, LogOut, Loader2, Clock, CheckCircle2, XCircle, PauseCircle } from "lucide-react";
 import AccountSwitcher from "./AccountSwitcher";
@@ -429,6 +430,7 @@ function SellerMain({ rec, reloadKey }) {
         ))}
       </div>
       {tab === "orders" && <div style={{ marginBottom: 10 }}><PushToggle role="seller" color="#0F766E" label="Get new order alerts" compact /></div>}
+      {tab === "orders" && <AdSlot audience="seller" color="#0F766E" />}
       {tab === "orders" && <SellerOrders seller={rec} reloadKey={reloadKey} />}
       {tab === "products" && <SellerProducts seller={rec} />}
       {tab === "combos" && <SellerCombos seller={rec} />}

@@ -44,6 +44,7 @@ import { veriloButtonState } from "./lib/verilo";
 import { isStandalone as isStandaloneNow } from "./lib/installApp";
 import AccountSwitcher from "./components/AccountSwitcher";
 import OwnerToolsBar from "./components/OwnerToolsBar";
+import AdSlot from "./components/AdSlot";
 import PlatformMessages from "./components/PlatformMessages";
 import VeriloManager from "./components/VeriloManager";
 import StoreGate from "./components/ClosedShopScreen";
@@ -881,6 +882,7 @@ function OwnerArea({ isRoot = false }) {
       )}
 
       {view === "dashboard" && <PlatformMessages />}
+      {view === "dashboard" && <AdSlot audience="owners" color={brand.primary} />}
 
       {view === "dashboard" && <OwnerToolsBar store={store} onGoStaff={() => { setAdminTab("staff"); setView("admin"); }} />}
 

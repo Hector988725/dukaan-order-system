@@ -1,0 +1,140 @@
+import { useEffect, useRef, useState } from "react";
+import { fetchPlatformAds, trackPlatformAd } from "../lib/api";
+import { adHref } from "../lib/adsUtil";
+
+const IMAGE_MS = 8000;
+const VIDEO_MAX_MS = 17000;
+
+function seen(id) { try { return sessionStorage.getItem("ad_v_" + id) === "1"; } catch { return false; } }
+function markSeen(id) { try { sessionStorage.setItem("ad_v_" + id, "1"); } catch { /* ignore */ } }
+function ctaLabel(ad) {
+  if (ad.cta_text) return ad.cta_text;
+  if (ad.link_type === "call") return "📞 Call Now";
+  if (ad.link_type === "whatsapp") return "💬 WhatsApp Now";
+  return "Visit Now";
+}
+
+// audience: "saubhagya" | "seller" | "owners" | "shops". Ad na ho to kuch nahi dikhta (jagah nahi ghirti).
+// Video bina awaaz ke apne aap chalta hai; awaaz sirf 🔊 dabane par. Screen par dikhe tab hi chalta hai.
+export default function AdSlot({ audience, color = "#14342A" }) {
+  const [ads, setAds] = useState([]);
+  const [idx, setIdx] = useState(0);
+  const [sound, setSound] = useState(false);
+  const [inView, setInView] = useState(true);
+  const [dataSaver, setDataSaver] = useState(false);
+  const [manualPlay, setManualPlay] = useState(false);
+  const boxRef = useRef(null);
+  const vidRef = useRef(null);
+
+  useEffect(() => {
+    let off = false;
+    try { setSound(sessionStorage.getItem("ad_sound") === "1"); } catch { /* ignore */ }
+    try { const c = navigator.connection; setDataSaver(!!(c && c.saveData)); } catch { /* ignore */ }
+    fetchPlatformAds(audience).then((list) => {
+      if (off || !Array.isArray(list)) return;
+      setAds([...list].sort((a, b) => (b.priority - a.priority) || (Math.random() - 0.5)));
+    });
+    return () => { off = true; };
+  }, [audience]);
+
+  useEffect(() => {
+    const el = boxRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") return undefined;
+    const io = new IntersectionObserver(([e]) => setInView(e.isIntersecting && e.intersectionRatio >= 0.4), { threshold: [0, 0.4, 1] });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [ads.length]);
+
+  const ad = ads.length ? ads[idx % ads.length] : null;
+
+  useEffect(() => {
+    if (ad && inView && !seen(ad.id)) { markSeen(ad.id); trackPlatformAd(ad.id, "view", audience); }
+  }, [ad, inView, audience]);
+
+  useEffect(() => {
+    if (!ad || ads.length < 2 || !inView) return undefined;
+    const t = setTimeout(() => { setManualPlay(false); setIdx((i) => i + 1); }, ad.media_type === "video" ? VIDEO_MAX_MS : IMAGE_MS);
+    return () => clearTimeout(t);
+  }, [ad, ads.length, inView]);
+
+  useEffect(() => {
+    const onVis = () => {
+      const v = vidRef.current;
+      if (document.hidden) { if (v) v.pause(); setInView(false); }
+      else {
+        const el = boxRef.current;
+        if (el) { const r = el.getBoundingClientRect(); setInView(r.top < window.innerHeight * 0.8 && r.bottom > window.innerHeight * 0.2); }
+      }
+    };
+    document.addEventListener("visibilitychange", onVis);
+    window.addEventListener("pagehide", onVis);
+    return () => { document.removeEventListener("visibilitychange", onVis); window.removeEventListener("pagehide", onVis); };
+  }, []);
+
+  useEffect(() => {
+    const v = vidRef.current;
+    if (!v || !ad || ad.media_type !== "video") return;
+    v.muted = !sound;
+    if (inView && (!dataSaver || manualPlay)) {
+      const p = v.play();
+      if (p && p.catch) p.catch(() => { v.muted = true; setSound(false); v.play().catch(() => {}); });
+    } else v.pause();
+  }, [ad, inView, sound, dataSaver, manualPlay]);
+
+  if (!ad) return null;
+  const href = adHref(ad);
+  const isVideo = ad.media_type === "video";
+  const open = () => {
+    trackPlatformAd(ad.id, "click", audience);
+    if (!href) return;
+    if (href.startsWith("tel:")) window.location.href = href;
+    else window.open(href, "_blank", "noopener,noreferrer");
+  };
+  const toggleSound = (e) => {
+    e.stopPropagation();
+    const next = !sound;
+    setSound(next);
+    try { sessionStorage.setItem("ad_sound", next ? "1" : "0"); } catch { /* ignore */ }
+    if (next) trackPlatformAd(ad.id, "unmute", audience);
+  };
+  const chip = { position: "absolute", background: "rgba(0,0,0,.55)", color: "#fff", fontSize: 10.5, fontWeight: 700, letterSpacing: 0.4, padding: "3px 8px", borderRadius: 6 };
+
+  return (
+    <div ref={boxRef} style={{ margin: "12px auto", maxWidth: 560, padding: "0 14px" }}>
+      <div style={{ borderRadius: 14, overflow: "hidden", border: "1px solid #E3DECF", background: "#fff", boxShadow: "0 2px 10px rgba(0,0,0,.06)" }}>
+        <div role={href ? "link" : undefined} tabIndex={href ? 0 : undefined} aria-label={ad.title || "Sponsored"}
+          onClick={href ? open : undefined} onKeyDown={href ? (e) => { if (e.key === "Enter") open(); } : undefined}
+          style={{ position: "relative", overflow: "hidden", background: "#111", aspectRatio: "16 / 9", width: "100%", cursor: href ? "pointer" : "default" }}>
+          {isVideo ? (
+            <video key={ad.id} ref={vidRef} src={ad.media_url} poster={ad.poster_url || undefined} muted={!sound} playsInline
+              disablePictureInPicture disableRemotePlayback controlsList="nodownload noremoteplayback" preload={dataSaver ? "none" : "metadata"}
+              onEnded={() => { if (ads.length > 1) setIdx((i) => i + 1); }} style={{ width: "100%", height: "100%", objectFit: "contain", display: "block" }} />
+          ) : (
+            <img key={ad.id} src={ad.media_url} alt={ad.title || "Sponsored"} loading="lazy" style={{ width: "100%", height: "100%", objectFit: "contain", display: "block" }} />
+          )}
+          <span style={{ ...chip, top: 8, left: 8 }}>Sponsored</span>
+          {isVideo && (
+            <button type="button" onClick={toggleSound} aria-label={sound ? "Mute" : "Sound on"}
+              style={{ ...chip, bottom: 8, right: 8, border: "none", cursor: "pointer", fontSize: 15, padding: "5px 10px", lineHeight: 1 }}>{sound ? "🔊" : "🔇"}</button>
+          )}
+          {isVideo && dataSaver && !manualPlay && (
+            <button type="button" onClick={(e) => { e.stopPropagation(); setManualPlay(true); }} aria-label="Play"
+              style={{ position: "absolute", inset: 0, margin: "auto", width: 54, height: 54, borderRadius: "50%", border: "none", background: "rgba(0,0,0,.6)", color: "#fff", fontSize: 22, cursor: "pointer" }}>▶</button>
+          )}
+          {ads.length > 1 && (
+            <span style={{ position: "absolute", bottom: 8, left: 0, right: 0, display: "flex", gap: 5, justifyContent: "center", pointerEvents: "none" }}>
+              {ads.map((a, i) => <i key={a.id} style={{ width: 6, height: 6, borderRadius: "50%", background: i === idx % ads.length ? "#fff" : "rgba(255,255,255,.45)" }} />)}
+            </span>
+          )}
+        </div>
+        {href && (
+          <button type="button" onClick={open}
+            style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, width: "100%", border: "none", cursor: "pointer", background: color, color: "#fff", padding: "11px 14px", fontSize: 13.5, fontWeight: 700, fontFamily: "inherit" }}>
+            <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{ctaLabel(ad)}</span>
+            <span aria-hidden="true" style={{ fontSize: 18, lineHeight: 1 }}>→</span>
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}

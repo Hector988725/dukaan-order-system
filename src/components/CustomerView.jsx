@@ -1,3 +1,4 @@
+import AdSlot from "./AdSlot";
 import { orderCategories, groupSellerProducts, sellerLabel, groupMinPrice, DEPARTMENTS, subCategoriesFor } from "../lib/marketplace";
 import React, { useState, useEffect, useMemo, useRef, forwardRef, useImperativeHandle } from "react";
 import { brand } from "../lib/brand";
@@ -574,6 +575,8 @@ const CustomerView = forwardRef(function CustomerView({ store, products, onOrder
       {/* Chalti hui SALE patti — sirf tab jab koi offer/combo chal raha ho */}
       <OfferStrip products={products} combos={combos} onTap={() => { const el = document.getElementById(combos.length ? "ddemo-combos" : "ddemo-products"); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); }} />
       <OffersInbox store={store} products={products} combos={combos} onOpenCombo={(id) => setComboDetailId(id)} onOpenProduct={(id) => { const p = products.find((x) => x.id === id); if (p) setDetailProduct(p); }} />
+      {/* Ads (operator se): Saubhagya ke customers ko, ya baaki dukaanon ke customers ko jab operator ne chuna ho */}
+      {!(qrTable) && <AdSlot audience={store.slug === "saubhagya" ? "saubhagya" : "shops"} color={theme.primary} />}
       {/* Search + categories */}
       <div style={{ padding: "16px 18px 0" }}>
         <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: "8px" }}><LangToggle /></div>
