@@ -9,8 +9,8 @@ export const AUDIENCES = [
   { id: "owners", label: "DOS shop owners (dashboard)" },
   { id: "shops", label: "All other shops' customers" },
 ];
-const MAX_BYTES = 5 * 1024 * 1024;
-const MAX_VIDEO_SEC = 15;
+const MAX_BYTES = 15 * 1024 * 1024;
+const MAX_VIDEO_SEC = 90;
 const box = { background: "white", border: "1px solid #E3DECF", borderRadius: 12, padding: 14 };
 const inp = { width: "100%", boxSizing: "border-box", padding: 9, borderRadius: 8, border: "1px solid #E3DECF", fontSize: 13, fontFamily: "inherit", background: "white" };
 const lab = { fontSize: 11.5, fontWeight: 700, color: "#5C5747", margin: "10px 0 4px", display: "block" };
@@ -62,7 +62,7 @@ export default function AdsManager() {
     if (!file) return;
     setErr("");
     try {
-      if (file.size > MAX_BYTES) throw new Error("File 5 MB se chhoti honi chahiye");
+      if (file.size > MAX_BYTES) throw new Error("File 15 MB se chhoti honi chahiye");
       const isVideo = file.type.startsWith("video/");
       if (kind === "media" && isVideo) {
         const sec = await videoSeconds(file);
@@ -124,7 +124,7 @@ export default function AdsManager() {
           <label style={lab}>Title (optional)</label>
           <input style={inp} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="e.g. Find trusted people near you" />
 
-          <label style={lab}>Photo ya Video * (video max {MAX_VIDEO_SEC} second, file max 5 MB)</label>
+          <label style={lab}>Photo ya Video * (video max {MAX_VIDEO_SEC} second, file max 15 MB)</label>
           <input type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" onChange={(e) => pick(e, "media")} />
           {form.media_url && (form.media_type === "video"
             ? <video src={form.media_url} controls muted playsInline style={{ width: "100%", maxWidth: 320, marginTop: 8, borderRadius: 8, background: "#111" }} />

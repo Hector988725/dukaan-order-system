@@ -3,7 +3,7 @@ import { fetchPlatformAds, trackPlatformAd } from "../lib/api";
 import { adHref } from "../lib/adsUtil";
 
 const IMAGE_MS = 8000;
-const VIDEO_MAX_MS = 17000;
+const VIDEO_MAX_MS = 95000; // video 90 sec tak; agle ad par jaane se pehle poora chalne dete hain
 
 function seen(id) { try { return sessionStorage.getItem("ad_v_" + id) === "1"; } catch { return false; } }
 function markSeen(id) { try { sessionStorage.setItem("ad_v_" + id, "1"); } catch { /* ignore */ } }
