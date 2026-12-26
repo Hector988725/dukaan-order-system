@@ -9,7 +9,7 @@ export const AUDIENCES = [
   { id: "owners", label: "DOS shop owners (dashboard)" },
   { id: "shops", label: "All other shops' customers" },
 ];
-const MAX_BYTES = 15 * 1024 * 1024;
+const MAX_BYTES = 30 * 1024 * 1024; // R2 ke liye; Supabase fallback me 15 MB
 const MAX_VIDEO_SEC = 90;
 const box = { background: "white", border: "1px solid #E3DECF", borderRadius: 12, padding: 14 };
 const inp = { width: "100%", boxSizing: "border-box", padding: 9, borderRadius: 8, border: "1px solid #E3DECF", fontSize: 13, fontFamily: "inherit", background: "white" };
@@ -24,14 +24,36 @@ function videoSeconds(file) {
     v.src = URL.createObjectURL(file);
   });
 }
+// Ad ki file pehle Cloudflare R2 me jati hai (/api/ad-media). R2 abhi jura na ho to Supabase storage me (15 MB tak).
+const SUPA_MAX = 15 * 1024 * 1024;
 async function uploadMedia(file) {
+  const { data } = await supabase.auth.getSession();
+  const token = data && data.session ? data.session.access_token : "";
+  let res = null;
+  try { res = await fetch("/api/ad-media", { method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": file.type }, body: file }); } catch { res = null; }
+  if (res && res.ok) { const j = await res.json().catch(() => ({})); if (j.url) return j.url; }
+  const j = res ? await res.json().catch(() => ({})) : {};
+  const notConnected = !res || res.status === 404 || res.status === 405 || /not connected/i.test(j.error || "");
+  if (!notConnected) throw new Error(j.error || "Upload nahi hua");
+  // fallback: Supabase storage
+  if (file.size > SUPA_MAX) throw new Error("File 15 MB se chhoti honi chahiye (video ko compress karo)");
   const ext = (file.name.split(".").pop() || "bin").toLowerCase().replace(/[^a-z0-9]/g, "");
   const path = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
   const { error } = await supabase.storage.from("ad-media").upload(path, file, { cacheControl: "3600", upsert: false, contentType: file.type });
   if (error) throw error;
   return supabase.storage.from("ad-media").getPublicUrl(path).data.publicUrl;
 }
-const pathOf = (url) => { const i = url ? url.indexOf("/ad-media/") : -1; return i >= 0 ? url.slice(i + 10) : null; };
+async function deleteMedia(url) {
+  if (!url) return;
+  const { data } = await supabase.auth.getSession();
+  const token = data && data.session ? data.session.access_token : "";
+  if (url.startsWith("/ad-media/")) {
+    await fetch("/api/ad-media?key=" + encodeURIComponent(url.slice(10)), { method: "DELETE", headers: { Authorization: `Bearer ${token}` } }).catch(() => {});
+    return;
+  }
+  const i = url.indexOf("/ad-media/");
+  if (i >= 0) await supabase.storage.from("ad-media").remove([url.slice(i + 10)]).catch(() => {});
+}
 
 const EMPTY = { advertiser: "", title: "", media_type: "image", media_url: "", poster_url: "", link_type: "none", link_value: "", cta_text: "", audiences: ["saubhagya"], starts_on: "", ends_on: "", priority: 0 };
 
@@ -62,7 +84,7 @@ export default function AdsManager() {
     if (!file) return;
     setErr("");
     try {
-      if (file.size > MAX_BYTES) throw new Error("File 15 MB se chhoti honi chahiye");
+      if (file.size > MAX_BYTES) throw new Error("File 30 MB se chhoti honi chahiye");
       const isVideo = file.type.startsWith("video/");
       if (kind === "media" && isVideo) {
         const sec = await videoSeconds(file);
@@ -103,8 +125,8 @@ export default function AdsManager() {
   const remove = async (a) => {
     if (!window.confirm(`"${a.advertiser}" ka ad delete karna hai? Iske views/clicks bhi hat jayenge.`)) return;
     await supabase.from("platform_ads").delete().eq("id", a.id);
-    const paths = [pathOf(a.media_url), pathOf(a.poster_url)].filter(Boolean);
-    if (paths.length) await supabase.storage.from("ad-media").remove(paths);
+    await deleteMedia(a.media_url);
+    await deleteMedia(a.poster_url);
     load();
   };
 
@@ -124,7 +146,7 @@ export default function AdsManager() {
           <label style={lab}>Title (optional)</label>
           <input style={inp} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="e.g. Find trusted people near you" />
 
-          <label style={lab}>Photo ya Video * (video max {MAX_VIDEO_SEC} second, file max 15 MB)</label>
+          <label style={lab}>Photo ya Video * (video max {MAX_VIDEO_SEC} second, file max 15 MB (R2 jud jaye to 30 MB))</label>
           <input type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" onChange={(e) => pick(e, "media")} />
           {form.media_url && (form.media_type === "video"
             ? <video src={form.media_url} controls muted playsInline style={{ width: "100%", maxWidth: 320, marginTop: 8, borderRadius: 8, background: "#111" }} />
