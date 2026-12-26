@@ -103,8 +103,20 @@ export default function AdSlot({ audience, color = "#14342A", slot = null }) {
   const chip = { position: "absolute", background: "rgba(0,0,0,.55)", color: "#fff", fontSize: 10.5, fontWeight: 700, letterSpacing: 0.4, padding: "3px 8px", borderRadius: 6 };
 
   return (
-    <div ref={boxRef} style={{ margin: "12px auto", maxWidth: 560, padding: "0 14px" }}>
-      <div style={{ borderRadius: 14, overflow: "hidden", border: "1px solid #E3DECF", background: "#fff", boxShadow: "0 2px 10px rgba(0,0,0,.06)" }}>
+    <div ref={boxRef} style={{ margin: "16px auto", maxWidth: 560, padding: "0 14px" }}>
+      <style>{`
+        @keyframes adGlow { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
+        @keyframes adShine { 0% { transform: translateX(-120%) skewX(-20deg); } 60%, 100% { transform: translateX(260%) skewX(-20deg); } }
+        @keyframes adNudge { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(5px); } }
+        .ad-ring { background-size: 300% 300%; animation: adGlow 5s ease infinite; }
+        .ad-cta { position: relative; overflow: hidden; }
+        .ad-cta::after { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 38%; background: linear-gradient(90deg, transparent, rgba(255,255,255,.35), transparent); animation: adShine 3.6s ease-in-out infinite; }
+        .ad-arrow { display: inline-block; animation: adNudge 1.4s ease-in-out infinite; }
+        @media (prefers-reduced-motion: reduce) { .ad-ring, .ad-cta::after, .ad-arrow { animation: none; } }
+      `}</style>
+      {/* Rang-birangi chalti hui border — nazar kheenchti hai */}
+      <div className="ad-ring" style={{ padding: 2.5, borderRadius: 20, background: `linear-gradient(120deg, ${color}, #F2B531, #FF7A59, ${color})`, boxShadow: `0 8px 22px ${color}33` }}>
+      <div style={{ borderRadius: 17.5, overflow: "hidden", background: "#fff" }}>
         <div role={href ? "link" : undefined} tabIndex={href ? 0 : undefined} aria-label={ad.title || "Sponsored"}
           onClick={href ? open : undefined} onKeyDown={href ? (e) => { if (e.key === "Enter") open(); } : undefined}
           style={{ position: "relative", overflow: "hidden", background: "#111", aspectRatio: "16 / 9", width: "100%", cursor: href ? "pointer" : "default" }}>
@@ -115,7 +127,7 @@ export default function AdSlot({ audience, color = "#14342A", slot = null }) {
           ) : (
             <img key={ad.id} src={ad.media_url} alt={ad.title || "Sponsored"} loading="lazy" style={{ width: "100%", height: "100%", objectFit: "contain", display: "block" }} />
           )}
-          <span style={{ ...chip, top: 8, left: 8 }}>Sponsored</span>
+          <span style={{ ...chip, top: 10, left: 10, background: "rgba(255,255,255,.92)", color: "#5C5747", boxShadow: "0 1px 4px rgba(0,0,0,.25)" }}>Ad · Sponsored</span>
           {isVideo && (
             <button type="button" onClick={toggleSound} aria-label={sound ? "Mute" : "Sound on"}
               style={{ ...chip, bottom: 8, right: 8, border: "none", cursor: "pointer", fontSize: 15, padding: "5px 10px", lineHeight: 1 }}>{sound ? "🔊" : "🔇"}</button>
@@ -131,12 +143,13 @@ export default function AdSlot({ audience, color = "#14342A", slot = null }) {
           )}
         </div>
         {href && (
-          <button type="button" onClick={open}
-            style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, width: "100%", border: "none", cursor: "pointer", background: color, color: "#fff", padding: "11px 14px", fontSize: 13.5, fontWeight: 700, fontFamily: "inherit" }}>
+          <button type="button" onClick={open} className="ad-cta"
+            style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, width: "100%", border: "none", cursor: "pointer", background: color, color: "#fff", padding: "14px 18px", fontSize: 15, fontWeight: 800, letterSpacing: 0.2, fontFamily: "inherit" }}>
             <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{ctaLabel(ad)}</span>
-            <span aria-hidden="true" style={{ fontSize: 18, lineHeight: 1 }}>→</span>
+            <span aria-hidden="true" className="ad-arrow" style={{ fontSize: 22, lineHeight: 1 }}>→</span>
           </button>
         )}
+      </div>
       </div>
     </div>
   );
