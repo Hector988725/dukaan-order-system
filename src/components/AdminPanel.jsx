@@ -95,6 +95,7 @@ import { getRenewalState, RENEWAL_WINDOW_DAYS } from "../lib/subscription";
 import { getShoppingMode, getDiscountInfo, getUnitPresets, isBookingCategory } from "../lib/theme";
 import { INDIAN_STATES } from "../lib/gst";
 import { cleanSlabs } from "../lib/deliveryWeight";
+import { DEPARTMENT_NAMES, subCategoriesFor } from "../lib/marketplace";
 
 import { friendlyError } from "../lib/errors";
 // ============================================================
@@ -772,6 +773,7 @@ function ProductManager({ store, products, onRefresh }) {
         <NewProductForm
           storeId={store.id}
           businessType={store.business_type}
+          marketplace={!!store.marketplace_enabled}
           onCancel={() => setAdding(false)}
           gstEnabled={store.gst_enabled}
           onSave={async (form, variant) => {
@@ -880,10 +882,39 @@ function ImagePicker({ currentImage, storeId, onChange }) {
   );
 }
 
+// Marketplace dukaan (Saubhagya): category free-text nahi, sirf 13 tay departments + unki sub-category
+function DepartmentFields({ category, setCategory, subCategory, setSubCategory }) {
+  const st = { width: "100%", boxSizing: "border-box", border: "1px solid #E3DECF", borderRadius: "7px", padding: "9px 10px", fontSize: "12.5px", background: "white" };
+  const lb = { fontSize: "11px", fontWeight: 600, color: "#5C5747", marginBottom: "4px" };
+  const subs = subCategoriesFor(category);
+  const subOpts = subCategory && !subs.includes(subCategory) ? [subCategory, ...subs] : subs;
+  const deptOpts = category && !DEPARTMENT_NAMES.includes(category) ? [category, ...DEPARTMENT_NAMES] : DEPARTMENT_NAMES;
+  return (
+    <>
+      <div>
+        <div style={lb}>Department</div>
+        <select value={category} onChange={(e) => { setCategory(e.target.value); setSubCategory(""); }} style={st}>
+          <option value="">— Department chunein —</option>
+          {deptOpts.map((c) => <option key={c} value={c}>{c}</option>)}
+        </select>
+      </div>
+      {subOpts.length > 0 && (
+        <div>
+          <div style={lb}>Sub-category</div>
+          <select value={subCategory} onChange={(e) => setSubCategory(e.target.value)} style={st}>
+            <option value="">— Sub-category chunein (optional) —</option>
+            {subOpts.map((c) => <option key={c} value={c}>{c}</option>)}
+          </select>
+        </div>
+      )}
+    </>
+  );
+}
+
 // ============================================================
 // NEW PRODUCT FORM
 // ============================================================
-function NewProductForm({ storeId, businessType, gstEnabled, onCancel, onSave, prefillBarcode }) {
+function NewProductForm({ storeId, businessType, marketplace, gstEnabled, onCancel, onSave, prefillBarcode }) {
   const [name, setName] = useState("");
   const [category, setCategory] = useState("");
   const [description, setDescription] = useState("");
@@ -914,7 +945,7 @@ function NewProductForm({ storeId, businessType, gstEnabled, onCancel, onSave, p
     try {
       await onSave({
         name, category, emoji, description, image_url: isGallery ? undefined : imageUrl, image_urls: isGallery ? images : undefined,
-        ...(hasPresets ? { brand, sub_category: subCategory, age_group: ageGroup } : {}),
+        ...(hasPresets ? { brand, sub_category: subCategory, age_group: ageGroup } : marketplace ? { sub_category: subCategory || null } : {}),
       }, q.variant);
     } catch (e) {
       setFormError("Add nahi ho paaya: " + friendlyError(e));
@@ -936,6 +967,9 @@ function NewProductForm({ storeId, businessType, gstEnabled, onCancel, onSave, p
       }
       <div style={{ display: "flex", flexDirection: "column", gap: "8px", marginTop: "10px" }}>
         <Field label="Product ka Naam" value={name} onChange={setName} placeholder="jaise Chini (Sugar)" />
+        {marketplace ? (
+          <DepartmentFields category={category} setCategory={setCategory} subCategory={subCategory} setSubCategory={setSubCategory} />
+        ) : (
         <CategoryFields
           businessType={businessType}
           category={category} setCategory={setCategory}
@@ -945,6 +979,7 @@ function NewProductForm({ storeId, businessType, gstEnabled, onCancel, onSave, p
           onActive={setHasPresets}
           fallback={<Field label="Category" value={category} onChange={setCategory} placeholder="jaise Staples, Hardware, Medical" />}
         />
+        )}
         <Field label="Description (optional)" value={description} onChange={setDescription} placeholder={isGallery ? "jaise Cotton, Size M-XL available" : "koi khaas jaankari (optional)"} textarea />
         <div style={{ borderTop: "1px solid #E3DECF", paddingTop: "10px", marginTop: "2px" }}>
           <div style={{ fontSize: "12px", fontWeight: 700, color: brand.primary, marginBottom: "8px" }}>
@@ -1118,6 +1153,7 @@ function ProductRow({ product, storeId, storeSlug, storeName, businessType, gstE
           product={product}
           storeId={storeId}
           businessType={businessType}
+          marketplace={!!showWeight}
           onCancel={() => setEditing(false)}
           onSave={async (form) => { await updateProduct(product.id, form); setEditing(false); onRefresh(); }}
         />
@@ -1147,7 +1183,7 @@ function ProductRow({ product, storeId, storeSlug, storeName, businessType, gstE
   );
 }
 
-function EditProductForm({ product, storeId, businessType, onCancel, onSave }) {
+function EditProductForm({ product, storeId, businessType, marketplace, onCancel, onSave }) {
   const [name, setName] = useState(product.name);
   const [category, setCategory] = useState(product.category);
   const [description, setDescription] = useState(product.description || "");
@@ -1165,7 +1201,7 @@ function EditProductForm({ product, storeId, businessType, onCancel, onSave }) {
     setSaving(true);
     await onSave({
       name, category, emoji, description, image_url: isGallery ? undefined : imageUrl, image_urls: isGallery ? images : undefined,
-      ...(hasPresets ? { brand, sub_category: subCategory, age_group: ageGroup } : {}),
+      ...(hasPresets ? { brand, sub_category: subCategory, age_group: ageGroup } : marketplace ? { sub_category: subCategory || null } : {}),
     });
     setSaving(false);
   };
@@ -1178,7 +1214,10 @@ function EditProductForm({ product, storeId, businessType, onCancel, onSave }) {
       }
       <div style={{ display: "flex", flexDirection: "column", gap: "8px", marginTop: "10px" }}>
         <Field label="Product ka Naam" value={name} onChange={setName} />
-        <CategoryFields
+        {marketplace ? (
+          <DepartmentFields category={category} setCategory={setCategory} subCategory={subCategory} setSubCategory={setSubCategory} />
+        ) : (
+          <CategoryFields
           businessType={businessType}
           category={category} setCategory={setCategory}
           subCategory={subCategory} setSubCategory={setSubCategory}
@@ -1186,7 +1225,8 @@ function EditProductForm({ product, storeId, businessType, onCancel, onSave }) {
           ageGroup={ageGroup} setAgeGroup={setAgeGroup}
           onActive={setHasPresets}
           fallback={<Field label="Category" value={category} onChange={setCategory} />}
-        />
+          />
+        )}
         <Field label="Description (optional)" value={description} onChange={setDescription} textarea />
       </div>
       <div style={{ display: "flex", gap: "8px", marginTop: "10px" }}>

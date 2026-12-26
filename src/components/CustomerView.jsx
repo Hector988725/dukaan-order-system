@@ -1,5 +1,5 @@
 import AdSlot from "./AdSlot";
-import { orderCategories, groupSellerProducts, sellerLabel, groupMinPrice, DEPARTMENTS, subCategoriesFor } from "../lib/marketplace";
+import { normalizeMarketProducts, orderCategories, groupSellerProducts, sellerLabel, groupMinPrice, DEPARTMENTS, subCategoriesFor } from "../lib/marketplace";
 import React, { useState, useEffect, useMemo, useRef, forwardRef, useImperativeHandle } from "react";
 import { brand } from "../lib/brand";
 import { readProductParam, findLinkedProduct, productLink, productShareText } from "../lib/shareLinks";
@@ -76,7 +76,8 @@ function getComboMaxQty(combo) {
   return Math.min(...items.map((ci) => Math.floor((ci.variants?.stock ?? 0) / ci.qty)));
 }
 
-const CustomerView = forwardRef(function CustomerView({ store, products, onOrderPlaced }, ref) {
+const CustomerView = forwardRef(function CustomerView({ store, products: rawProducts, onOrderPlaced }, ref) {
+  const products = useMemo(() => normalizeMarketProducts(rawProducts, store.business_type), [rawProducts, store.business_type]);
   const { t, lang } = useLang();
   // Restaurant ki table-QR: /dukaan-ka-link?table=5 se aaya customer — table number
   // apne aap bhar jaata hai aur Dine In order hi hota hai.

@@ -260,3 +260,12 @@ export function statementText({ shopName, storeName, ledger }) {
   if (pay.length) { lines.push("", "Payments received:"); pay.forEach((p) => lines.push(`- ${new Date(p.paid_at).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}: ${m(p.amount)}${p.note ? " (" + p.note + ")" : ""}`)); }
   return lines.join("\n");
 }
+
+// Marketplace dukaan me jis product ki category 13 departments me nahi hai (jaise owner ne khud "Tooth paste" likha),
+// use dukaan ke department (default Kirana) me le aate hain, purani category sub-category ban jati hai.
+export function normalizeMarketProducts(products, businessType) {
+  if (!Array.isArray(products) || !products.some((p) => p.seller_id)) return products;
+  const home = (DEPARTMENTS.find((d) => d.bt === businessType) || DEPARTMENTS[0]).name;
+  return products.map((p) => (DEPARTMENT_NAMES.includes(p.category) ? p
+    : { ...p, category: home, sub_category: p.sub_category || p.category || null }));
+}

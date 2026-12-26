@@ -193,3 +193,20 @@ describe("seller ops helpers", () => {
     expect(t).toContain("₹1,000 (UPI)");
   });
 });
+
+import { normalizeMarketProducts } from "../src/lib/marketplace";
+describe("normalizeMarketProducts", () => {
+  it("moves non-department categories under the store department", () => {
+    const out = normalizeMarketProducts([
+      { id: 1, category: "Tooth paste", seller_id: null },
+      { id: 2, category: "Medical", seller_id: "s1" },
+    ], "kirana");
+    expect(out[0].category).toBe("Kirana");
+    expect(out[0].sub_category).toBe("Tooth paste");
+    expect(out[1].category).toBe("Medical");
+  });
+  it("leaves normal shops alone", () => {
+    const p = [{ id: 1, category: "Tooth paste", seller_id: null }];
+    expect(normalizeMarketProducts(p, "kirana")).toBe(p);
+  });
+});
