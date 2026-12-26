@@ -587,8 +587,6 @@ const CustomerView = forwardRef(function CustomerView({ store, products, onOrder
       {/* Chalti hui SALE patti — sirf tab jab koi offer/combo chal raha ho */}
       <OfferStrip products={products} combos={combos} onTap={() => { const el = document.getElementById(combos.length ? "ddemo-combos" : "ddemo-products"); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); }} />
       <OffersInbox store={store} products={products} combos={combos} onOpenCombo={(id) => setComboDetailId(id)} onOpenProduct={(id) => { const p = products.find((x) => x.id === id); if (p) setDetailProduct(p); }} />
-      {/* Ads (operator se): Saubhagya ke customers ko, ya baaki dukaanon ke customers ko jab operator ne chuna ho */}
-      {!(qrTable) && <AdSlot audience={store.slug === "saubhagya" ? "saubhagya" : "shops"} color={theme.primary} />}
       {/* Search + categories */}
       <div style={{ padding: "16px 18px 0" }}>
         <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: "8px" }}><LangToggle /></div>
@@ -684,6 +682,8 @@ const CustomerView = forwardRef(function CustomerView({ store, products, onOrder
           ab bhi ek jaisi "photo tile" design follow karte hain (gradient +
           bada emoji), sirf height/aspect deliberately alag hai taaki grid
           Pinterest jaisa saaf-sundar dikhe. */}
+      {/* Ad: search aur categories ke neeche, products ke upar (products ke beech me kabhi nahi) */}
+      {!qrTable && <AdSlot audience={store.slug === "saubhagya" ? "saubhagya" : "shops"} color={theme.primary} />}
       {showDeptTiles && (
         <div id="ddemo-products" style={{ padding: "8px 18px 90px" }}>
           <div style={{ fontSize: "13px", fontWeight: 700, marginBottom: "10px", fontFamily: "'Fraunces', serif" }}>{t("Shop by department")}</div>
