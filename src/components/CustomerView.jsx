@@ -244,8 +244,8 @@ const CustomerView = forwardRef(function CustomerView({ store, products: rawProd
   // Marketplace me "All" par sab mix dikhane ke bajaye department tiles; tile dabao to wahi section khulta hai.
   const showDeptTiles = isMarketplace && categories.length > 2 && activeCategory === "All" && !search.trim();
   const allEntries = useMemo(() => groupSellerProducts(filtered, isMarketplace), [filtered, isMarketplace]);
-  // Ek page par 30 products — lambi list scroll na karni pade
-  const PAGE_SIZE = 30;
+  // Ek page par 40 products — lambi list scroll na karni pade
+  const PAGE_SIZE = 40;
   const [page, setPage] = useState(1);
   useEffect(() => { setPage(1); }, [search, activeCategory, activeSub]);
   const totalPages = Math.max(1, Math.ceil(allEntries.length / PAGE_SIZE));
@@ -683,8 +683,6 @@ const CustomerView = forwardRef(function CustomerView({ store, products: rawProd
           ab bhi ek jaisi "photo tile" design follow karte hain (gradient +
           bada emoji), sirf height/aspect deliberately alag hai taaki grid
           Pinterest jaisa saaf-sundar dikhe. */}
-      {/* Ad: search aur categories ke neeche, products ke upar (products ke beech me kabhi nahi) */}
-      {!qrTable && <AdSlot audience={store.slug === "saubhagya" ? "saubhagya" : "shops"} color={theme.primary} />}
       {showDeptTiles && (
         <div id="ddemo-products" style={{ padding: "8px 18px 90px" }}>
           <div style={{ fontSize: "13px", fontWeight: 700, marginBottom: "10px", fontFamily: "'Fraunces', serif" }}>{t("Shop by department")}</div>
@@ -704,13 +702,13 @@ const CustomerView = forwardRef(function CustomerView({ store, products: rawProd
           </div>
         </div>
       )}
-      {!showDeptTiles && <div id="ddemo-products" className="ddemo-masonry" style={{ padding: totalPages > 1 ? "8px 18px 16px" : "8px 18px 90px" }}>
-        {filtered.length === 0 && (
-          <div style={{ textAlign: "center", padding: "40px 0", color: "#8B8576", fontSize: "13px" }}>
-            {t("No products found.")}
-          </div>
-        )}
-        {gridEntries.map((entry, idx) => entry.type === "group" ? (
+      {showDeptTiles && !qrTable && <AdSlot audience={store.slug === "saubhagya" ? "saubhagya" : "shops"} slot={0} color={theme.primary} />}
+      {/* Products: ek page par 40. Do jagah ad — 14 products ke baad aur 30 ke baad (alag-alag ad) */}
+      {!showDeptTiles && (() => {
+        const adAud = store.slug === "saubhagya" ? "saubhagya" : "shops";
+        const chunks = [[0, 14], [14, 30], [30, PAGE_SIZE]];
+        const lastCi = gridEntries.length > 30 ? 2 : gridEntries.length > 14 ? 1 : 0;
+        const renderEntry = (entry, idx) => entry.type === "group" ? (
           <SellerGroupCard key={entry.key} products={entry.products} theme={theme} onOpen={() => setSellerChooser(entry.products)} />
         ) : (
           <ProductCard
@@ -731,8 +729,25 @@ const CustomerView = forwardRef(function CustomerView({ store, products: rawProd
             setVariantPicker={setVariantPicker}
             serverOffsetMs={serverOffsetMs}
           />
-        ))}
-      </div>}
+        );
+        return chunks.map(([from, to], ci) => {
+          const part = gridEntries.slice(from, to);
+          if (ci > 0 && part.length === 0) return null;
+          return (
+            <React.Fragment key={ci}>
+              {ci > 0 && !qrTable && <AdSlot audience={adAud} slot={ci - 1} color={theme.primary} />}
+              <div id={ci === 0 ? "ddemo-products" : undefined} className="ddemo-masonry" style={{ padding: ci === lastCi ? (totalPages > 1 ? "8px 18px 16px" : "8px 18px 90px") : "8px 18px 8px" }}>
+                {ci === 0 && filtered.length === 0 && (
+                  <div style={{ textAlign: "center", padding: "40px 0", color: "#8B8576", fontSize: "13px" }}>
+                    {t("No products found.")}
+                  </div>
+                )}
+                {part.map((entry, i) => renderEntry(entry, from + i))}
+              </div>
+            </React.Fragment>
+          );
+        });
+      })()}
       {!showDeptTiles && totalPages > 1 && (
         <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "12px", padding: "0 18px 90px" }}>
           <button onClick={() => goPage(curPage - 1)} disabled={curPage <= 1} style={{ padding: "9px 16px", borderRadius: "10px", border: "1px solid #E3DECF", background: "white", fontSize: "13px", fontWeight: 700, cursor: "pointer", opacity: curPage <= 1 ? 0.4 : 1, color: theme.primary }}>← {t("Previous")}</button>

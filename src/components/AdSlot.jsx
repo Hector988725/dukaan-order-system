@@ -16,7 +16,7 @@ function ctaLabel(ad) {
 
 // audience: "saubhagya" | "seller" | "owners" | "shops". Ad na ho to kuch nahi dikhta (jagah nahi ghirti).
 // Video bina awaaz ke apne aap chalta hai; awaaz sirf 🔊 dabane par. Screen par dikhe tab hi chalta hai.
-export default function AdSlot({ audience, color = "#14342A" }) {
+export default function AdSlot({ audience, color = "#14342A", slot = null }) {
   const [ads, setAds] = useState([]);
   const [idx, setIdx] = useState(0);
   const [sound, setSound] = useState(false);
@@ -32,10 +32,13 @@ export default function AdSlot({ audience, color = "#14342A" }) {
     try { const c = navigator.connection; setDataSaver(!!(c && c.saveData)); } catch { /* ignore */ }
     fetchPlatformAds(audience).then((list) => {
       if (off || !Array.isArray(list)) return;
-      setAds([...list].sort((a, b) => (b.priority - a.priority) || (Math.random() - 0.5)));
+      if (slot === null) { setAds([...list].sort((a, b) => (b.priority - a.priority) || (Math.random() - 0.5))); return; }
+      // Ek page par do ad-jagah: pehli jagah 1st, 3rd.. ad; doosri jagah 2nd, 4th.. ad — dono me alag ad dikhte hain.
+      // Sirf ek ad ho to wo pehli jagah hi dikhta hai.
+      setAds(list.filter((_, i) => i % 2 === slot));
     });
     return () => { off = true; };
-  }, [audience]);
+  }, [audience, slot]);
 
   useEffect(() => {
     const el = boxRef.current;
