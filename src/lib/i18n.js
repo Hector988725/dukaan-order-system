@@ -49,6 +49,8 @@ export const HI = {
   "Combo Offers": "कॉम्बो ऑफ़र",
   "Buy More, Save More": "ज़्यादा लो, ज़्यादा बचाओ",
   "No products found.": "कोई सामान नहीं मिला।",
+  "Previous": "पिछला",
+  "Next": "अगला",
   "Get Directions": "रास्ता देखें",
   "FOLLOW US": "हमें फॉलो करें",
   "Find us on Google": "Google पर हमें खोजें",

@@ -242,7 +242,19 @@ const CustomerView = forwardRef(function CustomerView({ store, products, onOrder
   const prepaidOnly = marketStore || isMarketplace;
   // Marketplace me "All" par sab mix dikhane ke bajaye department tiles; tile dabao to wahi section khulta hai.
   const showDeptTiles = isMarketplace && categories.length > 2 && activeCategory === "All" && !search.trim();
-  const gridEntries = useMemo(() => groupSellerProducts(filtered, isMarketplace), [filtered, isMarketplace]);
+  const allEntries = useMemo(() => groupSellerProducts(filtered, isMarketplace), [filtered, isMarketplace]);
+  // Ek page par 30 products — lambi list scroll na karni pade
+  const PAGE_SIZE = 30;
+  const [page, setPage] = useState(1);
+  useEffect(() => { setPage(1); }, [search, activeCategory, activeSub]);
+  const totalPages = Math.max(1, Math.ceil(allEntries.length / PAGE_SIZE));
+  const curPage = Math.min(page, totalPages);
+  const gridEntries = useMemo(() => allEntries.slice((curPage - 1) * PAGE_SIZE, curPage * PAGE_SIZE), [allEntries, curPage]);
+  const goPage = (n) => {
+    setPage(n);
+    const el = document.getElementById("ddemo-products");
+    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
 
   // Flat lookup: variantId -> { product, variant }
   // useMemo lagaya hai taaki bade catalog/cart (20-100+ items) ke saath
@@ -691,7 +703,7 @@ const CustomerView = forwardRef(function CustomerView({ store, products, onOrder
           </div>
         </div>
       )}
-      {!showDeptTiles && <div id="ddemo-products" className="ddemo-masonry" style={{ padding: "8px 18px 90px" }}>
+      {!showDeptTiles && <div id="ddemo-products" className="ddemo-masonry" style={{ padding: totalPages > 1 ? "8px 18px 16px" : "8px 18px 90px" }}>
         {filtered.length === 0 && (
           <div style={{ textAlign: "center", padding: "40px 0", color: "#8B8576", fontSize: "13px" }}>
             {t("No products found.")}
@@ -720,6 +732,13 @@ const CustomerView = forwardRef(function CustomerView({ store, products, onOrder
           />
         ))}
       </div>}
+      {!showDeptTiles && totalPages > 1 && (
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "12px", padding: "0 18px 90px" }}>
+          <button onClick={() => goPage(curPage - 1)} disabled={curPage <= 1} style={{ padding: "9px 16px", borderRadius: "10px", border: "1px solid #E3DECF", background: "white", fontSize: "13px", fontWeight: 700, cursor: "pointer", opacity: curPage <= 1 ? 0.4 : 1, color: theme.primary }}>← {t("Previous")}</button>
+          <span style={{ fontSize: "12.5px", color: "#5C5747", fontWeight: 600 }}>{curPage} / {totalPages}</span>
+          <button onClick={() => goPage(curPage + 1)} disabled={curPage >= totalPages} style={{ padding: "9px 16px", borderRadius: "10px", border: "none", background: theme.primary, color: "white", fontSize: "13px", fontWeight: 700, cursor: "pointer", opacity: curPage >= totalPages ? 0.4 : 1 }}>{t("Next")} →</button>
+        </div>
+      )}
 
       {/* Location — Address text ke saath ek "Get Directions" button.
           Agar dukaandar ne exact Google Maps link di hai to wahi use
