@@ -171,7 +171,7 @@ export default function AdsManager() {
               <label style={lab}>{form.link_type === "link" ? "Website link (https://...)" : "Mobile number"}</label>
               <input style={inp} value={form.link_value} onChange={(e) => setForm({ ...form, link_value: e.target.value })} placeholder={form.link_type === "link" ? "https://verilo.officialhector365.workers.dev" : "98XXXXXXXX"} />
               <label style={lab}>Button ka text (optional, e.g. Visit Verilo)</label>
-              <input style={inp} maxLength={30} value={form.cta_text} onChange={(e) => setForm({ ...form, cta_text: e.target.value })} />
+              <input style={inp} maxLength={30} placeholder="e.g. Visit Verilo, Find Services Near You" value={form.cta_text} onChange={(e) => setForm({ ...form, cta_text: e.target.value })} />
             </>
           )}
 

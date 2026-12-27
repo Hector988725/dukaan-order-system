@@ -10,8 +10,8 @@ function markSeen(id) { try { sessionStorage.setItem("ad_v_" + id, "1"); } catch
 function ctaLabel(ad) {
   if (ad.cta_text) return ad.cta_text;
   if (ad.link_type === "call") return "📞 Call Now";
-  if (ad.link_type === "whatsapp") return "💬 WhatsApp Now";
-  return "Visit Now";
+  if (ad.link_type === "whatsapp") return "💬 Chat on WhatsApp";
+  return "Visit Website";
 }
 
 // audience: "saubhagya" | "seller" | "owners" | "shops". Ad na ho to kuch nahi dikhta (jagah nahi ghirti).
@@ -113,8 +113,10 @@ export default function AdSlot({ audience, color = "#14342A", slot = null, banne
         @keyframes adNudge { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(4px); } }
         .ad-cta { position: relative; overflow: hidden; }
         .ad-cta::after { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 38%; background: linear-gradient(90deg, transparent, rgba(255,255,255,.35), transparent); animation: adShine 3.6s ease-in-out infinite; }
+        @keyframes adPulse { 0% { box-shadow: 0 0 0 0 rgba(255,255,255,.75), 0 4px 14px rgba(0,0,0,.35); } 70%,100% { box-shadow: 0 0 0 12px rgba(255,255,255,0), 0 4px 14px rgba(0,0,0,.35); } }
+        .ad-cta { animation: adPulse 1.8s ease-out infinite; }
         .ad-arrow { display: inline-block; animation: adNudge 1.4s ease-in-out infinite; }
-        @media (prefers-reduced-motion: reduce) { .ad-cta::after, .ad-arrow { animation: none; } }
+        @media (prefers-reduced-motion: reduce) { .ad-cta, .ad-cta::after, .ad-arrow { animation: none; } }
       `}</style>
       {/* Bina frame ke: photo/video poori jagah bharte hain (16:9). Button sirf ads par, photo ke upar neeche-baayen */}
       <div role={href ? "link" : undefined} tabIndex={href ? 0 : undefined} aria-label={ad.title || (ad.isBanner ? "Shop offers" : "Sponsored")}
@@ -138,7 +140,8 @@ export default function AdSlot({ audience, color = "#14342A", slot = null, banne
         )}
         {href && (
           <button type="button" onClick={(e) => { e.stopPropagation(); open(); }} className="ad-cta"
-            style={{ position: "absolute", left: 10, bottom: 10, maxWidth: "62%", display: "flex", alignItems: "center", gap: 10, border: "none", cursor: "pointer", background: color, color: "#fff", padding: "10px 16px", borderRadius: 999, fontSize: 14, fontWeight: 800, fontFamily: "inherit", boxShadow: "0 4px 14px rgba(0,0,0,.35)" }}>
+            style={{ position: "absolute", left: 10, bottom: 10, maxWidth: "62%", display: "flex", alignItems: "center", gap: 10, border: "2px solid #fff", cursor: "pointer", background: color, color: "#fff", padding: "10px 16px", borderRadius: 999, fontSize: 14, fontWeight: 800, fontFamily: "inherit", boxShadow: "0 4px 14px rgba(0,0,0,.35)" }}>
+            <span aria-hidden="true" style={{ fontSize: 16, lineHeight: 1 }}>👆</span>
             <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{ctaLabel(ad)}</span>
             <span aria-hidden="true" className="ad-arrow" style={{ fontSize: 18, lineHeight: 1 }}>→</span>
           </button>
