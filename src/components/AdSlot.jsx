@@ -107,7 +107,7 @@ export default function AdSlot({ audience, color = "#14342A", slot = null, banne
   const chip = { position: "absolute", background: "rgba(0,0,0,.55)", color: "#fff", fontSize: 10.5, fontWeight: 700, letterSpacing: 0.4, padding: "3px 8px", borderRadius: 6 };
 
   return (
-    <div ref={boxRef} style={{ margin: "0 auto", maxWidth: 720, width: "100%" }}>
+    <div ref={boxRef} style={{ margin: 0, padding: 0, width: "100%"}}>
       <style>{`
         @keyframes adShine { 0% { transform: translateX(-120%) skewX(-20deg); } 60%, 100% { transform: translateX(260%) skewX(-20deg); } }
         @keyframes adNudge { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(4px); } }
