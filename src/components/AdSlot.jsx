@@ -35,7 +35,7 @@ export default function AdSlot({ audience, color = "#14342A", slot = null, banne
     try { const c = navigator.connection; setDataSaver(!!(c && c.saveData)); } catch { /* ignore */ }
     fetchPlatformAds(audience).then((list) => {
       if (off || !Array.isArray(list)) return;
-      if (slot === null) { setAds([...banners, ...[...list].sort((a, b) => (b.priority - a.priority) || (Math.random() - 0.5))]); return; }
+      if (slot === null) { setAds([...[...list].sort((a, b) => (b.priority - a.priority) || (Math.random() - 0.5)), ...banners]); return; }
       // Ek page par do ad-jagah: pehli jagah 1st, 3rd.. ad; doosri jagah 2nd, 4th.. ad — dono me alag ad dikhte hain.
       // Sirf ek ad ho to wo pehli jagah hi dikhta hai.
       setAds(list.filter((_, i) => i % 2 === slot));
