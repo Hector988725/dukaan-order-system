@@ -146,7 +146,7 @@ export default function AdsManager() {
           <label style={lab}>Title (optional)</label>
           <input style={inp} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="e.g. Find trusted people near you" />
 
-          <label style={lab}>Photo ya Video * (video max {MAX_VIDEO_SEC} second, file max 15 MB (R2 jud jaye to 30 MB))</label>
+          <label style={lab}>Photo ya Video * — sahi size 1280×720 (16:9) · (video max {MAX_VIDEO_SEC} second, file max 15 MB (R2 jud jaye to 30 MB))</label>
           <input type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" onChange={(e) => pick(e, "media")} />
           {form.media_url && (form.media_type === "video"
             ? <video src={form.media_url} controls muted playsInline style={{ width: "100%", maxWidth: 320, marginTop: 8, borderRadius: 8, background: "#111" }} />

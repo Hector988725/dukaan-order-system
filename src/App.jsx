@@ -300,31 +300,6 @@ function DemoLandingPage() {
 // ============================================================
 // CUSTOMER-FACING STOREFRONT (public, koi login nahi chahiye)
 // ============================================================
-// Dukaandar ki apni uploaded photos ka auto-rotating banner — agar
-// koi banner nahi hai to yeh render hi nahi hota (parent fallback
-// emoji-strip dikha deta hai).
-function PromoBannerCarousel({ images }) {
-  const [idx, setIdx] = useState(0);
-  useEffect(() => {
-    if (images.length <= 1) return;
-    const id = setInterval(() => setIdx((i) => (i + 1) % images.length), 4000);
-    return () => clearInterval(id);
-  }, [images.length]);
-
-  return (
-    <div style={{ position: "relative", width: "100%", aspectRatio: "16/6", background: "#EFE9D8", overflow: "hidden" }}>
-      <img src={images[idx]} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
-      {images.length > 1 && (
-        <div style={{ position: "absolute", bottom: "8px", left: "50%", transform: "translateX(-50%)", display: "flex", gap: "5px" }}>
-          {images.map((_, i) => (
-            <span key={i} style={{ width: 6, height: 6, borderRadius: "50%", background: i === idx ? "white" : "rgba(255,255,255,0.5)" }} />
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
 function CustomerStorefrontPage({ slug }) {
   const [store, setStore] = useState(null);
   const [products, setProducts] = useState([]);
@@ -416,9 +391,7 @@ function CustomerStorefrontPage({ slug }) {
       )}
       <StoreHeader store={store} onCartClick={() => customerViewRef.current?.openCart()} />
       <InstallAppButton role="customer" appName={store.name} label={`📲 ${store.name} ka app install karein`} helpTitle={`${store.name} ka app`} color={brand.primary} compact />
-      {store.banner_images && store.banner_images.length > 0 ? (
-        <PromoBannerCarousel images={store.banner_images} />
-      ) : (
+      {store.banner_images && store.banner_images.length > 0 ? null : (
         /* Business-type explainer strip — bina products dikhe bhi turant
            pata chal jaata hai yeh kis tarah ki dukaan hai (color, icon,
            emojis, ek line description), naye/demo stores ke liye khaas kaam ka. */
@@ -432,6 +405,8 @@ function CustomerStorefrontPage({ slug }) {
           <span style={{ fontSize: "11.5px", fontWeight: 600, color: theme.primaryDark }}>{theme.description}</span>
         </div>
       )}
+      {/* Ads: banner wali jagah, saare chalu ads ek ke baad ek, apne button (CTA) ke saath */}
+      <AdSlot audience={store.slug === "saubhagya" ? "saubhagya" : "shops"} bannerImages={store.banner_images} color={theme.primary} />
       <StoreGate store={store} primary={theme.primary}>
         <CustomerView ref={customerViewRef} store={store} products={products} onOrderPlaced={() => load(true)} />
       </StoreGate>
@@ -762,9 +737,7 @@ function OwnerArea({ isRoot = false }) {
           </button>
         </div>
         <StoreHeader store={store} onCartClick={() => previewCustomerViewRef.current?.openCart()} />
-        {store.banner_images && store.banner_images.length > 0 ? (
-          <PromoBannerCarousel images={store.banner_images} />
-        ) : (
+        {store.banner_images && store.banner_images.length > 0 ? null : (
           <div style={{
             background: `linear-gradient(90deg, ${previewTheme.primary}14 0%, ${previewTheme.accent}22 100%)`,
             borderBottom: `1px solid ${previewTheme.primary}22`,
@@ -775,6 +748,7 @@ function OwnerArea({ isRoot = false }) {
             <span style={{ fontSize: "11.5px", fontWeight: 600, color: previewTheme.primaryDark }}>{previewTheme.description}</span>
           </div>
         )}
+        <AdSlot audience={store.slug === "saubhagya" ? "saubhagya" : "shops"} bannerImages={store.banner_images} color={previewTheme.primary} />
         <StoreGate store={store} primary={previewTheme.primary}>
           <CustomerView ref={previewCustomerViewRef} store={store} products={products} onOrderPlaced={() => loadStoreData(true)} />
         </StoreGate>

@@ -1,4 +1,3 @@
-import AdSlot from "./AdSlot";
 import { normalizeMarketProducts, orderCategories, groupSellerProducts, sellerLabel, groupMinPrice, DEPARTMENTS, subCategoriesFor } from "../lib/marketplace";
 import React, { useState, useEffect, useMemo, useRef, forwardRef, useImperativeHandle } from "react";
 import { brand } from "../lib/brand";
@@ -702,12 +701,10 @@ const CustomerView = forwardRef(function CustomerView({ store, products: rawProd
           </div>
         </div>
       )}
-      {showDeptTiles && !qrTable && <AdSlot audience={store.slug === "saubhagya" ? "saubhagya" : "shops"} slot={0} color={theme.primary} />}
-      {/* Products: ek page par 40. Do jagah ad — 14 products ke baad aur 30 ke baad (alag-alag ad) */}
+      {/* Products: ek page par 40. Ads ab upar banner wali jagah (App.jsx) me dikhte hain (alag-alag ad) */}
       {!showDeptTiles && (() => {
-        const adAud = store.slug === "saubhagya" ? "saubhagya" : "shops";
-        const chunks = [[0, 14], [14, 30], [30, PAGE_SIZE]];
-        const lastCi = gridEntries.length > 30 ? 2 : gridEntries.length > 14 ? 1 : 0;
+        const chunks = [[0, PAGE_SIZE]];
+        const lastCi = 0;
         const renderEntry = (entry, idx) => entry.type === "group" ? (
           <SellerGroupCard key={entry.key} products={entry.products} theme={theme} onOpen={() => setSellerChooser(entry.products)} />
         ) : (
@@ -735,7 +732,6 @@ const CustomerView = forwardRef(function CustomerView({ store, products: rawProd
           if (ci > 0 && part.length === 0) return null;
           return (
             <React.Fragment key={ci}>
-              {ci > 0 && !qrTable && <AdSlot audience={adAud} slot={ci - 1} color={theme.primary} />}
               <div id={ci === 0 ? "ddemo-products" : undefined} className="ddemo-masonry" style={{ padding: ci === lastCi ? (totalPages > 1 ? "8px 18px 16px" : "8px 18px 90px") : "8px 18px 8px" }}>
                 {ci === 0 && filtered.length === 0 && (
                   <div style={{ textAlign: "center", padding: "40px 0", color: "#8B8576", fontSize: "13px" }}>

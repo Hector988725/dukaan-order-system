@@ -2,12 +2,13 @@ import { useEffect, useRef, useState } from "react";
 import { fetchPlatformAds, trackPlatformAd } from "../lib/api";
 import { adHref } from "../lib/adsUtil";
 
-const IMAGE_MS = 8000;
+const IMAGE_MS = 6000;
 const VIDEO_MAX_MS = 95000; // video 90 sec tak; agle ad par jaane se pehle poora chalne dete hain
 
 function seen(id) { try { return sessionStorage.getItem("ad_v_" + id) === "1"; } catch { return false; } }
 function markSeen(id) { try { sessionStorage.setItem("ad_v_" + id, "1"); } catch { /* ignore */ } }
 function ctaLabel(ad) {
+  if (ad.isBanner) return "🛍 Start shopping";
   if (ad.cta_text) return ad.cta_text;
   if (ad.link_type === "call") return "📞 Call Now";
   if (ad.link_type === "whatsapp") return "💬 WhatsApp Now";
@@ -16,8 +17,11 @@ function ctaLabel(ad) {
 
 // audience: "saubhagya" | "seller" | "owners" | "shops". Ad na ho to kuch nahi dikhta (jagah nahi ghirti).
 // Video bina awaaz ke apne aap chalta hai; awaaz sirf 🔊 dabane par. Screen par dikhe tab hi chalta hai.
-export default function AdSlot({ audience, color = "#14342A", slot = null }) {
-  const [ads, setAds] = useState([]);
+export default function AdSlot({ audience, color = "#14342A", slot = null, bannerImages = null }) {
+  // Dukaan ke apne banner photos pehle, phir operator ke ads — sab ek hi frame (16:9) me ghoomte hain
+  const banners = (bannerImages || []).filter(Boolean).map((url, i) => ({ id: `banner-${i}`, media_type: "image", media_url: url, isBanner: true }));
+  const bannerKey = banners.map((b) => b.media_url).join("|");
+  const [ads, setAds] = useState(banners);
   const [idx, setIdx] = useState(0);
   const [sound, setSound] = useState(false);
   const [inView, setInView] = useState(true);
@@ -32,13 +36,14 @@ export default function AdSlot({ audience, color = "#14342A", slot = null }) {
     try { const c = navigator.connection; setDataSaver(!!(c && c.saveData)); } catch { /* ignore */ }
     fetchPlatformAds(audience).then((list) => {
       if (off || !Array.isArray(list)) return;
-      if (slot === null) { setAds([...list].sort((a, b) => (b.priority - a.priority) || (Math.random() - 0.5))); return; }
+      if (slot === null) { setAds([...banners, ...[...list].sort((a, b) => (b.priority - a.priority) || (Math.random() - 0.5))]); return; }
       // Ek page par do ad-jagah: pehli jagah 1st, 3rd.. ad; doosri jagah 2nd, 4th.. ad — dono me alag ad dikhte hain.
       // Sirf ek ad ho to wo pehli jagah hi dikhta hai.
       setAds(list.filter((_, i) => i % 2 === slot));
     });
     return () => { off = true; };
-  }, [audience, slot]);
+    // eslint-disable-next-line
+  }, [audience, slot, bannerKey]);
 
   useEffect(() => {
     const el = boxRef.current;
@@ -51,7 +56,7 @@ export default function AdSlot({ audience, color = "#14342A", slot = null }) {
   const ad = ads.length ? ads[idx % ads.length] : null;
 
   useEffect(() => {
-    if (ad && inView && !seen(ad.id)) { markSeen(ad.id); trackPlatformAd(ad.id, "view", audience); }
+    if (ad && !ad.isBanner && inView && !seen(ad.id)) { markSeen(ad.id); trackPlatformAd(ad.id, "view", audience); }
   }, [ad, inView, audience]);
 
   useEffect(() => {
@@ -85,9 +90,10 @@ export default function AdSlot({ audience, color = "#14342A", slot = null }) {
   }, [ad, inView, sound, dataSaver, manualPlay]);
 
   if (!ad) return null;
-  const href = adHref(ad);
+  const href = ad.isBanner ? "#shop" : adHref(ad);
   const isVideo = ad.media_type === "video";
   const open = () => {
+    if (ad.isBanner) { const el = document.getElementById("ddemo-products") || document.getElementById("ddemo-top"); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
     trackPlatformAd(ad.id, "click", audience);
     if (!href) return;
     if (href.startsWith("tel:")) window.location.href = href;
@@ -98,7 +104,7 @@ export default function AdSlot({ audience, color = "#14342A", slot = null }) {
     const next = !sound;
     setSound(next);
     try { sessionStorage.setItem("ad_sound", next ? "1" : "0"); } catch { /* ignore */ }
-    if (next) trackPlatformAd(ad.id, "unmute", audience);
+    if (next && !ad.isBanner) trackPlatformAd(ad.id, "unmute", audience);
   };
   const chip = { position: "absolute", background: "rgba(0,0,0,.55)", color: "#fff", fontSize: 10.5, fontWeight: 700, letterSpacing: 0.4, padding: "3px 8px", borderRadius: 6 };
 
@@ -117,7 +123,7 @@ export default function AdSlot({ audience, color = "#14342A", slot = null }) {
       {/* Rang-birangi chalti hui border — nazar kheenchti hai */}
       <div className="ad-ring" style={{ padding: 2.5, borderRadius: 20, background: `linear-gradient(120deg, ${color}, #F2B531, #FF7A59, ${color})`, boxShadow: `0 8px 22px ${color}33` }}>
       <div style={{ borderRadius: 17.5, overflow: "hidden", background: "#fff" }}>
-        <div role={href ? "link" : undefined} tabIndex={href ? 0 : undefined} aria-label={ad.title || "Sponsored"}
+        <div role={href ? "link" : undefined} tabIndex={href ? 0 : undefined} aria-label={ad.title || (ad.isBanner ? "Shop offers" : "Sponsored")}
           onClick={href ? open : undefined} onKeyDown={href ? (e) => { if (e.key === "Enter") open(); } : undefined}
           style={{ position: "relative", overflow: "hidden", background: "#111", aspectRatio: "16 / 9", width: "100%", cursor: href ? "pointer" : "default" }}>
           {isVideo ? (
@@ -125,9 +131,13 @@ export default function AdSlot({ audience, color = "#14342A", slot = null }) {
               disablePictureInPicture disableRemotePlayback controlsList="nodownload noremoteplayback" preload={dataSaver ? "none" : "metadata"}
               onEnded={() => { if (ads.length > 1) setIdx((i) => i + 1); }} style={{ width: "100%", height: "100%", objectFit: "contain", display: "block" }} />
           ) : (
-            <img key={ad.id} src={ad.media_url} alt={ad.title || "Sponsored"} loading="lazy" style={{ width: "100%", height: "100%", objectFit: "contain", display: "block" }} />
+            <>
+              {/* Peeche usi photo ka dhundhla roop — photo kahin se kat-ti nahi, khali jagah bhi achhi dikhti hai */}
+              <img src={ad.media_url} alt="" aria-hidden="true" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", filter: "blur(18px) brightness(.75)", transform: "scale(1.15)" }} />
+              <img key={ad.id} src={ad.media_url} alt={ad.title || "Sponsored"} loading="lazy" style={{ position: "relative", width: "100%", height: "100%", objectFit: "contain", display: "block" }} />
+            </>
           )}
-          <span style={{ ...chip, top: 10, left: 10, background: "rgba(255,255,255,.92)", color: "#5C5747", boxShadow: "0 1px 4px rgba(0,0,0,.25)" }}>Ad · Sponsored</span>
+          {!ad.isBanner && <span style={{ ...chip, top: 10, left: 10, background: "rgba(255,255,255,.92)", color: "#5C5747", boxShadow: "0 1px 4px rgba(0,0,0,.25)" }}>Ad · Sponsored</span>}
           {isVideo && (
             <button type="button" onClick={toggleSound} aria-label={sound ? "Mute" : "Sound on"}
               style={{ ...chip, bottom: 8, right: 8, border: "none", cursor: "pointer", fontSize: 15, padding: "5px 10px", lineHeight: 1 }}>{sound ? "🔊" : "🔇"}</button>

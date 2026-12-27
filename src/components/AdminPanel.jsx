@@ -342,6 +342,7 @@ function StoreSettingsForm({ store, onRefresh }) {
         <div style={{ fontSize: "12px", fontWeight: 700, color: "#1A1A1A", marginBottom: "4px" }}>🖼️ Promotional Banners (customer ko top par dikhenge, optional)</div>
         <div style={{ fontSize: "10.5px", color: "#8B8576", marginBottom: "10px" }}>
           2-4 photos daalein (offers, naye products, festival greeting) — customer storefront ke top par ghoomti rahengi. Apni khud khichi photo hi daalein.
+          <b> Sahi size: 1280 × 720 pixel (16:9, landscape)</b> — is size me poori photo dikhegi, kuch katega nahi. Zaroori likha hua beech me rakhein.
         </div>
         <MultiImagePicker images={bannerImages} storeId={store.id} onChange={(imgs) => autoSave({ banner_images: imgs.length > 0 ? imgs : null }, () => setBannerImages(imgs))} />
       </div>
