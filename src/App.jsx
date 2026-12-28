@@ -884,6 +884,14 @@ function StoreHeader({ store, onCartClick }) {
     return () => clearInterval(id);
   }, [isAuto]);
   const isOpen = isAuto ? computeAutoOpenStatus(store.opens_at, store.closes_at) : store.is_open !== false;
+  // Logo par 2 second me 5 tap = chhupa "Shop owner login" (customer page par phanse owner ke liye)
+  const [ownerSheet, setOwnerSheet] = useState(false);
+  const logoTaps = useRef([]);
+  const onLogoTap = () => {
+    const now = Date.now();
+    logoTaps.current = [...logoTaps.current.filter((t) => now - t < 2000), now];
+    if (logoTaps.current.length >= 5) { logoTaps.current = []; setOwnerSheet(true); }
+  };
 
   return (
     <div style={{
@@ -893,8 +901,8 @@ function StoreHeader({ store, onCartClick }) {
     }}>
       <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: "10px" }}>
         {/* Logo — left */}
-        <div style={{
-          width: 38, height: 38, borderRadius: "9px", flexShrink: 0, overflow: "hidden",
+        <div onClick={onLogoTap} style={{
+          width: 38, height: 38, borderRadius: "9px", flexShrink: 0, overflow: "hidden", cursor: "default", userSelect: "none", WebkitTapHighlightColor: "transparent",
           display: "flex", alignItems: "center", justifyContent: "center",
           background: "white", border: "1px solid rgba(255,255,255,0.3)", boxShadow: "0 2px 6px rgba(0,0,0,0.25)",
         }}>
@@ -920,6 +928,16 @@ function StoreHeader({ store, onCartClick }) {
           <HeaderMenu store={store} theme={theme} />
         </div>
       </div>
+      {ownerSheet && (
+        <div onClick={() => setOwnerSheet(false)} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,.55)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 100000, padding: 16 }}>
+          <div onClick={(e) => e.stopPropagation()} style={{ background: "#fff", borderRadius: 14, padding: "20px 22px", width: "100%", maxWidth: 300, textAlign: "center", boxShadow: "0 20px 50px rgba(0,0,0,.35)" }}>
+            <div style={{ fontWeight: 800, fontSize: 15, color: "#1A1A1A", marginBottom: 4 }}>Shop owner?</div>
+            <div style={{ fontSize: 12.5, color: "#6b7280", marginBottom: 14 }}>Log in to your dashboard</div>
+            <a href={`/${store.slug}/owner`} style={{ display: "block", background: theme.primary, color: "#fff", padding: "11px 14px", borderRadius: 9, fontSize: 14, fontWeight: 700, textDecoration: "none" }}>🔑 Owner login</a>
+            <div onClick={() => setOwnerSheet(false)} style={{ color: "#9CA3AF", fontSize: 12, marginTop: 12, cursor: "pointer" }}>Close</div>
+          </div>
+        </div>
+      )}
 
       {/* Center — Naam / Tagline / Open+Timings, teeno ek hi jagah stack
           mein — pehle yeh 3 alag jagah bikhre hue the (naam logo ke
