@@ -41,7 +41,7 @@ By creating an account or using the Platform, you agree to these Terms of Servic
     body: [
       "The Platform is offered on a paid subscription basis. Current pricing is displayed at the time of signup or in your account settings.",
       "Special or promotional pricing may be offered to certain Merchants for a limited period. Where stated, such pricing applies only for as long as your subscription remains continuously active. If your subscription lapses and is later reactivated, the special pricing may not be guaranteed to continue.",
-      "Subscription fees are billed in advance (monthly, quarterly, half-yearly, or yearly as chosen) via our payment partner (Razorpay). Prices may change for new subscribers or renewal cycles with prior notice; any special pricing already agreed with you (where applicable) will be honored as described above.",
+      "Subscription fees are billed in advance (quarterly, half-yearly, or yearly as chosen; prices shown are inclusive of applicable taxes) via our payment partner (Razorpay). Prices may change for new subscribers or renewal cycles with prior notice; any special pricing already agreed with you (where applicable) will be honored as described above.",
       "If a subscription payment fails or is not renewed, your storefront and admin access may be suspended until payment is completed. We are not responsible for any loss of business resulting from suspension due to non-payment.",
     ],
   },
@@ -192,7 +192,7 @@ export const PRIVACY_CONTENT = [
 export const REFUND_CONTENT = [
   {
     heading: "1. Subscription Fees",
-    body: `Subscription fees paid for access to the ${PLATFORM_NAME} platform (monthly, quarterly, half-yearly, or yearly plans) are billed in advance and are generally non-refundable once a billing cycle has started, except as described below.`,
+    body: `Subscription fees paid for access to the ${PLATFORM_NAME} platform (quarterly, half-yearly, or yearly plans) are billed in advance and are generally non-refundable once a billing cycle has started, except as described below.`,
   },
   {
     heading: "2. Cancellation",

@@ -12,7 +12,7 @@ afterEach(() => { delete globalThis.window; });
 describe("AdsLanding", () => {
   it("shows pitch, price, signup and demo links", () => {
     const html = renderWith("");
-    expect(html).toContain("₹199");
+    expect(html).toContain("₹2299");
     expect(html).toContain('href="/?signup=1"');
     expect(html).toContain('href="/demo"');
     expect(html).not.toContain("KE DUKANDARON KE LIYE");

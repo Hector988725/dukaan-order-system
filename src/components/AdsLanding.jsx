@@ -33,17 +33,16 @@ const STEPS = [
 ];
 
 const PLANS = [
-  { t: "1 Mahina", p: "₹199", s: "₹199/mahine" },
-  { t: "3 Mahine", p: "₹549", s: "₹183/mahine" },
-  { t: "6 Mahine", p: "₹999", s: "₹167/mahine", hot: true },
-  { t: "1 Saal", p: "₹1799", s: "₹150/mahine" },
+  { t: "3 Mahine", p: "₹699", s: "₹233/mahine" },
+  { t: "6 Mahine", p: "₹1299", s: "₹217/mahine" },
+  { t: "1 Saal", p: "₹2299", s: "₹192/mahine", hot: true },
 ];
 
 const TYPES = ["Kirana", "Medical", "Hardware", "Mobile", "Kapde", "Stationery", "Bakery / Mithai", "Salon", "Restaurant / Dhaba", "Footwear", "Cosmetics", "Gift / Toys"];
 
 const FAQ = [
   ["Kya customer ko login ya app download karna padega?", "Nahi. Customer aapka link kholkar seedha order de sakta hai."],
-  ["Kitna kharcha hai?", "Sirf ₹199 mahina, saare features ke saath. Koi alag charge ya commission nahi. 3, 6 ya 12 mahine ka plan lene par sasta padta hai."],
+  ["Kitna kharcha hai?", "Pehle 30 din free. Uske baad 3 mahine ₹699, 6 mahine ₹1299 ya 1 saal ₹2299 (GST ke saath). Saare features ke saath, order par koi commission ya extra charge nahi."],
   ["Payment kaise hota hai?", "Subscription UPI se hota hai (PhonePe, GPay, Paytm). Customer ka payment aap par seedha aata hai."],
   ["Kya mobile par chalta hai?", "Haan, poora mobile ke hisaab se bana hai. Phone mein install bhi kar sakte hain."],
   ["Pehle dekh sakte hain?", "Haan, neeche Demo button se apni type ki sample dukaan dekhein."],
@@ -72,7 +71,7 @@ export default function AdsLanding() {
           Apni dukaan online karein, orders seedha phone par
         </h1>
         <p style={{ color: "rgba(255,255,255,0.82)", fontSize: 15, lineHeight: 1.55, margin: "0 auto 22px", maxWidth: 480 }}>
-          Link banayein, WhatsApp par bhejein, customer order de. Khata, bill, stock aur delivery bhi ek hi app mein. Sirf <b>₹199/mahina</b>.
+          Link banayein, WhatsApp par bhejein, customer order de. Khata, bill, stock aur delivery bhi ek hi app mein. Pehle 30 din free, phir sirf <b>₹192/mahina</b> (saal ke plan mein).
         </p>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 10, justifyContent: "center" }}>
           <a href={start} style={{ ...btn, background: GOLD, color: "#123026" }}>Apni Dukaan Banayein <ArrowRight size={17} /></a>
@@ -122,7 +121,7 @@ export default function AdsLanding() {
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 10 }}>
           {PLANS.map((p) => (
             <div key={p.t} style={{ background: p.hot ? "#E8F0EB" : "white", border: `${p.hot ? 2 : 1}px solid ${p.hot ? G : LINE}`, borderRadius: 14, padding: "14px 12px", textAlign: "center" }}>
-              {p.hot && <div style={{ fontSize: 10.5, fontWeight: 800, color: G, marginBottom: 2 }}>SABSE POPULAR</div>}
+              {p.hot && <div style={{ fontSize: 10.5, fontWeight: 800, color: G, marginBottom: 2 }}>BEST VALUE</div>}
               <div style={{ fontWeight: 700, fontSize: 13, color: MUTED }}>{p.t}</div>
               <div style={{ fontWeight: 800, fontSize: 24, margin: "2px 0" }}>{p.p}</div>
               <div style={{ fontSize: 12, color: MUTED }}>{p.s}</div>

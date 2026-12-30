@@ -5,7 +5,7 @@ import { loadRazorpayScript, createSubscriptionOrder, verifySubscriptionPayment,
 import { friendlyError } from "../lib/errors";
 // ============================================================
 // RAZORPAY SUBSCRIPTION PAYMENT PAGE
-// Ek hi plan (saari features) — ₹199/month (super admin ne special price
+// Ek hi plan (saari features) — 3/6/12 mahine ke daam (GST-inclusive); mahine wala plan band (super admin ne special price
 // set kiya ho to ₹49). Billing-cycle 1/3/6/12 mahine. Do mode: One-Time
 // (Orders API) aur AutoPay (UPI e-mandate).
 // SECURITY: yahan dikhaya gaya price sirf display ke liye hai. Asli amount
@@ -15,21 +15,28 @@ import { friendlyError } from "../lib/errors";
 export default function RazorpaySubscription({ store, user, onSuccess, canPay = true }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
-  const [selectedPlan, setSelectedPlan] = useState("monthly");
-  const [paymentMode, setPaymentMode] = useState("onetime"); // "onetime" | "autopay"
+  const [selectedPlan, setSelectedPlan] = useState("yearly");
+  const [paymentMode] = useState("onetime"); // AutoPay (mahine-wala) band; sirf one-time. Purane AutoPay ka status card neeche dikhta rehta hai
   const [autopaySuccess, setAutopaySuccess] = useState(false);
   const [paidInfo, setPaidInfo] = useState(null); // one-time payment verify hone ke baad
 
   const basePrice = Number(store.subscription_base_price) === 49 ? 49 : 199;
 
-  // Discount % server ke compute_subscription_amount() jaisa hi hai
+  // Daam server ke compute_subscription_amount() jaisa hi hai (migration_pricing_v3.sql). Mahine wala plan band.
+  // Sab daam GST-inclusive hain. ₹49 wale special shops ke liye purana formula.
+  const REGULAR = { quarterly: 699, halfyearly: 1299, yearly: 2299 };
   const discountPct = { quarterly: 48 / 597, halfyearly: 195 / 1194, yearly: 589 / 2388 };
+  const priceFor = (id, months) => (basePrice === 199 ? REGULAR[id] : Math.round(basePrice * months * (1 - discountPct[id])));
+  const quarterRate = priceFor("quarterly", 3) / 3;
   const plans = [
-    { id: "monthly", label: "1 Mahina", months: 1, amount: basePrice, popular: false },
-    { id: "quarterly", label: "3 Mahine", months: 3, amount: Math.round(basePrice * 3 * (1 - discountPct.quarterly)), saving: Math.round(basePrice * 3 * discountPct.quarterly), popular: true },
-    { id: "halfyearly", label: "6 Mahine", months: 6, amount: Math.round(basePrice * 6 * (1 - discountPct.halfyearly)), saving: Math.round(basePrice * 6 * discountPct.halfyearly), popular: false },
-    { id: "yearly", label: "1 Saal", months: 12, amount: Math.round(basePrice * 12 * (1 - discountPct.yearly)), saving: Math.round(basePrice * 12 * discountPct.yearly), popular: false },
-  ];
+    { id: "quarterly", label: "3 Mahine", months: 3 },
+    { id: "halfyearly", label: "6 Mahine", months: 6 },
+    { id: "yearly", label: "1 Saal", months: 12, best: true },
+  ].map((p) => {
+    const amount = priceFor(p.id, p.months);
+    const saving = Math.round(quarterRate * p.months - amount);
+    return { ...p, amount, saving: saving > 0 ? saving : 0 };
+  });
 
   const selected = plans.find((p) => p.id === selectedPlan);
 
@@ -232,22 +239,6 @@ export default function RazorpaySubscription({ store, user, onSuccess, canPay = 
 
       {canPay && (!hasAutopayHistory || store.subscription_status === "cancelled" || store.subscription_status === "payment_failed") && !autopaySuccess && (
         <>
-          {/* Payment mode toggle */}
-          <div style={{ display: "flex", gap: "8px", marginBottom: "16px" }}>
-            <button
-              onClick={() => setPaymentMode("onetime")}
-              style={{ flex: 1, padding: "10px", borderRadius: "9px", cursor: "pointer", fontSize: "12px", fontWeight: 700, border: paymentMode === "onetime" ? "2px solid #1B4332" : "1px solid #E3DECF", background: paymentMode === "onetime" ? "#E7F0EA" : "white", color: "#1A1A1A" }}
-            >
-              One-Time Payment
-            </button>
-            <button
-              onClick={() => setPaymentMode("autopay")}
-              style={{ flex: 1, padding: "10px", borderRadius: "9px", cursor: "pointer", fontSize: "12px", fontWeight: 700, border: paymentMode === "autopay" ? "2px solid #1B4332" : "1px solid #E3DECF", background: paymentMode === "autopay" ? "#E7F0EA" : "white", color: "#1A1A1A", display: "flex", alignItems: "center", justifyContent: "center", gap: "5px" }}
-            >
-              <Repeat size={13} /> AutoPay (UPI)
-            </button>
-          </div>
-
           {paymentMode === "onetime" ? (
             <>
               {/* Plan selector (billing cycle) */}
@@ -270,16 +261,16 @@ export default function RazorpaySubscription({ store, user, onSuccess, canPay = 
                       </div>
                       <div>
                         <div style={{ fontWeight: 700, fontSize: "13.5px", color: "#1A1A1A" }}>{plan.label}</div>
-                        {plan.saving && <div style={{ fontSize: "11px", color: "#1B4332", fontWeight: 600 }}>₹{plan.saving} bachao</div>}
+                        {plan.saving > 0 && <div style={{ fontSize: "11px", color: "#1B4332", fontWeight: 600 }}>₹{plan.saving} bachao</div>}
                       </div>
                     </div>
                     <div style={{ textAlign: "right" }}>
                       <div style={{ fontWeight: 800, fontSize: "15px", color: "#1B4332" }}>₹{plan.amount}</div>
                       <div style={{ fontSize: "10.5px", color: "#8B8576" }}>₹{Math.round(plan.amount / plan.months)}/mahine</div>
                     </div>
-                    {plan.popular && (
+                    {plan.best && (
                       <div style={{ position: "absolute", top: -8, right: 12, background: "#D4A24C", color: "#123026", fontSize: "9.5px", fontWeight: 800, padding: "2px 8px", borderRadius: "999px" }}>
-                        POPULAR
+                        BEST VALUE
                       </div>
                     )}
                   </button>
@@ -290,7 +281,7 @@ export default function RazorpaySubscription({ store, user, onSuccess, canPay = 
               <div style={{ display: "flex", alignItems: "center", gap: "10px", background: "#F7F5F0", borderRadius: "10px", padding: "12px 14px", marginBottom: "16px" }}>
                 <Smartphone size={20} color="#1B4332" />
                 <div style={{ fontSize: "12px", color: "#5C5747", lineHeight: 1.5 }}>
-                  <b>UPI se pay karein</b> — PhonePe, GPay, Paytm — koi card ya net banking nahi chahiye. Sirf UPI PIN daalo. Har baar khud renew karna hoga.
+                  <b>UPI se pay karein</b> — PhonePe, GPay, Paytm — koi card ya net banking nahi chahiye. Sirf UPI PIN daalo. Sab daam GST ke saath hain. Plan khatam hone par khud renew karna hoga.
                 </div>
               </div>
 
