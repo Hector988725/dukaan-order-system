@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { Store, Mail, Lock, ArrowRight, Loader2, Eye, EyeOff } from "lucide-react";
-import { signUp, signIn, createStore, checkSlugAvailable, resetPasswordForEmail, updatePassword, attributeStoreToReferral, fetchBusinessTypeSettings } from "../lib/api";
+import { signUp, signIn, signInWithGoogle, isEmbeddedBrowser, createStore, checkSlugAvailable, resetPasswordForEmail, updatePassword, attributeStoreToReferral, fetchBusinessTypeSettings } from "../lib/api";
 import { BUSINESS_TYPE_LIST } from "../lib/theme";
 
 import { friendlyError } from "../lib/errors";
@@ -65,6 +65,40 @@ export function AuthGate({ onAuthed }) {
   );
 }
 
+// Google se ek click mein login/signup — email/password ki zaroorat nahi, koi SMS/OTP kharcha nahi.
+function GoogleButton({ label }) {
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+  const embedded = isEmbeddedBrowser();
+  const go = async () => {
+    setError("");
+    if (embedded) { setError("Google login yahan nahi chalta. Is page ko Chrome mein kholein (⋮ menu → Open in Chrome)."); return; }
+    setLoading(true);
+    try { await signInWithGoogle(); } // page Google par chala jaata hai
+    catch (e) {
+      setError(/provider is not enabled|Unsupported provider/i.test(String(e?.message)) ? "Google login abhi chalu nahi hai. Email se login karein." : friendlyError(e));
+      setLoading(false);
+    }
+  };
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+      <button
+        type="button"
+        onClick={go}
+        disabled={loading}
+        style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "10px", background: "white", color: "#1A1A1A", fontWeight: 700, fontSize: "13.5px", border: "1.5px solid #D4D0C5", borderRadius: "9px", padding: "11px 0", cursor: loading ? "wait" : "pointer" }}
+      >
+        {loading ? <Loader2 size={15} className="spin" /> : <span aria-hidden="true" style={{ fontWeight: 900, fontSize: "16px", color: "#4285F4", fontFamily: "Arial, sans-serif" }}>G</span>}
+        {label}
+      </button>
+      {error && <div style={{ color: "#B3261E", fontSize: "12px" }}>{error}</div>}
+      <div style={{ display: "flex", alignItems: "center", gap: "8px", color: "#8B8576", fontSize: "11px" }}>
+        <span style={{ flex: 1, height: 1, background: "#E3DECF" }} />ya email se<span style={{ flex: 1, height: 1, background: "#E3DECF" }} />
+      </div>
+    </div>
+  );
+}
+
 function LoginForm({ onAuthed, onForgotPassword }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -89,6 +123,7 @@ function LoginForm({ onAuthed, onForgotPassword }) {
 
   return (
     <div style={{ background: "white", border: "1px solid #E3DECF", borderRadius: "12px", padding: "18px", display: "flex", flexDirection: "column", gap: "10px" }}>
+      <GoogleButton label="Google se Login karein" />
       <IconField icon={<Mail size={15} />} type="email" value={email} onChange={setEmail} placeholder="Email" />
       <IconField icon={<Lock size={15} />} type="password" value={password} onChange={setPassword} placeholder="Password" />
       <button onClick={onForgotPassword} style={{ alignSelf: "flex-end", background: "none", border: "none", color: "#1B4332", fontSize: "11.5px", fontWeight: 600, cursor: "pointer", padding: 0, marginTop: "-4px" }}>
@@ -286,6 +321,7 @@ function SignupForm({ onAuthed, onGoLogin }) {
 
   return (
     <div style={{ background: "white", border: "1px solid #E3DECF", borderRadius: "12px", padding: "18px", display: "flex", flexDirection: "column", gap: "10px" }}>
+      <GoogleButton label="Google se Signup karein" />
       <IconField icon={<Mail size={15} />} type="email" value={email} onChange={setEmail} placeholder="Email" />
       <IconField icon={<Lock size={15} />} type="password" value={password} onChange={setPassword} placeholder="Create a strong password" />
       <PasswordMeter password={password} email={email} />
@@ -375,8 +411,10 @@ export function StoreDetailsForm({ user, onDone }) {
       // code ho to bhi signup fail nahi hota — bas silently attribution
       // skip ho jaata hai.
       try {
-        const refCode = new URLSearchParams(window.location.search).get("ref");
+        let refCode = new URLSearchParams(window.location.search).get("ref");
+        if (!refCode) { try { refCode = localStorage.getItem("dos_oauth_ref"); } catch { /* ignore */ } }
         if (refCode) await attributeStoreToReferral(store.id, refCode);
+        try { localStorage.removeItem("dos_oauth_ref"); } catch { /* ignore */ }
       } catch (refErr) {
         console.warn("Referral attribution nahi ho payi:", refErr);
       }

@@ -43,6 +43,23 @@ export async function signIn(email, password) {
   return data;
 }
 
+// Google se login/signup (free). Supabase -> Authentication -> Providers -> Google chalu hona chahiye.
+// Redirect ke baad URL ki query (?ref=..) kho jaati hai, isliye distributor ref code pehle save kar lete hain.
+export function isEmbeddedBrowser() {
+  try { return /FBAN|FBAV|Instagram|Line\/|; wv\)|WhatsApp/i.test(navigator.userAgent || ""); } catch { return false; }
+}
+export async function signInWithGoogle() {
+  try {
+    const ref = new URLSearchParams(window.location.search).get("ref");
+    if (ref) localStorage.setItem("dos_oauth_ref", ref);
+  } catch { /* ignore */ }
+  const { error } = await supabase.auth.signInWithOAuth({
+    provider: "google",
+    options: { redirectTo: window.location.origin + window.location.pathname },
+  });
+  if (error) throw error;
+}
+
 export async function signOut() {
   // is device par us account ka push band (agla user apne naam se dobara on karega)
   try { await Promise.race([pushOnLogout(), new Promise((r) => setTimeout(r, 1500))]); } catch { /* ignore */ }
