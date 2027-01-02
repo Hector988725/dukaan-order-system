@@ -52,3 +52,38 @@ describe("others", () => {
     expect(khataText("Shop", "Ram Kumar", 450)).toContain("₹450");
   });
 });
+
+import { buildSeries, pctChange, topItemsInRange, weekdayTotals, orderAlerts, shortMoney, topCustomers } from "../src/lib/ownerHelper";
+describe("munshi series", () => {
+  const n0 = new Date(2027, 0, 10, 15, 0, 0);
+  const a = (d) => new Date(2027, 0, 10 - d, 10, 0, 0).toISOString();
+  const orders = [
+    { created_at: a(0), total: 100, status: "New", items: [{ name: "Atta", qty: 2, price: 50 }] },
+    { created_at: a(1), total: 200, status: "Delivered", items: [{ name: "Dal", qty: 3, price: 60 }] },
+    { created_at: a(8), total: 400, status: "Delivered", items: [] },
+    { created_at: a(2), total: 999, status: "Cancelled", items: [] },
+  ];
+  it("7d buckets and previous period", () => {
+    const s = buildSeries(orders, "7d", n0);
+    expect(s.buckets).toHaveLength(7);
+    expect(s.total).toEqual({ revenue: 300, orders: 2 });
+    expect(s.prev).toEqual({ revenue: 400, orders: 1 });
+    expect(s.buckets[6].revenue).toBe(100);
+    expect(pctChange(300, 400)).toBe(-25);
+    expect(pctChange(5, 0)).toBeNull();
+  });
+  it("6m buckets", () => {
+    const s = buildSeries(orders, "6m", n0);
+    expect(s.buckets).toHaveLength(6);
+    expect(s.buckets[5].label).toBe("Jan");
+    expect(s.total.revenue).toBe(700);
+  });
+  it("helpers", () => {
+    expect(topItemsInRange(orders, new Date(2027, 0, 1).getTime())[0]).toMatchObject({ name: "Dal", qty: 3, revenue: 180 });
+    expect(weekdayTotals(orders, n0).reduce((s, x) => s + x.orders, 0)).toBe(3);
+    expect(orderAlerts([{ status: "New" }, { status: "Ready", payment_method: "UPI", payment_status: "Pending Verification" }])).toEqual({ fresh: 1, verify: 1 });
+    expect(shortMoney(1250)).toBe("₹1.3k");
+    expect(shortMoney(250000)).toBe("₹2.5L");
+    expect(topCustomers([{ spent: 5 }, { spent: 50 }, { spent: 0 }]).map((c) => c.spent)).toEqual([50, 5]);
+  });
+});
