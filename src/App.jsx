@@ -44,6 +44,7 @@ import { veriloButtonState } from "./lib/verilo";
 import { isStandalone as isStandaloneNow } from "./lib/installApp";
 import AccountSwitcher from "./components/AccountSwitcher";
 import OwnerToolsBar from "./components/OwnerToolsBar";
+import OwnerHelper from "./components/OwnerHelper";
 import AdSlot from "./components/AdSlot";
 import PlatformMessages from "./components/PlatformMessages";
 import VeriloManager from "./components/VeriloManager";
@@ -420,6 +421,7 @@ function CustomerStorefrontPage({ slug }) {
 function OwnerArea({ isRoot = false }) {
   // isRoot: DOS ka main page (/) — ab sirf signup + Operator console. Dukaandar apne /<slug>/owner app me kaam karte hain.
   const [isOperator, setIsOperator] = useState(null); // null = checking
+  const [munshiOpen, setMunshiOpen] = useState(false);
   const justSignedUp = useRef(false);
   const [welcomeOpen, setWelcomeOpen] = useState(() => !isRoot && /[?&]welcome=1/.test(window.location.search));
   const [user, setUser] = useState(undefined); // undefined = checking, null = not logged in
@@ -827,7 +829,27 @@ function OwnerArea({ isRoot = false }) {
         </div>
       </div>
 
-      {(store.tagline || store.address) && <ScrollingTicker text={store.tagline || store.address} />}
+      {/* Tagline ki line ke daayein chhota "Munshi" button — dabane par popup me report / udhaar / purane customers */}
+      <div style={{ display: "flex", alignItems: "center", background: "#EFE9D8" }}>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          {(store.tagline || store.address) && <ScrollingTicker text={store.tagline || store.address} />}
+        </div>
+        <button type="button" onClick={() => setMunshiOpen(true)} aria-label="Munshi Ji"
+          style={{ flexShrink: 0, margin: "3px 8px 3px 6px", border: "none", cursor: "pointer", fontFamily: "inherit", background: brand.primary, color: "#fff", fontSize: 11.5, fontWeight: 800, borderRadius: 999, padding: "5px 12px", boxShadow: "0 1px 3px rgba(0,0,0,0.25)" }}>
+          🧾 Munshi
+        </button>
+      </div>
+      {munshiOpen && (
+        <div onClick={() => setMunshiOpen(false)} style={{ position: "fixed", inset: 0, zIndex: 1000, background: "rgba(0,0,0,0.5)", display: "flex", alignItems: "flex-start", justifyContent: "center", padding: "24px 12px", overflowY: "auto" }}>
+          <div onClick={(e) => e.stopPropagation()} style={{ width: "100%", maxWidth: 520, background: "#F7F5F0", borderRadius: 16, padding: 14 }}>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 10 }}>
+              <div style={{ fontWeight: 800, fontSize: 16, color: brand.primary }}>🧾 Munshi Ji</div>
+              <button type="button" onClick={() => setMunshiOpen(false)} aria-label="Close" style={{ border: "none", background: "#fff", borderRadius: "50%", width: 32, height: 32, fontSize: 16, cursor: "pointer" }}>✕</button>
+            </div>
+            <OwnerHelper store={store} products={products} />
+          </div>
+        </div>
+      )}
 
       {(() => {
         const renewal = getRenewalState(store);
@@ -858,7 +880,7 @@ function OwnerArea({ isRoot = false }) {
       {view === "dashboard" && <PlatformMessages />}
       {view === "dashboard" && <AdSlot audience="owners" color={brand.primary} />}
 
-      {view === "dashboard" && <OwnerToolsBar store={store} products={products} onGoStaff={() => { setAdminTab("staff"); setView("admin"); }} />}
+      {view === "dashboard" && <OwnerToolsBar store={store} onGoStaff={() => { setAdminTab("staff"); setView("admin"); }} />}
 
       {view === "dashboard" && <DashboardView store={store} products={products} orders={orders} deliveryBoys={deliveryBoys} hasMoreOrders={hasMoreOrders} loadingMoreOrders={loadingMoreOrders} onLoadMoreOrders={loadMoreOrders} onRefresh={silentRefresh} />}
       {view === "kitchen" && showKitchenTab && <KitchenScreen store={store} orders={orders} onRefresh={silentRefresh} />}

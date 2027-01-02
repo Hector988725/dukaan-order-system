@@ -3,7 +3,6 @@ import { brand } from "../lib/brand";
 import ShareAppButton from "./ShareAppButton";
 import RateCalculator from "./RateCalculator";
 import ShopQR from "./ShopQR";
-import OwnerHelper from "./OwnerHelper";
 import MarketplaceShare from "./MarketplaceShare";
 import InstallAppButton from "./InstallAppButton";
 import { isStandalone } from "../lib/installApp";
@@ -18,8 +17,7 @@ const onOwnerPath = () => /^\/?[^/]+\/owner\/?$/.test(window.location.pathname);
 //  2. Ye app dusre dukaandar ko bhejein
 //  3. Staff ko app dein
 // ============================================================
-export default function OwnerToolsBar({ store, products, onGoStaff }) {
-  const [munshi, setMunshi] = useState(false);
+export default function OwnerToolsBar({ store, onGoStaff }) {
   // /<dukaan>/owner par aate hi "Mera app" panel apne aap khula rahe (install button seedha dikhe)
   const [open, setOpen] = useState(() => (onOwnerPath() && !isStandalone() ? "myapp" : null)); // null | "store" | "app" | "staff" | "myapp"
   const [grid, setGrid] = useState(false);
@@ -53,19 +51,6 @@ export default function OwnerToolsBar({ store, products, onGoStaff }) {
           {mshare && <div style={{ marginTop: 10 }}><MarketplaceShare store={store} only={mshare} /></div>}
         </div>
       )}
-      {/* Munshi: roz ki report, udhaar reminder, purane customers — pehle page par seedha button */}
-      <button
-        type="button" aria-expanded={munshi} onClick={() => setMunshi((m) => !m)}
-        style={{
-          width: "100%", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 8,
-          cursor: "pointer", fontFamily: "inherit", borderRadius: 12, padding: "11px 14px", fontSize: 13.5, fontWeight: 800,
-          border: "none", background: munshi ? "#7A4B00" : "#F5B301", color: munshi ? "#FFFFFF" : "#3B2A00",
-        }}
-      >
-        <span>🧾 Munshi Ji</span>
-        <span style={{ fontSize: 11.5, fontWeight: 700 }}>{munshi ? "✕ Close" : "Report · Udhaar · Customers ▼"}</span>
-      </button>
-      {munshi && <div style={{ marginBottom: 10 }}><OwnerHelper store={store} products={products || []} /></div>}
       {/* Ek hi patti — orders turant dikhein; dabane par tools ka grid khulta hai */}
       <button
         type="button" aria-expanded={!!open || grid}
