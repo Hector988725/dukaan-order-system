@@ -703,8 +703,14 @@ const CustomerView = forwardRef(function CustomerView({ store, products: rawProd
       )}
       {/* Products: ek page par 40. Ads ab upar banner wali jagah (App.jsx) me dikhte hain (alag-alag ad) */}
       {!showDeptTiles && (() => {
-        const chunks = [[0, PAGE_SIZE]];
-        const lastCi = 0;
+        // Har STRIP_EVERY products ke baad doosri category ke products ki swipe-line.
+        // Search ya booking mode me nahi; sirf tab jab doosri category ke products hon.
+        const STRIP_EVERY = 8;
+        const otherCats = categories.filter((c) => c !== "All" && c !== activeCategory);
+        const showStrips = activeCategory !== "All" && !search.trim() && !bookingMode && activeSub === "All" && otherCats.length > 0;
+        const chunks = [];
+        for (let f = 0; f < PAGE_SIZE; f += STRIP_EVERY) chunks.push([f, Math.min(f + STRIP_EVERY, PAGE_SIZE)]);
+        const lastCi = chunks.length - 1;
         const renderEntry = (entry, idx) => entry.type === "group" ? (
           <SellerGroupCard key={entry.key} products={entry.products} theme={theme} onOpen={() => setSellerChooser(entry.products)} />
         ) : (
@@ -730,9 +736,13 @@ const CustomerView = forwardRef(function CustomerView({ store, products: rawProd
         return chunks.map(([from, to], ci) => {
           const part = gridEntries.slice(from, to);
           if (ci > 0 && part.length === 0) return null;
+          const isLastPart = to >= gridEntries.length || ci === lastCi;
+          const stripCat = showStrips && part.length > 0 ? otherCats[ci % otherCats.length] : null;
+          const stripItems = stripCat ? products.filter((p) => p.category === stripCat && p.is_available !== false && p.variants.some((v) => v.stock > 0)).filter((p, i, a) => a.findIndex((q) => q.name.trim().toLowerCase() === p.name.trim().toLowerCase()) === i).slice(0, 12) : [];
+          const showStrip = stripItems.length > 0;
           return (
             <React.Fragment key={ci}>
-              <div id={ci === 0 ? "ddemo-products" : undefined} className="ddemo-masonry" style={{ padding: ci === lastCi ? (totalPages > 1 ? "8px 18px 16px" : "8px 18px 90px") : "8px 18px 8px" }}>
+              <div id={ci === 0 ? "ddemo-products" : undefined} className="ddemo-masonry" style={{ padding: isLastPart && !showStrip ? (totalPages > 1 ? "8px 18px 16px" : "8px 18px 90px") : "8px 18px 8px" }}>
                 {ci === 0 && filtered.length === 0 && (
                   <div style={{ textAlign: "center", padding: "40px 0", color: "#8B8576", fontSize: "13px" }}>
                     {t("No products found.")}
@@ -740,6 +750,17 @@ const CustomerView = forwardRef(function CustomerView({ store, products: rawProd
                 )}
                 {part.map((entry, i) => renderEntry(entry, from + i))}
               </div>
+              {showStrip && (
+                <div style={isLastPart ? { paddingBottom: totalPages > 1 ? 8 : 82 } : undefined}>
+                  <CrossCategoryStrip
+                    category={stripCat}
+                    items={stripItems}
+                    theme={theme}
+                    onOpen={setDetailProduct}
+                    onSeeAll={() => { setActiveCategory(stripCat); setActiveSub("All"); window.scrollTo({ top: 0, behavior: "smooth" }); }}
+                  />
+                </div>
+              )}
             </React.Fragment>
           );
         });
@@ -1242,6 +1263,35 @@ function ComboCard({ combo, qty, onAdd, onDec, onOpen, theme }) {
             </div>
           )}
         </div>
+      </div>
+    </div>
+  );
+}
+
+// Products ke beech ki swipe-line: doosri category ke products, right-to-left scroll.
+function CrossCategoryStrip({ category, items, theme, onOpen, onSeeAll }) {
+  const { t } = useLang();
+  return (
+    <div style={{ margin: "6px 0 14px", padding: "12px 0 12px 18px", background: `linear-gradient(180deg, ${theme.primary}14, ${theme.primary}08)`, borderTop: `2px solid ${theme.primary}`, borderBottom: `1px solid ${theme.primary}33` }}>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", paddingRight: 18, marginBottom: 9 }}>
+        <div style={{ fontWeight: 800, fontSize: "14px", color: theme.primary }}>✨ {category}</div>
+        <button onClick={onSeeAll} style={{ background: "none", border: "none", color: theme.primary, fontWeight: 700, fontSize: "12px", cursor: "pointer", padding: 0 }}>{t("See all")} →</button>
+      </div>
+      <div style={{ display: "flex", gap: 10, overflowX: "auto", scrollSnapType: "x proximity", paddingRight: 18, paddingBottom: 4, WebkitOverflowScrolling: "touch", scrollbarWidth: "none" }}>
+        {items.map((p) => {
+          const minPrice = Math.min(...p.variants.map((v) => v.price));
+          return (
+            <div key={p.id} onClick={() => onOpen(p)} style={{ flex: "0 0 124px", scrollSnapAlign: "start", background: "white", border: "1px solid #E3DECF", borderRadius: 12, overflow: "hidden", cursor: "pointer" }}>
+              <div style={{ width: "100%", height: 100, background: "linear-gradient(135deg,#F3ECDC,#E9DFC0)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                {p.image_url ? <img src={p.image_url} alt={p.name} loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <span style={{ fontSize: 38 }}>{p.emoji || "📦"}</span>}
+              </div>
+              <div style={{ padding: "7px 9px 9px" }}>
+                <div style={{ fontSize: "12px", fontWeight: 600, lineHeight: 1.25, height: 30, overflow: "hidden" }}>{p.name}</div>
+                <div style={{ fontSize: "12.5px", fontWeight: 800, color: theme.primary, marginTop: 3 }}>{p.variants.length > 1 ? `${t("From")} ` : ""}₹{minPrice}</div>
+              </div>
+            </div>
+          );
+        })}
       </div>
     </div>
   );

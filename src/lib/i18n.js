@@ -71,6 +71,7 @@ export const HI = {
   "Sold by": "विक्रेता",
   "sellers": "विक्रेता",
   "From": "शुरू",
+  "See all": "सभी देखें",
   "Choose seller": "विक्रेता चुनें",
   "Choose which shop to buy from": "किस दुकान से खरीदना है चुनें",
   "Lowest price": "सबसे कम दाम",
