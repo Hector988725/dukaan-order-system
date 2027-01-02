@@ -858,7 +858,7 @@ function OwnerArea({ isRoot = false }) {
       {view === "dashboard" && <PlatformMessages />}
       {view === "dashboard" && <AdSlot audience="owners" color={brand.primary} />}
 
-      {view === "dashboard" && <OwnerToolsBar store={store} onGoStaff={() => { setAdminTab("staff"); setView("admin"); }} />}
+      {view === "dashboard" && <OwnerToolsBar store={store} products={products} onGoStaff={() => { setAdminTab("staff"); setView("admin"); }} />}
 
       {view === "dashboard" && <DashboardView store={store} products={products} orders={orders} deliveryBoys={deliveryBoys} hasMoreOrders={hasMoreOrders} loadingMoreOrders={loadingMoreOrders} onLoadMoreOrders={loadMoreOrders} onRefresh={silentRefresh} />}
       {view === "kitchen" && showKitchenTab && <KitchenScreen store={store} orders={orders} onRefresh={silentRefresh} />}
